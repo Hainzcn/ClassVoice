@@ -1,0 +1,5 @@
+# E3 基线：全段统一谱减增强
+# 用法：python scripts/run_pipeline.py --audio <file> --config configs/E3_full.yaml
+
+enhance:/n  mode: full
+  oversubtraction: 1.5

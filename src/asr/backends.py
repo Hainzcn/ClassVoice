@@ -1,0 +1,407 @@
+"""M4 识别后端实现：Paraformer / Whisper / 联调用模拟后端。
+
+重要约定：
+    `mock` 后端不进行真实语音识别，它的输出由台词脚本 + 受控错误注入生成，
+    仅用于在模型尚未下载时联调全链路与验证评测代码，不得作为实验结果。
+    由 `MockASR.name == "mock"` 在指标文件中显式标记（simulated: true）。
+"""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import tempfile
+from pathlib import Path
+from typing import Sequence
+
+import numpy as np
+
+from .base import ASRSegment, normalize_text
+
+EPS = 1e-9
+
+# 模拟后端的填充语料（无脚本时使用）
+_FILLER_SENTENCES = [
+    "我们上节课讲了语音信号的短时分析",
+    "大家看这个语谱图横轴是时间纵轴是频率",
+    "这里需要注意的是窗长的选择会影响时间分辨率",
+    "有没有同学能说一下你为什么这样理解",
+    "对就是这样我们继续往下看",
+    "这个公式推导中间用到了傅里叶变换的性质",
+    "下周三之前把实验报告交到学习通上",
+    "大家在课后把这段代码跑一遍看看结果",
+]
+
+_CONFUSION_CHARS = "的了是在和有我你他这那个上下来去说时要会对能"
+
+
+# --------------------------------------------------------------------------- #
+# 模拟后端
+# --------------------------------------------------------------------------- #
+class MockASR:
+    """台词脚本驱动的模拟识别器。
+
+    Args:
+        script: [{"start","end","text","speaker"?}] 全局时间轴的参考台词；
+            为 None 时按填充语料生成与时长匹配的文本。
+        error_rate: 字符替换率，用于制造可控的 CER。
+        seed: 错误注入的随机种子。
+        snr_aware: 置信度是否随输入信噪比变化（用于验证改进点 C 的门控回退逻辑）。
+    """
+
+    name = "mock"
+
+    def __init__(
+        self,
+        script: Sequence[dict] | None = None,
+        error_rate: float = 0.04,
+        seed: int = 20261118,
+        snr_aware: bool = True,
+    ) -> None:
+        self.script = list(script) if script else None
+        self.error_rate = float(error_rate)
+        self.seed = int(seed)
+        self.snr_aware = snr_aware
+
+    # -- 内部工具 --------------------------------------------------------- #
+    def _corrupt(self, text: str, key: str) -> str:
+        if not text or self.error_rate <= 0:
+            return text
+        chars = list(text)
+        for i, ch in enumerate(chars):
+            if ch in "，。？！、 ":
+                continue
+            h = hashlib.md5(f"{self.seed}|{key}|{i}".encode()).digest()
+            if h[0] / 255.0 < self.error_rate:
+                chars[i] = _CONFUSION_CHARS[h[1] % len(_CONFUSION_CHARS)]
+        return "".join(chars)
+
+    def _confidence(self, audio: np.ndarray, sample_rate: int) -> float:
+        base = max(0.35, 0.97 - self.error_rate)
+        if not self.snr_aware:
+            return base
+        from ..enhance.gate import estimate_snr_db
+
+        snr = estimate_snr_db(audio, sample_rate)
+        factor = 1.0 / (1.0 + np.exp(-(snr - 6.0) / 6.0))   # 6 dB 附近快速上升
+        return float(np.clip(base * (0.55 + 0.45 * factor), 0.05, 0.999))
+
+    @staticmethod
+    def _charslice(text: str, lo_ratio: float, hi_ratio: float) -> str:
+        """按比例截取字符，模拟块边界造成的截断。"""
+        n = len(text)
+        if n == 0:
+            return ""
+        lo = int(np.floor(lo_ratio * n))
+        hi = int(np.ceil(hi_ratio * n))
+        return text[max(0, lo): max(0, min(n, hi))]
+
+    # -- 接口 ------------------------------------------------------------- #
+    def transcribe(
+        self,
+        audio: np.ndarray | str,
+        sample_rate: int,
+        offset: float = 0.0,
+    ) -> list[ASRSegment]:
+        if isinstance(audio, str):
+            from ..preprocess.audio import read_wav
+
+            audio, sample_rate = read_wav(audio)
+        duration = len(audio) / float(sample_rate)
+        conf = self._confidence(audio, sample_rate)
+        window = (offset, offset + duration)
+
+        if self.script is None:
+            return self._filler(duration, offset, conf)
+
+        out: list[ASRSegment] = []
+        for i, item in enumerate(self.script):
+            u_start = float(item["start"])
+            u_end = float(item["end"])
+            if u_end <= window[0] + 1e-3 or u_start >= window[1] - 1e-3:
+                continue
+            span = max(EPS, u_end - u_start)
+            lo = max(u_start, window[0])
+            hi = min(u_end, window[1])
+            text = self._charslice(item["text"], (lo - u_start) / span, (hi - u_start) / span)
+            text = normalize_text(text)
+            if not text:
+                continue
+            text = self._corrupt(text, key=f"{i}")
+            out.append(
+                ASRSegment(
+                    start=round(lo, 3),
+                    end=round(hi, 3),
+                    text=text,
+                    confidence=round(conf, 4),
+                )
+            )
+        return out
+
+    def _filler(self, duration: float, offset: float, conf: float) -> list[ASRSegment]:
+        out: list[ASRSegment] = []
+        t = 0.0
+        i = 0
+        chars_per_s = 4.2
+        while t < duration - 0.3:
+            seg_dur = min(duration - t, 3.0 + (i % 3))
+            n_chars = max(4, int(seg_dur * chars_per_s))
+            base = _FILLER_SENTENCES[i % len(_FILLER_SENTENCES)]
+            text = (base * (n_chars // len(base) + 1))[:n_chars]
+            out.append(
+                ASRSegment(
+                    start=round(offset + t, 3),
+                    end=round(offset + t + seg_dur, 3),
+                    text=self._corrupt(text, key=f"f{i}"),
+                    confidence=round(conf, 4),
+                )
+            )
+            t += seg_dur + 0.25
+            i += 1
+        return out
+
+
+# --------------------------------------------------------------------------- #
+# Paraformer（ModelScope / FunASR）
+# --------------------------------------------------------------------------- #
+class ParaformerASR:
+    """Paraformer-large 中文识别，带逐字时间戳。
+
+    依赖：`pip install funasr modelscope torch`（权重首次运行自动下载）。
+
+    时间戳口径（实测 funasr 1.4.27 + iic/speech_paraformer-large…）：
+        请求 `sentence_timestamp=True` 时返回体只有 {key, text}，没有时间信息；
+        请求 `pred_timestamp=True` 才会返回逐字 `timestamp`（ms，[start, end] 列表）。
+    因此本类改用 pred_timestamp，再由 `postprocess.tokens_to_segments` 聚成句。
+    """
+
+    name = "paraformer"
+
+    def __init__(
+        self,
+        model_id: str,
+        device: str = "auto",
+        batch_size_s: float = 60.0,
+        hotword: str = "",
+        punctuation: bool = True,
+        punc_model: str = "",
+        sentence_pause_s: float = 0.35,
+        max_sentence_chars: int = 60,
+    ) -> None:
+        self.model_id = model_id
+        self.device = device
+        self.batch_size_s = batch_size_s
+        self.hotword = hotword
+        self.punctuation = punctuation
+        self.punc_model = punc_model
+        self.sentence_pause_s = sentence_pause_s
+        self.max_sentence_chars = max_sentence_chars
+        self._model = None
+
+    def _resolve_device(self) -> str:
+        if self.device != "auto":
+            return self.device
+        try:
+            import torch
+
+            return "cuda:0" if torch.cuda.is_available() else "cpu"
+        except Exception:
+            return "cpu"
+
+    def _ensure_model(self):
+        if self._model is None:
+            try:
+                from funasr import AutoModel
+            except ImportError as exc:  # pragma: no cover
+                raise RuntimeError(
+                    "paraformer 后端需要 funasr：pip install funasr modelscope torch"
+                ) from exc
+            kwargs = dict(
+                model=self.model_id,
+                device=self._resolve_device(),
+                disable_update=True,
+                disable_pbar=True,
+                disable_log=True,
+            )
+            if self.punc_model:
+                kwargs["punc_model"] = self.punc_model
+            self._model = AutoModel(**kwargs)
+        return self._model
+
+    def transcribe(
+        self,
+        audio: np.ndarray | str,
+        sample_rate: int,
+        offset: float = 0.0,
+    ) -> list[ASRSegment]:
+        model = self._ensure_model()
+        tmp_path: str | None = None
+        if isinstance(audio, np.ndarray):
+            # FunASR 对内存数组的采样率与 dtype 假设较隐晦，落临时 wav 最稳
+            from ..preprocess.audio import write_wav
+
+            fd, tmp_path = tempfile.mkstemp(suffix=".wav")
+            os.close(fd)
+            write_wav(tmp_path, audio, sample_rate)
+            payload = tmp_path
+        else:
+            payload = str(audio)
+
+        try:
+            return self._generate(model, payload, offset)
+        finally:
+            if tmp_path:
+                Path(tmp_path).unlink(missing_ok=True)
+
+    def _generate(self, model, payload: str, offset: float) -> list[ASRSegment]:
+        from .postprocess import restore_punctuation, tokens_to_segments
+
+        kwargs = dict(input=payload, batch_size_s=self.batch_size_s, pred_timestamp=True)
+        if self.hotword:
+            kwargs["hotword"] = self.hotword
+        result = model.generate(**kwargs)
+        if not result:
+            return []
+
+        item = result[0] if isinstance(result, (list, tuple)) else result
+
+        # 情形一：挂了标点模型，funasr 会直接给出句级 sentence_info
+        sentences = item.get("sentence_info") or []
+        if sentences:
+            segments: list[ASRSegment] = []
+            for sent in sentences:
+                text = normalize_text(str(sent.get("text", "")))
+                if not text:
+                    continue
+                start = float(sent.get("start", 0)) / 1000.0 + offset
+                end = float(sent.get("end", 0)) / 1000.0 + offset
+                segments.append(
+                    ASRSegment(start=start, end=max(end, start + 0.05), text=text,
+                               speaker=None)
+                )
+            return segments
+
+        # 情形二：只有整块文本 + 逐字时间戳，按停顿切句
+        text = normalize_text(str(item.get("text", "")))
+        if not text:
+            return []
+        stamps = item.get("timestamp") or []
+        segments = tokens_to_segments(
+            text,
+            stamps,
+            offset=offset,
+            pause_s=self.sentence_pause_s,
+            max_chars=self.max_sentence_chars,
+        )
+        if not segments:
+            # 无时间戳（某些导出不带 predictor）时退化为单片段，时长按音频长度
+            segments = [ASRSegment(start=offset, end=offset + 0.05, text=text)]
+        if self.punctuation:
+            segments = restore_punctuation(segments)
+        return segments
+
+
+# --------------------------------------------------------------------------- #
+# Whisper（faster-whisper）
+# --------------------------------------------------------------------------- #
+class WhisperASR:
+    """faster-whisper 后端，用于 E5 的模型对比。"""
+
+    name = "whisper"
+
+    def __init__(self, model_size: str = "small", device: str = "auto", language: str = "zh") -> None:
+        self.model_size = model_size
+        self.device = device
+        self.language = language
+        self._model = None
+
+    def _ensure_model(self):
+        if self._model is None:
+            try:
+                from faster_whisper import WhisperModel
+            except ImportError as exc:  # pragma: no cover
+                raise RuntimeError(
+                    "whisper 后端需要 faster-whisper：pip install faster-whisper"
+                ) from exc
+            device = self.device
+            if device == "auto":
+                try:
+                    import torch
+
+                    device = "cuda" if torch.cuda.is_available() else "cpu"
+                except Exception:
+                    device = "cpu"
+            self._model = WhisperModel(self.model_size, device=device, compute_type="float16" if device == "cuda" else "int8")
+        return self._model
+
+    def transcribe(
+        self,
+        audio: np.ndarray | str,
+        sample_rate: int,
+        offset: float = 0.0,
+    ) -> list[ASRSegment]:
+        model = self._ensure_model()
+        tmp_path = None
+        if isinstance(audio, np.ndarray):
+            from ..preprocess.audio import write_wav
+
+            fd, tmp_path = tempfile.mkstemp(suffix=".wav")
+            os.close(fd)
+            write_wav(tmp_path, audio, sample_rate)
+            source = tmp_path
+        else:
+            source = str(audio)
+
+        try:
+            segments, _info = model.transcribe(
+                source,
+                language=self.language,
+                vad_filter=False,
+                word_timestamps=True,
+                beam_size=5,
+            )
+            out: list[ASRSegment] = []
+            for seg in segments:
+                text = normalize_text(seg.text)
+                if not text:
+                    continue
+                out.append(
+                    ASRSegment(
+                        start=float(seg.start) + offset,
+                        end=float(seg.end) + offset,
+                        text=text,
+                        confidence=float(np.exp(seg.avg_logprob)) if seg.avg_logprob is not None else 1.0,
+                    )
+                )
+            return out
+        finally:
+            if tmp_path:
+                Path(tmp_path).unlink(missing_ok=True)
+
+
+# --------------------------------------------------------------------------- #
+# 工厂
+# --------------------------------------------------------------------------- #
+def get_backend(cfg, script: Sequence[dict] | None = None):
+    """按配置构造识别后端。"""
+    backend = cfg.get_path("asr.backend", "mock")
+    if backend == "paraformer":
+        return ParaformerASR(
+            model_id=cfg.get_path("asr.paraformer_model"),
+            device=cfg.get_path("asr.device", "auto"),
+            batch_size_s=float(cfg.get_path("asr.batch_size_s", 60.0)),
+            hotword=cfg.get_path("asr.hotword", "") or "",
+            punctuation=bool(cfg.get_path("asr.punctuation", True)),
+            punc_model=cfg.get_path("asr.punc_model", "") or "",
+            sentence_pause_s=float(cfg.get_path("asr.sentence_pause_s", 0.35)),
+            max_sentence_chars=int(cfg.get_path("asr.max_sentence_chars", 60)),
+        )
+    if backend == "whisper":
+        return WhisperASR(
+            model_size=cfg.get_path("asr.whisper_model", "small"),
+            device=cfg.get_path("asr.device", "auto"),
+        )
+    return MockASR(
+        script=script,
+        seed=int(cfg.get_path("project.seed", 0)),
+    )

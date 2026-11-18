@@ -1,0 +1,121 @@
+# =============================================================================
+# 基线配置：面向课堂教学场景的录音自动分段与结构化标注系统
+# -----------------------------------------------------------------------------
+# 所有可调参数集中在本文件；实验配置（configs/E*.yaml）只写差异项。
+# 代码内不得出现硬编码阈值（PLAN 第 10 章第 2 条）。
+# =============================================================================
+
+project:
+  name: classroom-seg
+  seed: 20261118
+  device: auto            # auto | cuda | cpu
+
+io:
+  sample_rate: 16000      # 全流程统一采样率（单通道）
+  work_dir: work          # 中间产物（解码后的 wav、切片）
+  out_dir: outputs        # 最终产物（转写、指标、时间轴）
+
+preprocess:
+  target_loudness_db: -23.0   # 以 RMS 近似目标响度，避免依赖 pyloudnorm
+  peak_limit_db: -1.0
+  n_fft: 512                  # 供改进点 C 的 STFT 使用
+  trim_silence: true
+  trim_threshold_db: -45.0
+  trim_tail_s: 0.3            # 首尾各保留的余量，防止裁掉起始辅音
+
+vad:
+  backend: energy             # energy | fsmn
+  frame_ms: 25
+  hop_ms: 10
+  # 自适应噪声门限：帧能量高于局部噪声底 thr 判为语音
+  energy_threshold_db: 8.0
+  noise_block_s: 5.0          # 噪声底按 5 s 分块取分位数后线性插值
+  noise_percentile: 10
+  floor_cap_db: 3.0           # 局部噪声底相对全局低分位的最大上浮，防止把语音当噪声
+  zcr_max: 0.35               # 过零率上限，抑制宽带噪声误判；强能量时豁免
+  strong_energy_margin_db: 6.0
+  min_speech_ms: 150
+  min_gap_ms: 400            # 短于 400 ms 的停顿视为句内停顿（hangover）
+  pad_ms: 80
+  fsmn_model: iic/speech_fsmn_vad_zh-cn-16k-common-pytorch
+
+chunking:
+  strategy: adaptive          # adaptive | fixed
+  min_chunk_s: 15.0           # 改进点 A：单块时长下界
+  max_chunk_s: 40.0           # 改进点 A：单块时长上界
+  fixed_window_s: 30.0        # 基线：固定窗长
+  fixed_hop_s: 30.0           # hop == window 表示不重叠
+  max_subunit_s: 10.0         # 长语音区间内部再切时的子单元上限
+  switch_similarity: 0.55     # 相邻单元声纹余弦相似度低于此值视为说话人切换
+  min_boundary_silence_s: 0.15  # 切分点要求的最小静音时长
+  long_pause_s: 1.0           # 达到目标时长后遇到的长停顿，视为自然段落边界
+  # 左上下文（接缝去重）：真实录课 A/B 实测文本量 +0.6%、RTF +13%，
+  # 收益不稳定且偶发重复，默认关闭；做对照实验时设 0.8 开启。
+  boundary_overlap_s: 0.0
+
+speaker:
+  backend: mfcc               # mfcc（离线基线） | campplus（CAM++ 声纹）
+  campplus_model: iic/speech_campplus_sv_zh-cn_16k-common
+  n_mels: 40
+  n_mfcc: 20
+  win_ms: 25
+  hop_ms: 10
+  n_fft: 512
+  use_cmn: false              # 关闭 CMN：均值是说话人主要线索
+  use_delta: false
+  min_seg_s: 0.25             # 短于此的语音段不参与嵌入
+  clustering:
+    method: ahc
+    linkage: average
+    distance_threshold: 0.45  # 余弦距离阈值，决定说话人数量
+    max_speakers: 6
+    hierarchical: true        # 改进点 B 开关：长段主聚类 + 短段二次分配
+    long_seg_s: 3.0
+    short_seg_s: 1.5
+    short_assign_threshold: 0.45
+    merge_threshold: 0.30     # 簇心余弦距离低于此值则合并，抑制过分割
+    # 收尾二：真实录课里 3~10 s 的碎簇常是同一教师被硬切开，按声纹相似度吸收
+    min_speaker_ratio: 0.03   # 时长占比低于该值且总时长过短 -> 碎簇候选
+    min_speaker_s: 15.0       # 碎簇候选的绝对时长上界（秒）
+    absorb_sim: 0.60          # 与主簇余弦相似度 >= 该值才吸收，否则保留（避免吞掉学生）
+    unknown_label: -1
+
+enhance:
+  mode: gated                 # none | full | gated（改进点 C）
+  snr_threshold_db: 12.0      # 低于此 SNR 才启用增强
+  oversubtraction: 1.5
+  spectral_floor: 0.05
+  consistency_check: true     # 增强后识别置信度下降则回退
+  rollback_margin: 0.02
+
+asr:
+  backend: mock               # mock | paraformer | whisper
+  paraformer_model: iic/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch
+  whisper_model: small
+  device: auto
+  hotword: ""                 # Paraformer 热词，逗号分隔
+  punctuation: true           # 规则化标点（无标点模型时按问句/陈述补 。/？）
+  punc_model: ""              # 可选：FunASR CT-Punc 模型 ID，填写后启用真实标点
+  sentence_pause_s: 0.55      # 逐字时间戳聚句的停顿阈值（录课实测 0.35 碎片多）
+  max_sentence_chars: 60      # 单句最大字数，超出强制切句
+  max_chars_per_cue: 32       # 单条字幕最大字数，超出则按时间等分
+  mock_script_dir: data/scripts   # mock 后端的台词脚本目录（仅用于联调）
+  # ---- 接缝去重：解决长段讲授里「找不到静音、硬切落词中间」的截断问题 ---- #
+  seam_dedupe: true           # 相邻块重叠部分若重复，保留更完整的一条
+  seam_min_match: 4           # 视为重复的最短公共子串（净字符数）
+  seam_max_gap_s: 0.35        # 两条片段间隔超过该值视为真实停顿，不去重（宁漏不误删）
+
+metrics:
+  teacher_role: auto          # auto：说话时长最长者；spk1：固定第一个说话人；none：不推断
+  question_particles: ["吗", "呢", "吧", "么"]
+  question_prefixes: ["什么", "为什么", "怎么", "怎样", "如何", "哪", "谁", "多少", "几",
+                      "是不是", "对不对", "有没有", "能不能", "可不可以"]
+  silence_min_s: 0.5          # 计入统计的最短静音段
+  min_utterance_s: 0.3        # 过滤过短识别片段的阈值
+  timeline_bins_s: 30.0       # 时间轴可视化的聚合粒度
+
+app:
+  host: 127.0.0.1
+  port: 7860
+  share: false
+  max_upload_mb: 500

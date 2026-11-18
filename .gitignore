@@ -36,3 +36,29 @@ desktop.ini
 # --- 临时输出 ---
 reports/assets/tmp/
 *.tmp
+
+# --- 流水线产物（PLAN 7.3：数据与实验结果不纳入版本控制）---
+outputs/
+work/
+exp/
+*.rttm
+*.script.json
+*.vad.json
+*.meta.json
+reports/_pandoc_*
+reports/*.docx
+reports/*.pdf
+
+# 保留占位文件，维持目录结构
+!data/.gitkeep
+!exp/.gitkeep
+!outputs/.gitkeep
+!reports/assets/.gitkeep
+
+# --- 模型权重缓存 ---
+models/
+*.onnx
+*.bin
+.cache/
+.pytest_cache/
+

@@ -1,0 +1,39 @@
+# =============================================================================
+# 核心依赖（版本锁定，对应 PLAN 第 10 章第 1 条）
+# 安装：python -m venv .venv && .venv/Scripts/pip install -r requirements.txt
+# 验证环境：Windows 11 / Python 3.10.11 / RTX 4060 Laptop 8 GB
+# =============================================================================
+numpy==2.2.6
+scipy==1.15.3
+PyYAML==6.0.3
+matplotlib==3.10.9
+pandas==2.3.3
+tqdm==4.67.3
+soundfile==0.14.0
+pytest==9.2.0
+
+# =============================================================================
+# 可选依赖（核心流水线不依赖；缺失时自动降级，见 docs/ARCHITECTURE.md 第 6 节）
+# 以下为 2026-11-18 实测可用的组合，换版本后请先跑 scripts/verify_backends.py
+# -----------------------------------------------------------------------------
+# 真实模型后端（M2 FSMN-VAD / M3 CAM++ / M4 Paraformer）
+#   GPU（推荐）：
+#     pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu126
+#     （RTX 4060 Laptop 实测 cu126 可用：104 min 录课 RTF 0.025、显存 928 MB）
+#   CPU（仅调试，18 s 音频 RTF≈0.7）：
+#     pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+#
+#   torch==2.14.1+cu126   # CPU 调试版为 2.14.1+cpu
+#   funasr==1.4.27
+#   modelscope==1.40.3
+#   addict==2.4.0
+#   simplejson==3.19.3
+#   sortedcontainers==2.4.0
+#   datasets==3.6.0
+#
+# 备选识别后端（E5 对照）
+#   faster-whisper==1.0.3
+#
+# 网页端（M6，已实机验证）
+#   gradio==6.32.0
+# =============================================================================
