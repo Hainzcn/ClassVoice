@@ -1,0 +1,38 @@
+# --- WorkBuddy 本地数据（会话记忆、缓存等，不纳入版本控制）---
+.workbuddy/
+
+# --- 数据集（体积大，放本地磁盘，不入库）---
+data/
+datasets/
+*.flac
+*.wav
+*.mp3
+*.opus
+*.aac
+
+# --- 实验产物 ---
+exp/*/checkpoints/
+exp/*/logs/
+exp/*/predictions.txt
+*.pth
+*.pt
+*.ckpt
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# --- 编辑器 / 系统 ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- 临时输出 ---
+reports/assets/tmp/
+*.tmp

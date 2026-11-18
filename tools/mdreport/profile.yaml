@@ -1,0 +1,46 @@
+# 报告导出配置（改这里，不改代码）
+#
+# 换一套模板：把 reference.source 指向新的样板 docx，删掉 reference.file 让它重建。
+
+reference:
+  file: tools/templates/reference.docx
+  source: A:/programs/works/5/第5次作业_报告.docx
+
+pandoc:
+  from: markdown+pipe_tables+tex_math_dollars+implicit_figures+footnotes+task_lists
+  wrap: none
+  extra_args: []
+
+styles:
+  title: Title              # `#` 文档题目用"标题"
+  body: Body Text           # 正文用"正文文本"（带首行缩进）
+  body_from: [Body Text, First Paragraph, Compact, Text Body]
+  table_caption: Table Caption
+  figure_caption: Image Caption
+  code: Source Code
+  shift_headings: true      # `##`→标题1、`###`→标题2 …（整体上移一级）
+  title_from_first_h1: true # 文档里第一个 `#` 视为题目
+  list_hanging_twips: 240   # 列表悬挂缩进，0 = 用编号自带的
+  info_line_pattern: '^姓名' # 封面信息行：居中、不缩进
+  info_line_size_hp: 19     # 信息行字号（半磅），21 = 10.5 pt；0 = 跟正文
+
+table:
+  width_pct: 5000           # 5000 = 100%，即"根据窗口自动调整"
+  layout: fixed             # fixed = 用本脚本算的列宽（Word/LO 一致）；autofit 会被 LO 重算、表头易被拆字
+  borders: none             # 不要外框与竖线
+  header_border: {val: single, sz: 8, color: "000000"}   # 只在表头下画一根横线
+  cell_style: Body Text
+  cell_indent_zero: true    # 表内首行不缩进（窄格里缩进会顶出换行）
+  header_bold: true
+  row_cant_split: true
+  keep_together: true        # 小表格不跨页
+  keep_together_max_rows: 10 # 行数不超过它的表格整体保持在同一页
+
+figure:
+  center: true
+  max_width_cm: 15.5        # 版心 16.0 cm，留 0.5 余量
+
+checks:
+  table_caption_pattern: '^表\s*\d+'
+  require_caption_above_table: true
+  allow_heading_jump: false
