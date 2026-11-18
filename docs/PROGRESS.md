@@ -3,6 +3,19 @@
 > 按 PLAN 第 6 章"每周一次进度对齐，按已完成 / 进行中 / 阻塞三态更新"维护。
 > 本文件是过程材料，最终随交付物一并提交。
 
+## 2026-11-19 环境切换：conda env `torch`，模型迁入项目
+
+工作树被清理后，`.venv`、`data/`、`work/`、`outputs/` 一并丢失（均为 gitignore 内容）。
+恢复方式与结论：
+
+- **环境改为复用本机 conda 环境 `torch`**（原 `yolo11` 重命名而来）：Python 3.10.20 +
+  torch 2.6.0+cu124 + torchaudio 2.6.0，CUDA 可用；补装 funasr 1.4.27 / modelscope 1.40.3 /
+  datasets 3.6.0 / gradio 6.32.0，torch 用 constraints 钉住未被升级。原 `k230-yolo-v8` 已删除。
+- **模型缓存迁到项目内** `models/modelscope`（1.98 GB，41 个文件，原 `~/.cache/modelscope` 已删），
+  以用户环境变量 `MODELSCOPE_CACHE` 指向，运行脚本无需再下载。
+- `data/lecture` 从 `test/` 重新复制 4 份 mp3 并解码 16 kHz wav；`outputs/` 全量重跑重建。
+- 重跑结果与切换前一致：12 片 112.1 min，整体 **RTF 0.028**、显存 **998 MB**，说话人全部判为 1 人。
+
 ## 2026-11-18（续）真实录课端到端验证
 
 数据：`data/lecture/` 四份公开课实录（宋浩《高等数学》11.1.4 / 4.1.1，

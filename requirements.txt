@@ -1,6 +1,8 @@
 # =============================================================================
 # 核心依赖（版本锁定，对应 PLAN 第 10 章第 1 条）
-# 安装：python -m venv .venv && .venv/Scripts/pip install -r requirements.txt
+# 安装（本机现用 conda 环境 torch，torch 2.6.0+cu124 已预装）：
+#   conda activate torch && pip install -r requirements.txt
+# 模型权重在项目内 models/modelscope，经 MODELSCOPE_CACHE 指向，无需重新下载。
 # 验证环境：Windows 11 / Python 3.10.11 / RTX 4060 Laptop 8 GB
 # =============================================================================
 numpy==2.2.6

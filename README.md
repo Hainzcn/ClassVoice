@@ -19,20 +19,25 @@
 ## 1. 快速开始
 
 ```bash
-# 1) 环境（Python 3.10.11）
-python -m venv .venv
-.venv/Scripts/pip install -r requirements.txt        # Windows
-# source .venv/bin/activate && pip install -r requirements.txt   # Linux/macOS
+# 1) 环境：直接用本机已有的 conda 环境 torch（Python 3.10.20 + torch 2.6.0+cu124，CUDA 可用）
+conda activate torch
+pip install -r requirements.txt
+# 模型权重已放在项目内 models/modelscope（约 1.9 GB），已通过用户环境变量
+# MODELSCOPE_CACHE=A:/programs/works/7/models/modelscope 指向，无需重新下载
+
+# 若要从零建独立环境（不推荐，torch 需另装 cu124/cu126 轮子）：
+#   conda create -n csr python=3.10.11 && conda activate csr
+#   pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu124
 
 # 2) 生成一段 4 分钟合成课堂录音（无需任何数据与模型）
-.venv/Scripts/python scripts/make_synthetic_classroom.py \
+python scripts/make_synthetic_classroom.py \
     --out data/synthetic --name classroom --duration 240 --speakers 3 --snr 16
 
 # 3) 端到端处理
-.venv/Scripts/python scripts/run_pipeline.py --audio data/synthetic/classroom.wav
+python scripts/run_pipeline.py --audio data/synthetic/classroom.wav
 
 # 4) 单元测试 + 集成测试
-.venv/Scripts/python -m pytest tests -q
+python -m pytest tests -q
 ```
 
 输出目录（默认 `outputs/<音频名>/`）包含：
@@ -53,31 +58,31 @@ python -m venv .venv
 
 ```bash
 # 指定实验配置并临时覆盖参数
-.venv/Scripts/python scripts/run_pipeline.py --audio lesson01.m4a \
+python scripts/run_pipeline.py --audio lesson01.m4a \
     --config configs/E1_adaptive.yaml --set enhance.mode=none
 
 # 有参考标注时顺带计算 DER / cpCER
-.venv/Scripts/python scripts/run_pipeline.py --audio data/synthetic/classroom.wav \
+python scripts/run_pipeline.py --audio data/synthetic/classroom.wav \
     --ref-rttm data/synthetic/classroom.rttm \
     --script data/synthetic/classroom.script.json
 
 # 批量实验（E1–E6）
-.venv/Scripts/python scripts/run_experiments.py --exp E1 --data data/real
+python scripts/run_experiments.py --exp E1 --data data/real
 
 # 生成不同 SNR 的加噪数据（E4）
-.venv/Scripts/python scripts/make_noisy_variants.py --in data/real --out data/noisy --snr 0,5,10,15
+python scripts/make_noisy_variants.py --in data/real --out data/noisy --snr 0,5,10,15
 
 # 由实验指标生成报告表格与图表（禁止手工抄录数值）
-.venv/Scripts/python scripts/make_tables.py
+python scripts/make_tables.py
 
 # 真实录课批量测试（四份 mp3，每份取首尾两片各 10 min，汇总成报告）
-.venv/Scripts/python scripts/run_lecture_test.py --all --chunk-s 600 --chunks-per-file 2 \
+python scripts/run_lecture_test.py --all --chunk-s 600 --chunks-per-file 2 \
     --set vad.backend=fsmn --set speaker.backend=campplus \
     --set asr.backend=paraformer --set asr.device=cuda
 #   -> reports/lecture_test.md 与 reports/lecture_test.json（数值由脚本生成）
 
 # 网页端（需 pip install gradio）
-.venv/Scripts/python -m src.app.webapp --config configs/base.yaml
+python -m src.app.webapp --config configs/base.yaml
 ```
 
 ## 3. 目录结构
