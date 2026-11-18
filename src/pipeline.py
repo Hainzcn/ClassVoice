@@ -317,6 +317,8 @@ def run_pipeline(
             min_duration=float(cfg.get_path("metrics.min_utterance_s", 0.3)),
             particles=list(cfg.get_path("metrics.question_particles", []) or []),
             prefixes=list(cfg.get_path("metrics.question_prefixes", []) or []),
+            filter_self_questions=bool(cfg.get_path("metrics.self_question_filter", True)),
+            self_question_gap_s=float(cfg.get_path("metrics.self_question_gap_s", 1.0)),
         )
         metrics = compute_metrics(utterances, turns, duration, cfg)
         timeline = timeline_matrix(

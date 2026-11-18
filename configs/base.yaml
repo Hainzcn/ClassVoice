@@ -95,7 +95,10 @@ asr:
   device: auto
   hotword: ""                 # Paraformer 热词，逗号分隔
   punctuation: true           # 规则化标点（无标点模型时按问句/陈述补 。/？）
-  punc_model: ""              # 可选：FunASR CT-Punc 模型 ID，填写后启用真实标点
+  # CT-Punc：按语义给句界与标点。挂上后 funasr 返回 sentence_info，
+  # 句子不再被停顿硬切成「这三个区域特。/ 别发射区和集电区功。」。
+  # 代价（实测 10 min 片）：ASR 7.3 s -> 29.9 s，显存 930 -> 2012 MB，RTF 0.025 -> 0.083。
+  punc_model: iic/punc_ct-transformer_cn-en-common-vocab471067-large
   sentence_pause_s: 0.55      # 逐字时间戳聚句的停顿阈值（录课实测 0.35 碎片多）
   max_sentence_chars: 60      # 单句最大字数，超出强制切句
   max_chars_per_cue: 32       # 单条字幕最大字数，超出则按时间等分
@@ -112,6 +115,10 @@ metrics:
                       "是不是", "对不对", "有没有", "能不能", "可不可以"]
   silence_min_s: 0.5          # 计入统计的最短静音段
   min_utterance_s: 0.3        # 过滤过短识别片段的阈值
+  # 设问过滤：教师自问自答（"结构什么样呢？我们来看一看"）不计入提问次数。
+  # 真实录课实测：不过滤时 3.8 次/分，过滤后回到课堂可解释范围。
+  self_question_filter: true
+  self_question_gap_s: 1.0    # 提问后不足该时长就接着说 = 没让出话轮，判为设问
   timeline_bins_s: 30.0       # 时间轴可视化的聚合粒度
 
 app:

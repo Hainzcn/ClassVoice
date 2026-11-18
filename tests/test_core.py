@@ -313,3 +313,57 @@ def test_boundary_overlap_only_inside_speech():
     assert chunks[1].audio_start == pytest.approx(29.2)
     assert chunks[2].lead_s == 0.0
     assert chunks[0].audio_start == 0.0
+
+
+# --------------------------------------------------------------------------- #
+# 设问过滤：自问自答不该算提问
+# --------------------------------------------------------------------------- #
+def test_suppress_self_question_when_teacher_continues():
+    from src.metrics.teaching import Utterance, suppress_self_questions
+
+    us = [
+        Utterance(0, 10.0, 11.5, "那它的结构什么样呢？", "spk1", is_question=True),
+        Utterance(1, 11.9, 16.0, "我们来看一看这个三极管的结构图", "spk1"),
+    ]
+    n = suppress_self_questions(us, gap_s=3.0)
+    assert n == 1
+    assert us[0].is_question is False
+    assert us[0].self_question is True
+
+
+def test_keep_question_when_student_answers():
+    from src.metrics.teaching import Utterance, suppress_self_questions
+
+    us = [
+        Utterance(0, 10.0, 11.5, "这个谁来说一下？", "spk1", is_question=True),
+        Utterance(1, 12.0, 14.0, "我来试试这个问题", "spk2"),
+    ]
+    assert suppress_self_questions(us, gap_s=3.0) == 0
+    assert us[0].is_question is True
+
+
+def test_keep_question_when_gap_long():
+    """留白提问（等了 5 s 才自答）仍算提问。"""
+    from src.metrics.teaching import Utterance, suppress_self_questions
+
+    us = [
+        Utterance(0, 10.0, 11.5, "大家想一想为什么呢？", "spk1", is_question=True),
+        Utterance(1, 16.8, 20.0, "因为它满足这个关系所以成立", "spk1"),
+    ]
+    assert suppress_self_questions(us, gap_s=3.0) == 0
+    assert us[0].is_question is True
+
+
+def test_suppress_chain_of_self_questions():
+    """连着几个短问句再接陈述，整串都是设问。"""
+    from src.metrics.teaching import Utterance, suppress_self_questions
+
+    us = [
+        Utterance(0, 10.0, 11.0, "基区怎么样呢？", "spk1", is_question=True),
+        Utterance(1, 11.2, 13.0, "多子是什么啊？", "spk1", is_question=True),
+        Utterance(2, 13.2, 13.8, "空穴对不对？", "spk1", is_question=True),
+        Utterance(3, 14.0, 18.0, "所以这里是空穴向发射区扩散", "spk1"),
+    ]
+    assert suppress_self_questions(us, gap_s=3.0) == 3
+    assert all(not u.is_question for u in us[:3])
+    assert all(u.self_question for u in us[:3])
