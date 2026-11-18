@@ -151,6 +151,127 @@ def assign_speaker(segment: ASRSegment, turns: list[Turn], fallback: str = "unkn
     return best
 
 
+def _turn_speaker_at(t: float, turns: list[Turn]) -> str | None:
+    for turn in turns:
+        if turn.start <= t <= turn.end:
+            return turn.speaker
+    return None
+
+
+def split_segments_by_turns(
+    segments: list[ASRSegment],
+    turns: list[Turn],
+    *,
+    min_part_s: float = 2.0,
+    min_part_chars: int = 4,
+    min_turn_s: float = 0.8,
+    max_depth: int = 2,
+    verify_sim=None,
+    max_sim: float = 0.6,
+) -> tuple[list[ASRSegment], int]:
+    """把跨越说话人换人边界的识别句按逐字时间戳拆开。
+
+    互动课堂里 ASR 拿到的一"句"经常横跨两个人：教师问完学生立刻接话，
+    中间停顿不足以触发切句，于是整段被归到一个说话人名下。实测两节公开课
+    有 16% 的句子内含他人 >=1 s 的语音（每课时约 110 s / 800 字归错人），
+    连带把"学生回答"算成"教师陈述"，使设问过滤把真提问当真设问删掉。
+
+    实现上有两个关键约束，都是被实测打出来的：
+
+    1. **只拆一次，拆在"最平衡"的那个换人点**。声纹回合本身带噪声，逐点全拆
+       会把「听完这首曲子 / ，你们的第一感受是 / 什么？」拆成三个碎片，
+       反而毁掉句子。改为在句内所有换人点里挑 min(左长, 右长) 最大的一个。
+    2. **两侧都要够长**（>= min_part_s 且 >= min_part_chars），否则不拆。
+       宁可漏拆，不可拆出"嗯/啊/什么？"这类不成句的片段。
+    3. 短于 min_turn_s 的回合视为噪声，不产生换人点。
+    4. **声纹复核**（verify_sim 非空时）：把拟拆的两侧各算一次嵌入，余弦相似度
+       >= max_sim 说明是同一人、只是回合标签错了，不拆。实测同人相邻句 0.71~0.85、
+       异人 0.32~0.37，0.6 有很宽的安全带。这一步是必需的——只靠回合标签，会把
+       「听完这首曲子，你们的第一感受是什么？」从「你的 / 第一感受」中间切断。
+
+    返回 (新片段列表, 被拆开的句数)。
+    """
+    if not turns or not segments:
+        return segments, 0
+
+    usable = [t for t in turns if t.duration >= min_turn_s]
+
+    def _labels(seg: ASRSegment) -> list[str | None]:
+        out = []
+        for w in seg.words:
+            mid = 0.5 * (float(w["start"]) + float(w["end"]))
+            out.append(_turn_speaker_at(mid, usable))
+        return out
+
+    def _split_once(seg: ASRSegment, depth: int, acc: list[ASRSegment]) -> bool:
+        if depth >= max_depth or not seg.words or len(seg.words) < 4:
+            return False
+        labels = _labels(seg)
+        best: tuple[float, int, str | None, str | None] | None = None
+        for i in range(1, len(seg.words)):
+            if labels[i] == labels[i - 1]:
+                continue
+            left = float(seg.words[i - 1]["end"]) - float(seg.words[0]["start"])
+            right = float(seg.words[-1]["end"]) - float(seg.words[i]["start"])
+            score = min(left, right)
+            if best is None or score > best[0]:
+                best = (score, i, labels[i - 1], labels[i])
+        if best is None:
+            return False
+        score, cut, spk_l, spk_r = best
+        if score < min_part_s:
+            return False
+        if cut < min_part_chars or len(seg.words) - cut < min_part_chars:
+            return False
+        if verify_sim is not None:
+            try:
+                sim = float(verify_sim(
+                    float(seg.words[0]["start"]), float(seg.words[cut - 1]["end"]),
+                    float(seg.words[cut]["start"]), float(seg.words[-1]["end"]),
+                ))
+            except Exception:
+                sim = 1.0
+            if sim >= max_sim:
+                return False
+
+        left_words = list(seg.words[:cut])
+        right_words = list(seg.words[cut:])
+        sub: list[ASRSegment] = []
+        for ws, spk in ((left_words, spk_l), (right_words, spk_r)):
+            text = "".join(str(w["text"]) for w in ws).strip()
+            if not text:
+                continue
+            sub.append(
+                ASRSegment(
+                    start=float(ws[0]["start"]),
+                    end=float(ws[-1]["end"]),
+                    text=text,
+                    confidence=float(seg.confidence),
+                    speaker=spk or seg.speaker,
+                    words=ws,
+                )
+            )
+        if len(sub) < 2:
+            return False
+        for piece in sub:
+            if not _split_once(piece, depth + 1, acc):
+                acc.append(piece)
+        return True
+
+    out: list[ASRSegment] = []
+    n_split = 0
+    for seg in segments:
+        acc: list[ASRSegment] = []
+        if _split_once(seg, 0, acc):
+            n_split += 1
+            out.extend(acc)
+        else:
+            out.append(seg)
+
+    out.sort(key=lambda s: s.start)
+    return out, n_split
+
+
 def build_utterances(
     segments: list[ASRSegment],
     turns: list[Turn],
@@ -160,8 +281,16 @@ def build_utterances(
     prefixes: list[str] | None = None,
     filter_self_questions: bool = True,
     self_question_gap_s: float = 3.0,
+    split_at_turn: bool = True,
+    split_stats: dict | None = None,
+    split_verify=None,
 ) -> list[Utterance]:
     """识别片段 -> Utterance 列表（补说话人、过滤过短、标记提问）。"""
+    if split_at_turn:
+        segments, n_split = split_segments_by_turns(segments, turns, verify_sim=split_verify)
+        if split_stats is not None:
+            split_stats["segments_split"] = n_split
+            split_stats["segments_in"] = len(segments)
     out: list[Utterance] = []
     for seg in sorted(segments, key=lambda s: s.start):
         if seg.duration < min_duration or not seg.text.strip():

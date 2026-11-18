@@ -367,3 +367,65 @@ def test_suppress_chain_of_self_questions():
     assert suppress_self_questions(us, gap_s=3.0) == 3
     assert all(not u.is_question for u in us[:3])
     assert all(u.self_question for u in us[:3])
+
+
+# --------------------------------------------------------------------------- #
+# 句内拆句：一句话里混了两个人时按换人点拆开（默认关闭，功能仍需正确）
+# --------------------------------------------------------------------------- #
+def _segs_with_words(text, start, spk_map):
+    """按 spk_map=[(dur, speaker), ...] 生成逐字时间戳，模拟跨人句。"""
+    words, t = [], start
+    for ch, (dur, _spk) in zip(text, spk_map):
+        words.append({"text": ch, "start": t, "end": t + dur})
+        t += dur
+    return words
+
+
+def test_split_segments_by_turns_splits_balanced_boundary():
+    from src.asr.base import ASRSegment
+    from src.metrics.teaching import split_segments_by_turns
+    from src.speaker.rttm import Turn
+
+    text = "请大家跟着我一起读这一段文字好吧那就开始吧"
+    words = _segs_with_words(text, 0.0, [(0.4, None)] * len(text))
+    seg = ASRSegment(0.0, len(text) * 0.4, text, 1.0, words=words)
+    cut_t = len("请大家跟着我一起读这一段文字好吧") * 0.4
+    turns = [
+        Turn(0.0, cut_t, "spk1"),
+        Turn(cut_t, len(text) * 0.4, "spk2"),
+    ]
+    out, n = split_segments_by_turns([seg], turns, min_part_s=2.0, min_part_chars=4)
+    assert n == 1 and len(out) == 2
+    assert out[0].text.startswith("请大家") and out[1].text.endswith("开始吧")
+    assert out[0].speaker == "spk1" and out[1].speaker == "spk2"
+    assert "".join(s.text for s in out) == text
+
+
+def test_split_segments_by_turns_skips_short_side():
+    """一侧太短就不拆——避免产出「什么？」这类不成句的碎片。"""
+    from src.asr.base import ASRSegment
+    from src.metrics.teaching import split_segments_by_turns
+    from src.speaker.rttm import Turn
+
+    text = "听完这首曲子你们的第一感受是什么"
+    words = _segs_with_words(text, 0.0, [(0.4, None)] * len(text))
+    seg = ASRSegment(0.0, len(text) * 0.4, text, 1.0, words=words)
+    cut_t = len(text) * 0.4 - 5 * 0.4      # 右侧只有 5 个字≈2.0 s，未过 min_part_s+chars
+    turns = [Turn(0.0, cut_t, "spk1"), Turn(cut_t, len(text) * 0.4, "spk2")]
+    out, n = split_segments_by_turns([seg], turns, min_part_s=2.5, min_part_chars=4)
+    assert n == 0 and len(out) == 1 and out[0].text == text
+
+
+def test_split_segments_by_turns_respects_acoustic_veto():
+    """声纹复核说"其实是同一个人"时不拆。"""
+    from src.asr.base import ASRSegment
+    from src.metrics.teaching import split_segments_by_turns
+    from src.speaker.rttm import Turn
+
+    text = "请大家跟着我一起读这一段文字好吧那就开始吧"
+    words = _segs_with_words(text, 0.0, [(0.4, None)] * len(text))
+    seg = ASRSegment(0.0, len(text) * 0.4, text, 1.0, words=words)
+    cut_t = len("请大家跟着我一起读这一段文字好吧") * 0.4
+    turns = [Turn(0.0, cut_t, "spk1"), Turn(cut_t, len(text) * 0.4, "spk2")]
+    out, n = split_segments_by_turns([seg], turns, verify_sim=lambda *a: 0.9, max_sim=0.6)
+    assert n == 0 and len(out) == 1

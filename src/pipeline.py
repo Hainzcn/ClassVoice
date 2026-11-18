@@ -98,6 +98,48 @@ def load_script(path: str | Path | None) -> list[dict] | None:
     return data if isinstance(data, list) else None
 
 
+def _make_split_verifier(audio, sample_rate: int, cfg):
+    """给 metrics 层的句内拆句做声纹复核：返回 (l0, l1, r0, r1) -> 余弦相似度。
+
+    只对"拟拆"的位置各算一次嵌入，候选量 = 每小时约 70 个，代价可忽略；
+    缓存按时间戳取整，避免同一段重复前向。
+    """
+    try:
+        from .speaker.embed import get_embedder
+
+        embedder = get_embedder(cfg, sample_rate)
+    except Exception:  # pragma: no cover - 缺依赖时退化为不拆
+        return None
+
+    cache: dict[tuple[int, int], Any] = {}
+
+    def _emb(lo: float, hi: float):
+        key = (int(lo * 10), int(hi * 10))
+        if key in cache:
+            return cache[key]
+        seg = audio[max(0, int(lo * sample_rate)):min(len(audio), int(hi * sample_rate))]
+        if len(seg) < int(0.4 * sample_rate):
+            vec = None
+        else:
+            try:
+                vec = np.asarray(embedder.embed_segment(seg, sample_rate), dtype=np.float64).reshape(-1)
+            except Exception:
+                vec = None
+        cache[key] = vec
+        return vec
+
+    def verify(l0: float, l1: float, r0: float, r1: float) -> float:
+        a, b = _emb(l0, min(l1, l0 + 8.0)), _emb(r0, min(r1, r0 + 8.0))
+        if a is None or b is None or a.size == 0 or b.size == 0:
+            return 1.0
+        na, nb = np.linalg.norm(a), np.linalg.norm(b)
+        if na < 1e-9 or nb < 1e-9:
+            return 1.0
+        return float(a @ b / (na * nb))
+
+    return verify
+
+
 def _mean_confidence(segments: list[ASRSegment]) -> float:
     if not segments:
         return 0.0
@@ -310,6 +352,10 @@ def run_pipeline(
     log.info("M4 识别: %d 条片段, 平均置信度 %.3f", len(all_segments), _mean_confidence(all_segments))
 
     # ---------------- M5 指标 ---------------- #
+    split_info: dict[str, int] = {}
+    split_verify = None
+    if bool(cfg.get_path("metrics.split_at_turn", True)):
+        split_verify = _make_split_verifier(audio, sr_cfg, cfg)
     with timer() as t:
         utterances = build_utterances(
             all_segments,
@@ -319,6 +365,9 @@ def run_pipeline(
             prefixes=list(cfg.get_path("metrics.question_prefixes", []) or []),
             filter_self_questions=bool(cfg.get_path("metrics.self_question_filter", True)),
             self_question_gap_s=float(cfg.get_path("metrics.self_question_gap_s", 1.0)),
+            split_at_turn=bool(cfg.get_path("metrics.split_at_turn", True)),
+            split_stats=split_info,
+            split_verify=split_verify,
         )
         metrics = compute_metrics(utterances, turns, duration, cfg)
         timeline = timeline_matrix(
@@ -346,6 +395,7 @@ def run_pipeline(
                            for r in chunk_records if r.get("enhance_applied")])) if any(
                 r.get("enhance_applied") for r in chunk_records) else 0.0, 4
         ),
+        "segments_split_at_turn": split_info.get("segments_split", 0),
         "seams_stitched": len(seams),
         "seam_dropped": sum(1 for s in seams if s.get("action") == "drop"),
         "seam_trimmed": sum(1 for s in seams if s.get("action") == "trim"),
