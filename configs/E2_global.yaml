@@ -1,0 +1,5 @@
+# E2 基线：全部语音段一次性层次聚类
+# 用法：python scripts/run_pipeline.py --audio <file> --config configs/E2_global.yaml
+
+speaker:/n  clustering:/n    hierarchical: false
+    distance_threshold: 0.45

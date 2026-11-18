@@ -1,0 +1,188 @@
+# 模块接口契约
+
+供 5 人并行开发使用：接口先定、实现后填。任何人改动本节列出的签名，
+必须同步更新本文件与 `src/pipeline.py` 的调用处。
+
+分工对应关系（PLAN 7.1）：
+
+| 角色 | 负责模块 | 本文档章节 |
+|---|---|---|
+| 组长 / 系统集成 | `pipeline.py`、`config.py`、`scripts/*` | §0 §6 |
+| 音频前端 | `preprocess/`、`segment/`、`enhance/`（改进点 A、C） | §1 §2 §4 |
+| 说话人日志 | `speaker/`（改进点 B）、RTTM 标注组织 | §3 |
+| 识别与评测 | `asr/`、`evaluate/`、实验执行 | §5 §7 |
+| 呈现与文档 | `metrics/`、`app/`、报告与视频 | §6 |
+
+---
+
+## §0 配置对象（所有人依赖）
+
+```python
+cfg = load_config(path: str | Path | None, overrides: list[str] | None = None) -> Cfg
+cfg.get_path("speaker.clustering.distance_threshold", default) -> Any
+cfg.to_dict() -> dict          # 写 config_used.json
+```
+
+约定：**模块内部不得出现硬编码阈值**，所有可调参数经 `get_path` 从配置读取，
+并在 `configs/base.yaml` 中给出带注释的默认值。新增参数必须同时补默认值。
+
+---
+
+## §1 预处理（`src/preprocess/audio.py`）
+
+```python
+probe(path) -> AudioInfo
+decode(path, sample_rate=16000) -> np.ndarray(float32, [-1,1])
+write_wav(path, audio, sample_rate) -> Path
+read_wav(path) -> (np.ndarray, int)
+preprocess(path, sample_rate, *, target_loudness_db, peak_limit_db,
+           trim, trim_threshold_db, trim_tail_s, cache_dir) -> dict
+    # 返回 {"audio", "sample_rate", "offset_s", "info", "stats", "wav_path"}
+stft(audio, n_fft=512, hop_len=160) -> np.ndarray(complex)
+istft(spec, n_fft=512, hop_len=160, length=None) -> np.ndarray(float32)
+```
+
+- 解码只依赖 ffmpeg 命令行；`decode` 失败抛 `AudioError`。
+- `preprocess` 内部保证输出为 16 kHz 单通道、已归一化、长度与 `duration_s` 一致。
+
+## §2 端点检测与分块（`src/segment/`）
+
+```python
+# vad.py
+detect_speech(audio, sample_rate, cfg, backend=None) -> list[SpeechRegion]
+energy_vad(audio, sample_rate, **params) -> list[SpeechRegion]
+merge_regions(regions, min_gap_s=0.0) -> list[SpeechRegion]
+regions_to_mask(regions, n_frames, hop_s) -> np.ndarray(bool)
+speech_coverage(regions, total_s) -> float
+
+# chunker.py
+build_units(audio, sample_rate, regions, max_subunit_s=10.0) -> list[Unit]
+make_chunks(audio, sample_rate, units, cfg) -> list[Chunk]
+adaptive_chunks(units, *, min_chunk_s, max_chunk_s,
+                min_boundary_silence_s, long_pause_s) -> list[Chunk]
+fixed_window_chunks(total_s, window_s, hop_s) -> list[Chunk]
+chunk_quality(chunks, regions) -> dict
+```
+
+契约：
+
+1. `regions` 按时间升序、互不重叠。
+2. `units` 覆盖全部语音，`Unit.speaker` 由 §3 回填（初值 -1）。
+3. `chunks` 互不重叠；边界必须落在 `regions` 的间隙或区间内低能量点。
+4. `Chunk.reason ∈ {start, switch, long_pause, max_len, window, end, short_*}`。
+
+## §3 说话人（`src/speaker/`）
+
+```python
+# embed.py
+embedder = get_embedder(cfg, sample_rate)
+embedder.embed(audio, sample_rate, segments: list[tuple[float,float]]) -> np.ndarray(n, dim)
+    # 无效/过短段返回零向量（下游据此判为未分配）
+
+# cluster.py
+result = cluster_speakers(emb, durations, *, distance_threshold, max_speakers,
+                          linkage_method, hierarchical, long_seg_s,
+                          short_assign_threshold, merge_threshold) -> ClusterResult
+    # ClusterResult.labels: np.ndarray(int)，-1 = unknown
+    # ClusterResult.info: 含 n_unknown_segments / unknown_ratio / strategy
+smooth_labels_by_time(labels, starts, ends, max_gap_s=0.4, min_island_s=0.6) -> np.ndarray
+relabel_by_duration(labels, durations) -> np.ndarray
+
+# rttm.py
+units_to_turns(units, labels, *, max_gap_s, min_turn_s, include_unknown=False) -> list[Turn]
+write_rttm(path, turns, file_id, texts=None) -> Path
+read_rttm(path) -> list[Turn]
+speaker_summary(turns, total_s) -> dict
+```
+
+契约：
+
+1. `labels` 与 `segments` 一一对应、等长。
+2. 标签必须连续（0..K-1），`-1` 表示 unknown；`spk` 编号规则为 `spk{label+1}`。
+3. 聚类不得使用绝对时间信息（否则无法迁移到不同长度的录音）。
+
+## §4 增强（`src/enhance/gate.py`）
+
+```python
+estimate_snr_db(audio, sample_rate, **params) -> float
+spectral_gate(audio, sample_rate, *, n_fft, hop_len, oversubtraction,
+              spectral_floor, noise_percentile, smooth) -> (np.ndarray, dict)
+apply_gating(audio, sample_rate, cfg, snr_db=None) -> dict
+    # 返回 {"audio", "mode", "snr_db", "applied", "reason", "stats", ...}
+```
+
+契约：`apply_gating` 不得改变信号长度；`mode=none` 时原样返回并令 `applied=False`。
+
+## §5 识别（`src/asr/`）
+
+```python
+class ASRBackend(Protocol):
+    name: str
+    def transcribe(self, audio: np.ndarray | str, sample_rate: int,
+                   offset: float = 0.0) -> list[ASRSegment]
+
+get_backend(cfg, script: Sequence[dict] | None = None) -> ASRBackend
+merge_segments(segments, max_gap_s=0.25) -> list[ASRSegment]
+normalize_text(text) -> str
+```
+
+契约：
+
+1. 返回时间戳**必须是全局时间轴**（已加 `offset`），单位秒。
+2. 句子按时间升序；`end > start`。
+3. 置信度 ∈ [0,1]；无法给出时填 1.0 并在文档中说明（当前 Paraformer 即如此）。
+4. 后端自报 `name`；`name == "mock"` 会被标记 `simulated=true` 并拦截实验脚本。
+
+## §6 指标与导出（`src/metrics/`）
+
+```python
+build_utterances(segments, turns, *, min_duration, particles, prefixes) -> list[Utterance]
+compute_metrics(utterances, turns, total_s, cfg) -> dict   # 见 ARCHITECTURE 3.7
+timeline_matrix(turns, total_s, bin_s=1.0) -> dict
+export_all(out_dir, utterances, metrics, meta, timeline=None, max_chars=32) -> dict[str, str]
+```
+
+契约：`metrics` 必须可直接 JSON 序列化（numpy 标量需 `round(float(...))`）；
+新增字段须在 `docs/ARCHITECTURE.md` §3.7 登记口径。
+
+## §7 评测（`src/evaluate/`）
+
+```python
+compute_der(ref_turns, hyp_turns, total_s, *, hop_s=0.01,
+            collar_s=0.0, ignore_overlap=True) -> dict
+speaker_error_breakdown(ref_turns, hyp_turns, total_s, hop_s=0.01) -> dict
+compute_cer(ref_text, hyp_text) -> dict
+compute_cpcer(ref_units: list[TextUnit], hyp_units: list[TextUnit]) -> dict
+boundary_f1(ref_regions, hyp_regions, tolerance_s=0.2) -> dict
+segment_iou(ref_regions, hyp_regions, iou_threshold=0.5) -> dict
+evaluate_result(result, *, ref_turns, script, ref_vad) -> dict
+aggregate(rows) -> dict     # 均值/标准差
+```
+
+契约：指标为空时返回 `None` 而不是 0，避免"缺失"被误读为"完美"。
+
+## §8 编排（`src/pipeline.py`）
+
+```python
+run_pipeline(audio_path, cfg, out_dir=None, *, script=None, logger=None,
+             save_intermediate=True, ref_vad=None) -> PipelineResult
+```
+
+契约：
+
+1. 必须写出 `metrics.json` / `transcript.*` / `diarization.rttm` / `chunks.json` /
+   `units.json` / `config_used.json` / `run.log`。
+2. `timings` 至少含 preprocess / vad / speaker / chunking / asr / metrics / total。
+3. 任何一层抛异常都应带上模块名与关键参数，便于定位（当前用日志 + 原始异常栈）。
+
+---
+
+## 附：改动检查清单
+
+提交前自查：
+
+- [ ] 新增阈值写进 `configs/base.yaml` 并加注释
+- [ ] 新增/修改公开函数签名 → 更新本文件
+- [ ] 新增指标 → 更新 `ARCHITECTURE.md` §3.7 与 `README.md` 模块状态
+- [ ] `pytest tests -q` 全绿
+- [ ] `python scripts/run_pipeline.py --audio data/synthetic/classroom.wav` 仍能跑通

@@ -1,0 +1,4 @@
+﻿variant,cpcer,boundary_f1,boundary_inside_ratio,mean_chunk_s
+fixed30,11.9,0.9231,1.0,30.0
+fixed60,10.94,0.9231,1.0,60.0
+adaptive,10.94,0.9231,0.0,25.59

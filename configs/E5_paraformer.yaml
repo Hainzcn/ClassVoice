@@ -1,0 +1,4 @@
+# E5：Paraformer-large（主选型）
+# 用法：python scripts/run_pipeline.py --audio <file> --config configs/E5_paraformer.yaml
+
+asr:/n  backend: paraformer

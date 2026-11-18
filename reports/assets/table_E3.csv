@@ -1,0 +1,4 @@
+﻿variant,cpcer,mean_snr_db,enhance_ratio,rollback_ratio
+none,10.94,13.09,0.0,0.0
+full,10.94,13.09,1.0,0.0
+gated,10.94,13.09,0.3333,0.0

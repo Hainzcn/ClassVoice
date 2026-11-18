@@ -1,0 +1,315 @@
+"""核心算法单元测试。
+
+运行：.venv/Scripts/python.exe -m pytest tests -q
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from src.asr.base import ASRSegment, merge_segments
+from src.config import load_config
+from src.evaluate.boundary import boundary_f1
+from src.evaluate.der import compute_der
+from src.evaluate.text import TextUnit, compute_cer, compute_cpcer, edit_distance, normalize_text
+from src.metrics.teaching import Utterance, compute_metrics, is_question, silence_stats
+from src.segment.chunker import Unit, adaptive_chunks, fixed_window_chunks
+from src.segment.vad import SpeechRegion, energy_vad, merge_regions, speech_coverage
+from src.speaker.rttm import Turn, read_rttm, units_to_turns, write_rttm
+
+SR = 16000
+
+
+# --------------------------------------------------------------------------- #
+# 工具
+# --------------------------------------------------------------------------- #
+def tone(duration: float, freq: float = 220.0, amp: float = 0.4, sr: int = SR) -> np.ndarray:
+    t = np.arange(int(duration * sr)) / sr
+    return (amp * np.sin(2 * np.pi * freq * t)).astype(np.float32)
+
+
+def silence(duration: float, sr: int = SR) -> np.ndarray:
+    return np.zeros(int(duration * sr), dtype=np.float32)
+
+
+def concat(*parts: np.ndarray) -> np.ndarray:
+    return np.concatenate(parts).astype(np.float32)
+
+
+# --------------------------------------------------------------------------- #
+# M2 端点检测
+# --------------------------------------------------------------------------- #
+def test_vad_finds_three_regions():
+    audio = concat(silence(0.8), tone(1.0), silence(1.2), tone(0.8), silence(1.0), tone(1.2), silence(0.8))
+    regions = energy_vad(audio, SR, min_gap_ms=200, pad_ms=50)
+    assert len(regions) == 3, f"应检出 3 段语音，实际 {len(regions)}"
+    assert regions[0].start == pytest.approx(0.8, abs=0.12)
+    assert regions[2].end == pytest.approx(6.0, abs=0.12)
+
+
+def test_vad_merges_short_gaps():
+    # 语音中间 150 ms 的短间隙应被 hangover 合并
+    audio = concat(silence(0.5), tone(1.0), silence(0.15), tone(1.0), silence(0.5))
+    regions = energy_vad(audio, SR, min_gap_ms=400)
+    assert len(regions) == 1
+    assert regions[0].duration > 2.0
+
+
+def test_vad_ignores_pure_silence():
+    assert energy_vad(silence(3.0), SR) == []
+
+
+def test_merge_regions_and_coverage():
+    regions = [SpeechRegion(0.0, 1.0), SpeechRegion(1.2, 2.0), SpeechRegion(5.0, 6.0)]
+    merged = merge_regions(regions, min_gap_s=0.3)
+    assert len(merged) == 2
+    assert speech_coverage(regions, 10.0) == pytest.approx(0.28, abs=1e-6)
+
+
+# --------------------------------------------------------------------------- #
+# M2' 分块
+# --------------------------------------------------------------------------- #
+def make_units(spans: list[tuple[float, float]], speakers: list[int] | None = None) -> list[Unit]:
+    units = []
+    for i, (start, end) in enumerate(spans):
+        units.append(Unit(index=i, start=start, end=end,
+                          speaker=speakers[i] if speakers else -1))
+    return units
+
+
+def test_adaptive_chunks_respect_bounds():
+    # 30 个 2 s 单元，间隔 0.3 s
+    spans, t = [], 0.0
+    for _ in range(30):
+        spans.append((t, t + 2.0))
+        t += 2.3
+    chunks = adaptive_chunks(make_units(spans), min_chunk_s=15, max_chunk_s=40)
+    assert chunks, "应产出分块"
+    for chunk in chunks:
+        assert chunk.duration <= 40.0 + 1e-6
+    # 除末尾块外都应满足时长下界
+    for chunk in chunks[:-1]:
+        assert chunk.duration >= 15.0 - 1e-6
+    # 块之间不重叠（块边界落在 VAD 静音间隙内，因此允许存在空隙）
+    for a, b in zip(chunks, chunks[1:]):
+        assert b.start >= a.end - 1e-6
+
+
+def test_adaptive_chunks_split_at_speaker_switch():
+    spans = [(0.0, 8.0), (8.3, 16.0), (16.3, 24.0), (24.3, 32.0)]
+    speakers = [0, 0, 1, 1]
+    chunks = adaptive_chunks(make_units(spans, speakers), min_chunk_s=10, max_chunk_s=40)
+    assert len(chunks) == 2
+    assert chunks[0].reason == "switch"
+    assert chunks[0].end == pytest.approx(16.0)
+    assert set(chunks[1].speakers) == {1}
+
+
+def test_fixed_window_chunks_cover_duration():
+    chunks = fixed_window_chunks(95.0, window_s=30.0)
+    assert len(chunks) == 4
+    assert chunks[-1].end == pytest.approx(95.0)
+    assert all(c.duration <= 30.0 + 1e-9 for c in chunks)
+
+
+# --------------------------------------------------------------------------- #
+# M3 说话人
+# --------------------------------------------------------------------------- #
+def test_units_to_turns_merges_and_drops_short():
+    units = make_units([(0.0, 1.0), (1.1, 2.0), (2.2, 2.4), (5.0, 6.5)])
+    labels = np.array([0, 0, 1, 0])
+    turns = units_to_turns(units, labels, max_gap_s=0.35, min_turn_s=0.15)
+    assert [t.speaker for t in turns] == ["spk1", "spk2", "spk1"]
+    assert turns[0].end == pytest.approx(2.0)
+
+
+def test_rttm_roundtrip(tmp_path):
+    turns = [Turn(0.5, 1.5, "spk1"), Turn(2.0, 3.25, "spk2")]
+    path = write_rttm(tmp_path / "a.rttm", turns, file_id="a")
+    loaded = read_rttm(path)
+    assert len(loaded) == 2
+    assert loaded[1].duration == pytest.approx(1.25)
+
+
+# --------------------------------------------------------------------------- #
+# 评测
+# --------------------------------------------------------------------------- #
+def test_edit_distance_and_cer():
+    assert edit_distance("abc", "abc") == (0, 0, 0, 0)
+    assert edit_distance("abc", "abd")[0] == 1
+    assert edit_distance("abc", "")[0] == 3
+    result = compute_cer("今天天气很好", "今天天气不错")
+    assert result["n_ref_chars"] == 6
+    assert 0 < result["cer"] < 100
+
+
+def test_normalize_strips_punctuation():
+    assert normalize_text("你 好，世 界！") == "你好世界"
+
+
+def test_cpcer_maps_speakers():
+    ref = [TextUnit("A", "今天讲语音处理", 0, 2), TextUnit("B", "我明白了", 2, 4)]
+    hyp = [TextUnit("spk1", "我明白了", 2, 4), TextUnit("spk2", "今天讲语音处理", 0, 2)]
+    result = compute_cpcer(ref, hyp)
+    assert result["cpcer"] == pytest.approx(0.0), "说话人标签互换后 cpCER 应为 0"
+
+
+def test_cpcer_penalises_missing_hypothesis():
+    ref = [TextUnit("A", "今天讲语音处理", 0, 2)]
+    result = compute_cpcer(ref, [])
+    assert result["cpcer"] == pytest.approx(100.0)
+
+
+def test_der_perfect_and_worst():
+    ref = [Turn(0.0, 5.0, "spk1"), Turn(5.0, 10.0, "spk2")]
+    perfect = compute_der(ref, [Turn(0.0, 5.0, "A"), Turn(5.0, 10.0, "B")], 10.0)
+    assert perfect["der"] == pytest.approx(0.0)
+    swapped = compute_der(ref, [Turn(0.0, 5.0, "A"), Turn(5.0, 10.0, "A")], 10.0)
+    assert swapped["conf"] > 0
+    worst = compute_der(ref, [], 10.0)
+    assert worst["der"] == pytest.approx(100.0)
+
+
+def test_boundary_f1_within_tolerance():
+    ref = [SpeechRegion(1.0, 2.0), SpeechRegion(3.0, 4.0)]
+    hyp = [SpeechRegion(1.1, 2.05), SpeechRegion(3.2, 4.0)]
+    strict = boundary_f1(ref, hyp, tolerance_s=0.05)
+    loose = boundary_f1(ref, hyp, tolerance_s=0.25)
+    assert loose["f1"] == pytest.approx(1.0)
+    assert strict["f1"] < 1.0
+
+
+# --------------------------------------------------------------------------- #
+# M5 指标
+# --------------------------------------------------------------------------- #
+def test_question_detection():
+    particles = ["吗", "呢", "吧"]
+    prefixes = ["什么", "为什么", "怎么"]
+    assert is_question("大家听懂了吗", particles, prefixes)
+    assert is_question("为什么窗长会影响分辨率？", particles, prefixes)
+    assert is_question("这个公式怎么推导", particles, prefixes)
+    assert not is_question("我们把公式写一遍。", particles, prefixes)
+
+
+def test_silence_stats():
+    turns = [Turn(1.0, 3.0, "spk1"), Turn(5.0, 6.0, "spk2")]
+    stats = silence_stats(turns, 10.0, min_silence_s=0.5)
+    assert stats["total_s"] == pytest.approx(7.0, abs=1e-6)
+    assert stats["count"] == 3
+    assert stats["longest_s"] == pytest.approx(4.0)
+
+
+def test_compute_metrics_roles_and_rates():
+    cfg = load_config()
+    utterances = [
+        Utterance(0, 0.0, 20.0, "我们讲一下短时傅里叶变换的基本性质，这是本课程的重点内容。", "spk1"),
+        Utterance(1, 20.5, 22.0, "老师这里为什么要用汉宁窗", "spk2", is_question=True),
+        Utterance(2, 22.5, 40.0, "因为汉宁窗旁瓣衰减更快可以减小频谱泄漏的影响，我们继续看下一页。", "spk1"),
+    ]
+    turns = [Turn(0.0, 20.0, "spk1"), Turn(20.5, 22.0, "spk2"), Turn(22.5, 40.0, "spk1")]
+    metrics = compute_metrics(utterances, turns, 45.0, cfg)
+    assert metrics["summary"]["teacher"] == "spk1"
+    assert metrics["per_speaker"]["spk1"]["speaking_rate_cpm"] > 0
+    assert metrics["summary"]["turn_switches"] == 2
+    # 学生的那句带问号，应被计入学生的提问数
+    assert metrics["per_speaker"]["spk2"]["n_questions"] == 1
+    assert metrics["summary"]["questions_total"] == 1
+    # 静音 = 45 - (20 + 1.5 + 17.5) = 6 s
+    assert metrics["silence"]["total_s"] == pytest.approx(6.0, abs=0.2)
+
+
+def test_merge_segments_joins_same_speaker():
+    segs = [ASRSegment(0.0, 1.0, "第一句", 0.9, "spk1"),
+            ASRSegment(1.1, 2.0, "第二句", 0.9, "spk1")]
+    merged = merge_segments(segs, max_gap_s=0.2)
+    assert len(merged) == 1
+    assert merged[0].text == "第一句第二句"
+
+
+# --------------------------------------------------------------------------- #
+# M4 后处理：逐字时间戳聚句
+# --------------------------------------------------------------------------- #
+def test_tokens_to_segments_splits_on_pause():
+    from src.asr.postprocess import restore_punctuation, tokens_to_segments
+
+    text = "今天讲语音处理我们看语谱图"
+    # 13 个字，每个 200 ms；在第 8 个字后插入 0.6 s 停顿
+    stamps = []
+    t = 0
+    for i in range(len(text)):
+        stamps.append([t, t + 200])
+        t += 200 if i != 7 else 800
+
+    segs = tokens_to_segments(text, stamps, offset=10.0, pause_s=0.35)
+    assert len(segs) == 2
+    assert segs[0].text == "今天讲语音处理我"
+    assert segs[1].text == "们看语谱图"
+    assert segs[0].start == pytest.approx(10.0)
+    assert segs[1].start > segs[0].end
+    assert all(s.end > s.start for s in segs)
+
+    restore_punctuation(segs)
+    assert segs[0].text.endswith("。")
+
+
+def test_tokens_to_segments_falls_back_without_timestamps():
+    from src.asr.postprocess import tokens_to_segments
+
+    assert tokens_to_segments("测试", []) == []
+
+
+# --------------------------------------------------------------------------- #
+# 接缝（seam）去重：长段讲授里硬切落在词中间的补救
+# --------------------------------------------------------------------------- #
+def test_longest_common_substring():
+    from src.asr.seam import longest_common_substring
+
+    i, j, n = longest_common_substring("这个d啊就是它的定义域包", "包含于r这个r啊")
+    assert n >= 2
+    assert "这个d啊就是它的定义域包"[i:i + n] == "包含于r这个r啊"[j:j + n]
+
+
+def test_stitch_seam_drops_truncated_tail():
+    """前一块的「…定义域包」被后一块更完整的「…定义域包含于r」覆盖。"""
+    from src.asr.seam import stitch_seam
+
+    prev = ASRSegment(31.0, 32.21, "这个d啊就是它的定义域包。", 1.0)
+    cur = [ASRSegment(31.41, 35.18, "这个d啊就是它的定义域包含于r。", 1.0)]
+    info = stitch_seam(prev, cur, min_match=4)
+    assert info["action"] == "drop"
+    assert prev.text == ""
+    assert cur[0].text.endswith("包含于r。")
+
+
+def test_stitch_seam_keeps_genuine_pause():
+    from src.asr.seam import stitch_seam
+
+    prev = ASRSegment(29.0, 31.0, "我们来看下一个问题。", 1.0)
+    cur = [ASRSegment(35.0, 38.0, "这个问题要从函数说起。", 1.0)]
+    info = stitch_seam(prev, cur, min_match=4)
+    assert info["action"] == "none"
+    assert prev.text == "我们来看下一个问题。"
+
+
+def test_boundary_overlap_only_inside_speech():
+    from src.segment.chunker import Chunk, Unit, apply_boundary_overlap
+    from src.segment.vad import SpeechRegion
+
+    units = [Unit(0, 0.0, 20.0), Unit(1, 20.0, 40.0), Unit(2, 60.0, 80.0)]
+    chunks = [
+        Chunk(0, 0.0, 30.0, [0]),
+        Chunk(1, 30.0, 45.0, [1]),   # 30 s 落在 0~40 s 语音内部
+        Chunk(2, 60.0, 80.0, [2]),   # 60 s 是语音起点，切在静音边界上
+    ]
+    regions = [SpeechRegion(0.0, 40.0), SpeechRegion(60.0, 80.0)]
+    apply_boundary_overlap(chunks, regions, 0.8)
+    assert chunks[1].lead_s == pytest.approx(0.8)
+    assert chunks[1].audio_start == pytest.approx(29.2)
+    assert chunks[2].lead_s == 0.0
+    assert chunks[0].audio_start == 0.0

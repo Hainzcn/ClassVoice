@@ -1,0 +1,187 @@
+# 课堂录音自动分段与结构化标注系统
+
+《数字语音处理》课程结果性考核（实践创新类）项目代码包。
+
+输入一段 20–90 分钟的单通道课堂录音，输出带说话人标签与毫秒级时间戳的转写文本、
+结构化教学指标（讲授/互动/沉默时长占比、语速曲线、提问密度）与可交互的网页界面。
+
+技术主线是 **端点检测 → 说话人日志 → 语音识别 → 指标映射** 的级联流水线，
+并在三个环节各设置一项可独立消融的改进：
+
+| 改进点 | 位置 | 核心思路 | 对应实验 |
+|---|---|---|---|
+| A 受说话人切换点约束的自适应分块 | `src/segment/chunker.py` | VAD 区间为单元，切点落在能量极小值/换人处，块长约束 15–40 s | E1 |
+| B 分层说话人聚类与短段二次分配 | `src/speaker/cluster.py` | 长段（≥3 s）主聚类定中心，短段按余弦相似度二次分配，低相似度标 unknown | E2 |
+| C 增强前端的按需门控 | `src/enhance/gate.py` | 按分段 SNR 决定是否谱减，并以识别置信度做一致性回退 | E3 / E4 |
+
+---
+
+## 1. 快速开始
+
+```bash
+# 1) 环境（Python 3.10.11）
+python -m venv .venv
+.venv/Scripts/pip install -r requirements.txt        # Windows
+# source .venv/bin/activate && pip install -r requirements.txt   # Linux/macOS
+
+# 2) 生成一段 4 分钟合成课堂录音（无需任何数据与模型）
+.venv/Scripts/python scripts/make_synthetic_classroom.py \
+    --out data/synthetic --name classroom --duration 240 --speakers 3 --snr 16
+
+# 3) 端到端处理
+.venv/Scripts/python scripts/run_pipeline.py --audio data/synthetic/classroom.wav
+
+# 4) 单元测试 + 集成测试
+.venv/Scripts/python -m pytest tests -q
+```
+
+输出目录（默认 `outputs/<音频名>/`）包含：
+
+| 文件 | 内容 |
+|---|---|
+| `transcript.srt` / `.json` / `.txt` / `utterances.csv` | 带说话人与时间戳的转写（四种格式） |
+| `metrics.json` | 全部结构化指标 + 元信息 + 质量指标 |
+| `speakers.csv` | 按说话人的汇总表 |
+| `diarization.rttm` | 说话人时间轴（标准 RTTM，可直接送 md-eval） |
+| `chunks.json` | 分块明细（块长、切分原因、SNR、是否增强、回退决策） |
+| `units.json` | VAD 单元与说话人标签（诊断用） |
+| `timeline.json` | 时间轴矩阵（可视化数据源） |
+| `config_used.json` | 本次运行完整配置（复现依据） |
+| `run.log` | 运行日志 |
+
+## 2. 常用命令
+
+```bash
+# 指定实验配置并临时覆盖参数
+.venv/Scripts/python scripts/run_pipeline.py --audio lesson01.m4a \
+    --config configs/E1_adaptive.yaml --set enhance.mode=none
+
+# 有参考标注时顺带计算 DER / cpCER
+.venv/Scripts/python scripts/run_pipeline.py --audio data/synthetic/classroom.wav \
+    --ref-rttm data/synthetic/classroom.rttm \
+    --script data/synthetic/classroom.script.json
+
+# 批量实验（E1–E6）
+.venv/Scripts/python scripts/run_experiments.py --exp E1 --data data/real
+
+# 生成不同 SNR 的加噪数据（E4）
+.venv/Scripts/python scripts/make_noisy_variants.py --in data/real --out data/noisy --snr 0,5,10,15
+
+# 由实验指标生成报告表格与图表（禁止手工抄录数值）
+.venv/Scripts/python scripts/make_tables.py
+
+# 真实录课批量测试（四份 mp3，每份取首尾两片各 10 min，汇总成报告）
+.venv/Scripts/python scripts/run_lecture_test.py --all --chunk-s 600 --chunks-per-file 2 \
+    --set vad.backend=fsmn --set speaker.backend=campplus \
+    --set asr.backend=paraformer --set asr.device=cuda
+#   -> reports/lecture_test.md 与 reports/lecture_test.json（数值由脚本生成）
+
+# 网页端（需 pip install gradio）
+.venv/Scripts/python -m src.app.webapp --config configs/base.yaml
+```
+
+## 3. 目录结构
+
+```
+configs/          基线配置与 E1–E6 实验配置（只写差异项）
+src/
+  preprocess/     M1 解码、重采样、响度归一化、静音裁边、STFT
+  segment/        M2 VAD（能量/ZCR、FSMN 适配）与自适应分块（改进点 A）
+  speaker/        声学特征、声纹嵌入（MFCC 超矢量 / CAM++）、分层聚类（改进点 B）、RTTM
+  enhance/        改进点 C：SNR 估计、谱减、门控与回退判据
+  asr/            识别后端抽象（mock / Paraformer / Whisper）与句级片段结构
+  metrics/        M5 结构化指标与四类导出
+  evaluate/       DER、CER、cpCER、边界 F1、实验汇总
+  app/            M6 Gradio 页面与统一绘图风格
+  pipeline.py     六层编排（含耗时、RTF、显存记录）
+scripts/           数据生成、单条流水线、批量实验、制表
+tests/             25 个单元/集成测试
+docs/              架构说明、模块接口、实验手册、进度记录
+```
+
+## 4. 模块状态
+
+| 模块 | 状态 | 说明 |
+|---|---|---|
+| M1 预处理 | ✅ 可用 | ffmpeg 解码任意容器，无需 soundfile |
+| M2 端点检测 | ✅ 可用 | 能量/ZCR 自适应门限；FSMN-VAD 已用真实音频验证 |
+| M2 自适应分块 | ✅ 可用 | 改进点 A 完整实现，含固定窗基线 |
+| M3 声纹与聚类 | ✅ 可用 | MFCC 统计量嵌入（零依赖）+ CAM++（192 维，已实测）；改进点 B 完整实现 |
+| M4 识别 | ✅ 可用 | Paraformer-large 已实测（逐字时间戳 + 聚句 + 标点）；mock 用于无模型联调 |
+| 改进点 C | ✅ 可用 | 谱减 + 门控 + 置信度回退 |
+| M5 指标 | ✅ 可用 | 时长结构、语速、提问、静默、应答延迟、话轮切换 |
+| M6 网页端 | ✅ 可用 | Gradio 6.32 实机验证（构建、启动、处理、四图渲染） |
+| 评测 | ✅ 可用 | DER（含三项分解）、CER、cpCER、边界 F1、IoU |
+| 实验脚本 | ✅ 可用 | E1–E6 编排、汇总与制表 |
+
+## 5. 模型获取（国内源）
+
+```bash
+# 主选型：Paraformer-large + FSMN-VAD + CAM++
+#   GPU（推荐，RTX 4060 Laptop；本机实测 cu126 轮子可用）
+pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu126
+#   无 GPU 时可装 CPU 版先把流程跑通（RTF 约 0.7，仅适合调试）
+pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+
+pip install funasr modelscope addict simplejson sortedcontainers datasets
+
+# 首次运行自动从 ModelScope 下载权重到 ~/.cache/modelscope（约 900 MB）
+python scripts/verify_backends.py --audio data/real_sample/demo_asr.wav --all
+```
+
+实测环境（2026-11-18，GPU 版）：
+
+| 组件 | 版本 | 说明 |
+|---|---|---|
+| torch | 2.14.1+cu126 | RTX 4060 Laptop / 8 GB 显存实测通过 |
+| funasr | 1.4.27 | 三个模型统一经 `AutoModel` 加载 |
+| modelscope | 1.40.3 | 仅用于取权重，`pipelines` 接口不适用（见下） |
+| gradio | 6.32.0 | theme 需在 `launch()` 传入 |
+
+> **适配器已按实测返回值实现，注意以下几个坑**（换版本后请重跑 `verify_backends.py`）：
+> 1. Paraformer 的句级时间戳要传 `pred_timestamp=True`，`sentence_timestamp=True`
+>    在 funasr 1.4.27 + iic 权重上只返回 `{key, text}`，没有时间信息。
+> 2. FSMN-VAD 与 CAM++ 用 `funasr.AutoModel`，不要用 `modelscope.pipelines`：
+>    VAD 的 pipeline 入参格式脆弱；speaker_verification pipeline 是"两段是否同人"
+>    的判决接口，单段输入会返回 `No similarity score output`。
+> 3. CAM++ 取嵌入用 `generate(input=..., output_emb=True)`，返回 `spk_embedding`(1,192)。
+
+切换后端只需改配置，无需改代码：
+
+```yaml
+vad:     { backend: fsmn }
+speaker: { backend: campplus }
+asr:     { backend: paraformer }
+```
+
+## 6. 重要约定
+
+1. **mock 后端不等于实验结果。** 使用 `asr.backend=mock` 时，`metrics.json` 里
+   `meta.simulated=true`，`run_experiments.py` 默认拒绝运行（需显式 `--allow-mock`）。
+   所有 mock 数值仅用于验证代码路径，**不得写入报告**。
+2. **配置驱动。** 任何阈值都应写进 `configs/*.yaml`，代码内不新增硬编码。
+3. **结果可追溯。** 报告中的每个数字都应能对应到 `exp/` 下的一次运行记录
+   （`config_used.json` + `metrics.json`）。
+4. **数据合规。** `data/`、`outputs/`、`exp/` 不入库；自采录音需取得授课教师授权并做脱敏。
+
+## 7. 已知限制
+
+- **真实录课实测（104 min，12 片）**：整体 RTF 0.025、显存峰值 928 MB，R5/R6 达标；
+  但四份素材均为单向讲授（无学生应答、无重叠），学生短段分配与换人切分仍需真实课堂录音验证。
+  详见 `docs/PROGRESS.md` 与 `reports/lecture_test.md`。
+- 语音密集处的硬切仍会切断个别词；`chunking.boundary_overlap_s` 可开启左上下文缓解，
+  但实测收益不稳定，默认关闭。
+- 说话人日志评测口径排除重叠语音（按 PLAN 风险 P3 处理），重叠段计入 MISS，
+  `metrics.json` 中单独报告 `overlap_ratio`。
+- 能量 VAD 在 0–5 dB SNR 下性能急剧下降（E4 已验证），正式实验应切换 FSMN-VAD。
+- 提问检测是规则启发式（问号、疑问语气词、疑问词 + 长度约束），不做语义判定。
+- 转写的时间戳精度受 ASR 后端限制；`mock` 后端的时间戳来自台词脚本，非真实识别。
+- 网页端为单机单用户设计，未做并发与鉴权。
+
+## 8. 文档
+
+- `docs/ARCHITECTURE.md` — 架构、数据流、算法细节、关键取舍与踩坑记录
+- `docs/INTERFACES.md` — 模块接口契约（供 5 人分工并行开发）
+- `docs/EXPERIMENTS.md` — 实验矩阵、运行方式、结果口径与现状
+- `docs/PROGRESS.md` — 进度与待办
+- `PLAN.md`（`docx/`） — 项目计划书

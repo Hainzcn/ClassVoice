@@ -1,0 +1,6 @@
+# E2 改进点 B：长段主聚类 + 短段二次分配
+# 用法：python scripts/run_pipeline.py --audio <file> --config configs/E2_hierarchical.yaml
+
+speaker:/n  clustering:/n    hierarchical: true
+    long_seg_s: 3.0
+    short_assign_threshold: 0.45

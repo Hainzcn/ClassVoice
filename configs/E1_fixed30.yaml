@@ -1,0 +1,6 @@
+# E1 基线：固定 30 s 不重叠滑窗
+# 用法：python scripts/run_pipeline.py --audio <file> --config configs/E1_fixed30.yaml
+
+chunking:/n  strategy: fixed
+  fixed_window_s: 30.0
+  fixed_hop_s: 30.0

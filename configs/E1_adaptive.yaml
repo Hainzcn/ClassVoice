@@ -1,0 +1,7 @@
+# E1 改进点 A：受说话人切换点约束的自适应分块
+# 用法：python scripts/run_pipeline.py --audio <file> --config configs/E1_adaptive.yaml
+
+chunking:/n  strategy: adaptive
+  min_chunk_s: 15.0
+  max_chunk_s: 40.0
+  long_pause_s: 1.0
