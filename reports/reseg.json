@@ -1,0 +1,58 @@
+{
+  "run": "outputs/L5_recl_on2",
+  "baseline": {
+    "role_part_acc": 0.8684,
+    "conf": 7.819,
+    "cross": null
+  },
+  "best": {
+    "min_split": 3.5,
+    "margin": 0.3,
+    "split": 18,
+    "scanned": 154,
+    "n_utt": 206,
+    "role_part_acc": 0.8947,
+    "conf": 6.615,
+    "cross": null,
+    "switches": null,
+    "cer": 0.0243
+  },
+  "grid": [
+    {
+      "min_split": 3.5,
+      "margin": 0.2,
+      "split": 24,
+      "scanned": 154,
+      "n_utt": 212,
+      "role_part_acc": 0.8947,
+      "conf": 7.107,
+      "cross": null,
+      "switches": null,
+      "cer": 0.0243
+    },
+    {
+      "min_split": 3.5,
+      "margin": 0.3,
+      "split": 18,
+      "scanned": 154,
+      "n_utt": 206,
+      "role_part_acc": 0.8947,
+      "conf": 6.615,
+      "cross": null,
+      "switches": null,
+      "cer": 0.0243
+    },
+    {
+      "min_split": 5.0,
+      "margin": 0.2,
+      "split": 21,
+      "scanned": 125,
+      "n_utt": 209,
+      "role_part_acc": 0.8947,
+      "conf": 6.944,
+      "cross": null,
+      "switches": null,
+      "cer": 0.0243
+    }
+  ]
+}

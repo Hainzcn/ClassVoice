@@ -1,0 +1,172 @@
+{
+ "tag": "exp_E4_snr00",
+ "label": "",
+ "run": "outputs/exp_E4_snr00",
+ "ref": "annot/L5_erquan/ref_aligned.json",
+ "teacher": "spk1",
+ "n_utt": 168,
+ "n_ref_groups": 179,
+ "comparable": [
+  "cer_all",
+  "cer_role",
+  "question",
+  "der.conf",
+  "turns",
+  "segmentation"
+ ],
+ "caveat": "真源时间来自旧版切句，MISS/FA/时长占比不可跨版本比较",
+ "der": {
+  "der": 46.179,
+  "miss": 43.021,
+  "fa": 1.042,
+  "conf": 2.116,
+  "n_ref_frames": 181675,
+  "ref_duration_s": 1816.75,
+  "n_ref_speakers": 2,
+  "n_hyp_speakers": 2,
+  "overlap_ratio": 0.0021,
+  "mapping": {
+   "ref0": "hyp0",
+   "ref1": "hyp1"
+  },
+  "hop_s": 0.01
+ },
+ "der_collar1s": {
+  "der": 49.014,
+  "miss": 47.834,
+  "fa": 0.169,
+  "conf": 1.011,
+  "n_ref_frames": 157928,
+  "ref_duration_s": 1579.28,
+  "n_ref_speakers": 2,
+  "n_hyp_speakers": 2,
+  "overlap_ratio": 0.0,
+  "mapping": {
+   "ref0": "hyp0",
+   "ref1": "hyp1"
+  },
+  "hop_s": 0.01
+ },
+ "role_label_acc_maxoverlap": 0.9695,
+ "ref_speech_s": 1816.8,
+ "role_confusion": {
+  "refteacher_hypteacher": 94,
+  "refstudent_hypteacher": 10,
+  "refstudent_hypstudent": 56,
+  "refteacher_hypstudent": 7
+ },
+ "role_part_acc": 0.8158,
+ "role_part_n": 190,
+ "role_part_confusion": {
+  "refteacher_hypstudent": 14,
+  "refstudent_hypteacher": 21
+ },
+ "role_part_wrong": [
+  {
+   "text": "看，这是阿炳的又一天。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 483.7
+  },
+  {
+   "text": "他似乎听到了深沉的叹息，伤心的哭泣，激愤",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 746.1
+  },
+  {
+   "text": "听完这首曲子，你们的第一感受是什么？",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1187.1
+  },
+  {
+   "text": "为什么你的第一感受是什么？",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1202.7
+  },
+  {
+   "text": "正好你的第一感受是什么？",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1208.6
+  },
+  {
+   "text": "好你的第一感受是什么？",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1216.6
+  },
+  {
+   "text": "好，这是我们的第一个感受。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1231.7
+  },
+  {
+   "text": "这一段文字的开头，谁来读一读？",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1409.1
+  },
+  {
+   "text": "这一段开头一起读？",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1421.4
+  },
+  {
+   "text": "我们一起来。",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1444.7
+  },
+  {
+   "text": "我仿佛听到了阿炳在对我他以前那坎坷的经历",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1548.1
+  },
+  {
+   "text": "你仿佛听到阿炳在对你说。",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1548.2
+  }
+ ],
+ "cer_all": 0.3514,
+ "cer_role": {
+  "teacher": 0.3475,
+  "student": 0.3869
+ },
+ "segmentation": {
+  "n_utt": 168,
+  "n_ref_groups": 179,
+  "cross_role_utt": 40,
+  "cross_role_ratio": 0.2381,
+  "short_utt": 17,
+  "covered_by": {
+   "teacher": 84,
+   "teacher+student": 40,
+   "student": 43,
+   "none": 1
+  }
+ },
+ "question": {
+  "tp": 8,
+  "fp": 7,
+  "fn": 14,
+  "precision": 0.5333,
+  "recall": 0.3636,
+  "n_ref": 22,
+  "n_hyp": 14
+ },
+ "turns": {
+  "system": 63,
+  "ref": 88
+ },
+ "rtf": 0.0725,
+ "gpu_mb": 4601.1,
+ "split_at_turn": 6
+}

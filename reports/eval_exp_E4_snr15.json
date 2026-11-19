@@ -1,0 +1,172 @@
+{
+ "tag": "exp_E4_snr15",
+ "label": "",
+ "run": "outputs/exp_E4_snr15",
+ "ref": "annot/L5_erquan/ref_aligned.json",
+ "teacher": "spk1",
+ "n_utt": 216,
+ "n_ref_groups": 179,
+ "comparable": [
+  "cer_all",
+  "cer_role",
+  "question",
+  "der.conf",
+  "turns",
+  "segmentation"
+ ],
+ "caveat": "真源时间来自旧版切句，MISS/FA/时长占比不可跨版本比较",
+ "der": {
+  "der": 32.648,
+  "miss": 24.128,
+  "fa": 1.452,
+  "conf": 7.069,
+  "n_ref_frames": 167675,
+  "ref_duration_s": 1676.75,
+  "n_ref_speakers": 2,
+  "n_hyp_speakers": 2,
+  "overlap_ratio": 0.0007,
+  "mapping": {
+   "ref0": "hyp0",
+   "ref1": "hyp1"
+  },
+  "hop_s": 0.01
+ },
+ "der_collar1s": {
+  "der": 35.218,
+  "miss": 27.999,
+  "fa": 0.921,
+  "conf": 6.298,
+  "n_ref_frames": 141873,
+  "ref_duration_s": 1418.73,
+  "n_ref_speakers": 2,
+  "n_hyp_speakers": 2,
+  "overlap_ratio": 0.0,
+  "mapping": {
+   "ref0": "hyp0",
+   "ref1": "hyp1"
+  },
+  "hop_s": 0.01
+ },
+ "role_label_acc_maxoverlap": 0.9001,
+ "ref_speech_s": 1676.8,
+ "role_confusion": {
+  "refteacher_hypteacher": 109,
+  "refstudent_hypstudent": 78,
+  "refteacher_hypstudent": 13,
+  "refstudent_hypteacher": 14
+ },
+ "role_part_acc": 0.8684,
+ "role_part_n": 190,
+ "role_part_confusion": {
+  "refteacher_hypstudent": 11,
+  "refstudent_hypteacher": 14
+ },
+ "role_part_wrong": [
+  {
+   "text": "看这是阿炳的又一天。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 393.1
+  },
+  {
+   "text": "就在这个茫茫月夜月光如萤的晚上，读。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 680.5
+  },
+  {
+   "text": "就在这个月光照水水波映月的晚上，读。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 742.8
+  },
+  {
+   "text": "他像极了师傅说过的话，想到了自己坎坷的经",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 742.8
+  },
+  {
+   "text": "他似乎听到了深沉的叹息，伤心的哭泣，激愤",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 748.9
+  },
+  {
+   "text": "你看出来是什么，你的第一感受是什么？",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1221.9
+  },
+  {
+   "text": "这一段开头一起读？",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1414.4
+  },
+  {
+   "text": "二泉映月的这首曲子的开头是这样的，起初琴",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1484.9
+  },
+  {
+   "text": "你仿佛听到阿炳在对你说。",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1545.4
+  },
+  {
+   "text": "好，你也听到了，你仿佛还听到阿炳在对你说",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1571.6
+  },
+  {
+   "text": "高潮",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1631.4
+  },
+  {
+   "text": "发现没有。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1836.0
+  }
+ ],
+ "cer_all": 0.0734,
+ "cer_role": {
+  "teacher": 0.1783,
+  "student": 0.1447
+ },
+ "segmentation": {
+  "n_utt": 216,
+  "n_ref_groups": 179,
+  "cross_role_utt": 21,
+  "cross_role_ratio": 0.0972,
+  "short_utt": 16,
+  "covered_by": {
+   "teacher": 115,
+   "none": 2,
+   "student": 78,
+   "teacher+student": 21
+  }
+ },
+ "question": {
+  "tp": 15,
+  "fp": 12,
+  "fn": 7,
+  "precision": 0.5556,
+  "recall": 0.6818,
+  "n_ref": 22,
+  "n_hyp": 33
+ },
+ "turns": {
+  "system": 94,
+  "ref": 88
+ },
+ "rtf": 0.0757,
+ "gpu_mb": 4712.1,
+ "split_at_turn": 9
+}

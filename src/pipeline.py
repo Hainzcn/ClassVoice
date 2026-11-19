@@ -39,6 +39,7 @@ from .segment.vad import detect_speech, speech_coverage
 from .speaker.cluster import cluster_speakers, smooth_labels_by_time
 from .speaker.embed import get_embedder
 from .speaker.recluster import relabel_by_centroid, turns_from_utterances
+from .speaker.resegment import resegment_by_speaker, speaker_centroids
 from .speaker.rttm import Turn, speaker_summary, units_to_turns, write_rttm
 from .utils import ensure_dir, fmt_dur, get_logger, set_seed, slugify, timer, write_json
 
@@ -359,6 +360,8 @@ def run_pipeline(
     split_verify = None
     recluster_changes: list[dict] = []
     recluster_info: dict = {"enabled": False}
+    reseg_splits: list[dict] = []
+    reseg_info: dict = {"enabled": False}
     if bool(cfg.get_path("metrics.split_at_turn", True)):
         split_verify = _make_split_verifier(audio, sr_cfg, cfg)
     with timer() as t:
@@ -404,6 +407,30 @@ def run_pipeline(
                 rs.n_checked, rs.n_changed, rs.n_skipped_short, rs.n_guarded,
             )
 
+        # ---- 跨角色句拆分：句内找说话人变更点，按词级时间戳分文本 ----
+        # 上限诊断（scripts/diag_ceiling.py）：标签全对时分段级也只有 90.5%，
+        # 剩下的损失全在"一句话横跨师生两段"。L5 实测 28 条跨角色句、286 s。
+        if bool(cfg.get_path("speaker.resegment.enabled", True)) and embedder is not None:
+            cent = speaker_centroids(audio, sr_cfg, utterances, embedder)
+            if len(cent) >= 2:
+                rg = resegment_by_speaker(
+                    audio, sr_cfg, utterances, embedder, cent,
+                    win_s=float(cfg.get_path("speaker.resegment.win_s", 2.0)),
+                    hop_s=float(cfg.get_path("speaker.resegment.hop_s", 0.4)),
+                    min_split_s=float(cfg.get_path("speaker.resegment.min_split_s", 3.5)),
+                    min_part_s=float(cfg.get_path("speaker.resegment.min_part_s", 0.9)),
+                    switch_margin=float(cfg.get_path("speaker.resegment.switch_margin", 0.30)),
+                )
+                reseg_info = {"enabled": True, **rg.summary()}
+                reseg_splits = list(rg.splits)
+                if rg.n_split:
+                    turns = turns_from_utterances(utterances)
+                    reseg_info["turns_rebuilt"] = len(turns)
+                log.info(
+                    "跨角色句拆分: 扫描 %d 句, 切出 %d 句（无切换点 %d, 太短跳过 %d）",
+                    rg.n_scanned, rg.n_split, rg.n_no_switch, rg.n_skipped_short,
+                )
+
         metrics = compute_metrics(utterances, turns, duration, cfg)
 
         timeline = timeline_matrix(
@@ -439,6 +466,7 @@ def run_pipeline(
         "seam_trimmed": sum(1 for s in seams if s.get("action") == "trim"),
         "lead_total_s": round(float(sum(c.lead_s for c in chunks)), 2),
         "recluster": recluster_info,
+        "resegment": reseg_info,
     }
 
     simulated = getattr(backend, "name", "unknown") == "mock"
@@ -486,6 +514,9 @@ def run_pipeline(
         "units": [u.to_dict() for u in units],
     }))
     paths["config"] = str(write_json(out_dir / "config_used.json", cfg.to_dict()))
+    if reseg_splits:
+        paths["resegment_log"] = str(write_json(
+            out_dir / "resegment_log.json", {"splits": reseg_splits}))
     if recluster_changes:
         paths["recluster_log"] = str(write_json(
             out_dir / "recluster_log.json",

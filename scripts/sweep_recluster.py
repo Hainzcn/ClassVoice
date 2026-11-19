@@ -61,7 +61,13 @@ def to_utts(rows: list[dict]) -> list[Utterance]:
     ]
 
 
-def evaluate(run_dir: Path, ref: Path, utts: list[Utterance]) -> dict:
+def evaluate(run_dir: Path, ref: Path, utts: list[Utterance], *,
+             rebuild: bool = False) -> dict:
+    """用同一把尺子评一次"假设的"标签。
+
+    `rebuild=False`：只改说话人标签，句数与时间不动（重聚场景，句与行一一对应）。
+    `rebuild=True`：按 utts 重建转写行（切句场景，句数会变）。
+    """
     tmp = Path(tempfile.mkdtemp(prefix="recl_", dir=str(ROOT / "work")))
     try:
         for name in ("transcript.json", "metrics.json", "diarization.rttm"):
@@ -69,10 +75,27 @@ def evaluate(run_dir: Path, ref: Path, utts: list[Utterance]) -> dict:
             if src.exists():
                 shutil.copy2(src, tmp / name)
         data = json.loads((run_dir / "transcript.json").read_text(encoding="utf-8"))
-        rows = data["utterances"] if isinstance(data, dict) else data
-        for row, utt in zip(rows, utts):
-            row["speaker"] = utt.speaker
-        data["utterances"] = rows
+        if rebuild:
+            ordered = sorted(utts, key=lambda u: u.start)
+            data["utterances"] = [{
+                "index": i,
+                "start": round(float(u.start), 3),
+                "end": round(float(u.end), 3),
+                "duration": round(float(u.end) - float(u.start), 3),
+                "speaker": u.speaker,
+                "text": u.text,
+                "n_chars": len(u.text or ""),
+                "confidence": float(getattr(u, "confidence", 1.0)),
+                "speaker_conf": float(getattr(u, "speaker_conf", 1.0)),
+                "is_question": bool(getattr(u, "is_question", False)),
+                "self_question": bool(getattr(u, "self_question", False)),
+                "words": list(getattr(u, "words", []) or []),
+            } for i, u in enumerate(ordered)]
+        else:
+            rows = data["utterances"] if isinstance(data, dict) else data
+            for row, utt in zip(rows, utts):
+                row["speaker"] = utt.speaker
+            data["utterances"] = rows
         (tmp / "transcript.json").write_text(
             json.dumps(data, ensure_ascii=False), encoding="utf-8"
         )

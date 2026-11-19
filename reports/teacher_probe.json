@@ -1,0 +1,1528 @@
+{
+ "run": "outputs/L5_recl_on2",
+ "best_thr": 0.6099999999999998,
+ "best_acc": 0.9421052631578948,
+ "oracle_template_s": 890.1340000000002,
+ "utterances": [
+  {
+   "start": 285.75,
+   "dur": 3.45,
+   "role": "teacher",
+   "sim": 0.7456,
+   "sys": "student",
+   "text": "好，孩子们，把笔都放下。"
+  },
+  {
+   "start": 293.88,
+   "dur": 8.58,
+   "role": "teacher",
+   "sim": 0.8885,
+   "sys": "student",
+   "text": "是的，留在世人心目当中的阿炳永远是这样的形象。"
+  },
+  {
+   "start": 303.48,
+   "dur": 6.36,
+   "role": "teacher",
+   "sim": 0.8432,
+   "sys": "student",
+   "text": "他整天戴着墨镜，操着胡情满意度日。"
+  },
+  {
+   "start": 310.62,
+   "dur": 16.83,
+   "role": "teacher",
+   "sim": 0.9151,
+   "sys": "student",
+   "text": "但是生活的贫困和疾病的折磨泯灭不了阿炳对音乐的热"
+  },
+  {
+   "start": 330.67,
+   "dur": 5.58,
+   "role": "teacher",
+   "sim": 0.7388,
+   "sys": "student",
+   "text": "我们来看阿炳的一天。"
+  },
+  {
+   "start": 341.47,
+   "dur": 7.38,
+   "role": "student",
+   "sim": 0.3722,
+   "sys": "student",
+   "text": "在一个倾盆大雨的下午，阿炳拿着二胡踏着步子出门了"
+  },
+  {
+   "start": 349.15,
+   "dur": 18.6,
+   "role": "student",
+   "sim": 0.4287,
+   "sys": "student",
+   "text": "他为了养家糊口，他只有冒着大雨，呆在屋檐下，偷起"
+  },
+  {
+   "start": 367.9,
+   "dur": 13.56,
+   "role": "student",
+   "sim": 0.4871,
+   "sys": "student",
+   "text": "他失望至极的回到了家里手里，那破旧的二胡却手里那"
+  },
+  {
+   "start": 381.46,
+   "dur": 11.28,
+   "role": "teacher",
+   "sim": 0.9476,
+   "sys": "student",
+   "text": "看这就是阿炳一天的经力，这样的经历怎不让人发出深"
+  },
+  {
+   "start": 392.74,
+   "dur": 5.81,
+   "role": "teacher",
+   "sim": 0.8489,
+   "sys": "student",
+   "text": "看这是阿炳的又一天。"
+  },
+  {
+   "start": 401.53,
+   "dur": 11.1,
+   "role": "student",
+   "sim": 0.4769,
+   "sys": "student",
+   "text": "那是一个烈日高照的上午，阿炳拄着拐杖，身上背着二"
+  },
+  {
+   "start": 412.69,
+   "dur": 7.26,
+   "role": "student",
+   "sim": 0.5159,
+   "sys": "student",
+   "text": "那一个古老的小巷，他手持胡琴，拉着一首首动人的曲"
+  },
+  {
+   "start": 420.19,
+   "dur": 15.24,
+   "role": "student",
+   "sim": 0.4809,
+   "sys": "student",
+   "text": "虽然阿炳的琴艺高超，但是在过往的人群中，有些人只"
+  },
+  {
+   "start": 435.43,
+   "dur": 4.54,
+   "role": "teacher",
+   "sim": 0.834,
+   "sys": "student",
+   "text": "把点评的话语改成风凉的话语好吗？"
+  },
+  {
+   "start": 440.21,
+   "dur": 1.02,
+   "role": "teacher",
+   "sim": 0.5839,
+   "sys": "student",
+   "text": "读下去。"
+  },
+  {
+   "start": 443.87,
+   "dur": 15.78,
+   "role": "student",
+   "sim": 0.4774,
+   "sys": "student",
+   "text": "而小巷中真正同情阿炳的人也只有那一两个，他们把手"
+  },
+  {
+   "start": 459.83,
+   "dur": 13.02,
+   "role": "teacher",
+   "sim": 0.9419,
+   "sys": "student",
+   "text": "是啊，你们看，这就是阿炳又一天的经历，这样的经历"
+  },
+  {
+   "start": 474.35,
+   "dur": 4.68,
+   "role": "teacher",
+   "sim": 0.7564,
+   "sys": "student",
+   "text": "看，这是阿炳的又一天。"
+  },
+  {
+   "start": 482.63,
+   "dur": 7.56,
+   "role": "student",
+   "sim": 0.4659,
+   "sys": "student",
+   "text": "在一个大雪纷飞的早晨，阿炳拄着拐杖动，他瑟瑟发抖"
+  },
+  {
+   "start": 490.25,
+   "dur": 8.46,
+   "role": "student",
+   "sim": 0.4325,
+   "sys": "student",
+   "text": "但是他手上还抓着那把破旧的二胡，他坐在一块石头上"
+  },
+  {
+   "start": 498.83,
+   "dur": 10.38,
+   "role": "student",
+   "sim": 0.4414,
+   "sys": "student",
+   "text": "但是他还拉着他那心爱的二胡情深，凄凉悲痛，阿炳拉"
+  },
+  {
+   "start": 509.39,
+   "dur": 5.37,
+   "role": "student",
+   "sim": 0.4209,
+   "sys": "student",
+   "text": "但是他们头也不回，只是只是用。"
+  },
+  {
+   "start": 515.03,
+   "dur": 6.42,
+   "role": "student",
+   "sim": 0.3739,
+   "sys": "student",
+   "text": "用一些荒凉的话语评论着阿炳，但是阿炳还是拉着他。"
+  },
+  {
+   "start": 521.45,
+   "dur": 8.73,
+   "role": "student",
+   "sim": 0.4335,
+   "sys": "student",
+   "text": "那二胡到了很晚，阿炳才拄着拐杖，一瘸一瘸的到了家"
+  },
+  {
+   "start": 531.02,
+   "dur": 3.54,
+   "role": "teacher",
+   "sim": 0.8229,
+   "sys": "student",
+   "text": "看这就是阿炳一天的经历。"
+  },
+  {
+   "start": 534.56,
+   "dur": 17.51,
+   "role": "teacher",
+   "sim": 0.9236,
+   "sys": "student",
+   "text": "这样的经历怎不让人发出激愤的情愫。看，这是阿的又"
+  },
+  {
+   "start": 556.98,
+   "dur": 17.1,
+   "role": "student",
+   "sim": 0.4297,
+   "sys": "student",
+   "text": "那是阿炳的生日，但是他为了活下去，不得不再次来到"
+  },
+  {
+   "start": 574.26,
+   "dur": 8.94,
+   "role": "student",
+   "sim": 0.472,
+   "sys": "student",
+   "text": "小阿炳多么想要过上一个小阿小生日啊，但是生活的穷"
+  },
+  {
+   "start": 583.56,
+   "dur": 3.18,
+   "role": "student",
+   "sim": 0.3735,
+   "sys": "student",
+   "text": "狂风吹来，人们纷纷回家取暖。"
+  },
+  {
+   "start": 586.86,
+   "dur": 4.71,
+   "role": "student",
+   "sim": 0.4735,
+   "sys": "student",
+   "text": "但是小阿炳却不能回家，他冻红了手。"
+  },
+  {
+   "start": 592.28,
+   "dur": 4.2,
+   "role": "student",
+   "sim": 0.3937,
+   "sys": "student",
+   "text": "依旧坐在大街上操着他的心爱的胡琴。"
+  },
+  {
+   "start": 596.54,
+   "dur": 5.52,
+   "role": "teacher",
+   "sim": 0.8513,
+   "sys": "student",
+   "text": "是啊，你们看这就是阿炳一天的经历。"
+  },
+  {
+   "start": 602.66,
+   "dur": 6.9,
+   "role": "teacher",
+   "sim": 0.866,
+   "sys": "student",
+   "text": "这样的经历，怎么让人发出倔强的呐喊？"
+  },
+  {
+   "start": 608.84,
+   "dur": 18.33,
+   "role": "teacher",
+   "sim": 0.9517,
+   "sys": "student",
+   "text": "就这样阿炳在那个月光皎洁的晚上，在别人的搀扶之下"
+  },
+  {
+   "start": 629.13,
+   "dur": 19.32,
+   "role": "teacher",
+   "sim": 0.9271,
+   "sys": "student",
+   "text": "流水匆匆，这声音在阿飞的耳畔回响着，他听着听着，"
+  },
+  {
+   "start": 650.49,
+   "dur": 5.1,
+   "role": "teacher",
+   "sim": 0.8811,
+   "sys": "student",
+   "text": "他想起了师傅说过的话，读。"
+  },
+  {
+   "start": 656.49,
+   "dur": 23.29,
+   "role": "student",
+   "sim": 0.5487,
+   "sys": "student",
+   "text": "他想起了师傅说过的话，想到了自己坎坷的经历，渐渐"
+  },
+  {
+   "start": 680.14,
+   "dur": 7.98,
+   "role": "teacher",
+   "sim": 0.8306,
+   "sys": "student",
+   "text": "就在这个茫茫月夜月光如萤的晚上，读。"
+  },
+  {
+   "start": 688.6,
+   "dur": 23.6,
+   "role": "student",
+   "sim": 0.5569,
+   "sys": "student",
+   "text": "他想起了诗父说过的话，想到了自己坎坷的经历，渐渐"
+  },
+  {
+   "start": 712.2,
+   "dur": 6.0,
+   "role": "teacher",
+   "sim": 0.8087,
+   "sys": "student",
+   "text": "就在这个月光照水水波映月的晚上，读。"
+  },
+  {
+   "start": 718.92,
+   "dur": 12.08,
+   "role": "student",
+   "sim": 0.5917,
+   "sys": "student",
+   "text": "他像极了师傅说过的话，想到了自己坎坷的经历，渐渐"
+  },
+  {
+   "start": 731.15,
+   "dur": 11.34,
+   "role": "student",
+   "sim": 0.5259,
+   "sys": "student",
+   "text": "他似乎听到了深沉的叹息，伤心的哭泣，激愤的倾诉，"
+  },
+  {
+   "start": 742.49,
+   "dur": 9.18,
+   "role": "teacher",
+   "sim": 0.9112,
+   "sys": "student",
+   "text": "渐渐的颤渐的他似乎听到了深沉的叹息。"
+  },
+  {
+   "start": 751.67,
+   "dur": 4.32,
+   "role": "teacher",
+   "sim": 0.8235,
+   "sys": "student",
+   "text": "他似乎听到了伤心的倾诉。"
+  },
+  {
+   "start": 755.99,
+   "dur": 3.66,
+   "role": "teacher",
+   "sim": 0.7935,
+   "sys": "student",
+   "text": "他似乎听到了激愤的倾诉。"
+  },
+  {
+   "start": 759.65,
+   "dur": 10.56,
+   "role": "teacher",
+   "sim": 0.877,
+   "sys": "student",
+   "text": "他似乎听到了倔强的呐喊，这个时候阿炳的心颤抖起来"
+  },
+  {
+   "start": 772.04,
+   "dur": 59.54,
+   "role": "teacher",
+   "sim": 0.7982,
+   "sys": "student",
+   "text": "他拿起了那一把破旧的二胡，对着月光，对着泉水，于"
+  },
+  {
+   "start": 1161.31,
+   "dur": 8.07,
+   "role": "teacher",
+   "sim": 0.7669,
+   "sys": "student",
+   "text": "孩子们，你们现在听到的就是被誉为不朽之作的二泉映"
+  },
+  {
+   "start": 1186.88,
+   "dur": 6.3,
+   "role": "teacher",
+   "sim": 0.7653,
+   "sys": "student",
+   "text": "听完这首曲子，你们的第一感受是什么？"
+  },
+  {
+   "start": 1195.46,
+   "dur": 2.34,
+   "role": "student",
+   "sim": 0.4262,
+   "sys": "student",
+   "text": "这首曲子很让人悲伤。"
+  },
+  {
+   "start": 1197.8,
+   "dur": 3.96,
+   "role": "teacher",
+   "sim": 0.703,
+   "sys": "student",
+   "text": "为什么你的第一感受是什么？"
+  },
+  {
+   "start": 1201.76,
+   "dur": 7.02,
+   "role": "student",
+   "sim": 0.4988,
+   "sys": "student",
+   "text": "这首曲子感情很丰富，只有经历过很多坎坷的人才是编"
+  },
+  {
+   "start": 1208.78,
+   "dur": 2.7,
+   "role": "teacher",
+   "sim": 0.7093,
+   "sys": "student",
+   "text": "正好你的第一感受是什么？"
+  },
+  {
+   "start": 1211.48,
+   "dur": 3.0,
+   "role": "student",
+   "sim": 0.4181,
+   "sys": "student",
+   "text": "我觉得这首曲子很凄凉，很凄凉。"
+  },
+  {
+   "start": 1214.48,
+   "dur": 1.32,
+   "role": "teacher",
+   "sim": 0.6822,
+   "sys": "student",
+   "text": "好你的第一感受是什么？"
+  },
+  {
+   "start": 1215.8,
+   "dur": 5.58,
+   "role": "student",
+   "sim": 0.4689,
+   "sys": "student",
+   "text": "这时候曲子中有很多一些坎坷的一些画面是经历。"
+  },
+  {
+   "start": 1221.38,
+   "dur": 2.52,
+   "role": "student",
+   "sim": 0.6895,
+   "sys": "student",
+   "text": "你看出来是什么，你的第一感受是什么？"
+  },
+  {
+   "start": 1223.9,
+   "dur": 6.33,
+   "role": "student",
+   "sim": 0.4918,
+   "sys": "student",
+   "text": "我觉得这首曲子会把我我们听的人也会带进其中"
+  },
+  {
+   "start": 1230.29,
+   "dur": 2.58,
+   "role": "student",
+   "sim": 0.5286,
+   "sys": "student",
+   "text": "把自己的痛苦的经历也会想起来。"
+  },
+  {
+   "start": 1232.87,
+   "dur": 2.64,
+   "role": "teacher",
+   "sim": 0.6995,
+   "sys": "student",
+   "text": "好，这是我们的第一个感受。"
+  },
+  {
+   "start": 1235.57,
+   "dur": 8.88,
+   "role": "teacher",
+   "sim": 0.8552,
+   "sys": "student",
+   "text": "其实啊课文当中就有一段文字，专门在写这一首曲子的"
+  },
+  {
+   "start": 1244.45,
+   "dur": 57.57,
+   "role": "teacher",
+   "sim": 0.7985,
+   "sys": "student",
+   "text": "来打开课文，把这段曲子的好的，谁来读一读写二泉映"
+  },
+  {
+   "start": 1303.21,
+   "dur": 14.82,
+   "role": "student",
+   "sim": 0.6039,
+   "sys": "student",
+   "text": "起初，琴声委婉连绵，犹如山泉，从幽谷中蜿蜒而来，"
+  },
+  {
+   "start": 1318.03,
+   "dur": 13.62,
+   "role": "student",
+   "sim": 0.4099,
+   "sys": "student",
+   "text": "这似乎是阿炳在赞叹惠山二泉的优美景色，在怀念对他"
+  },
+  {
+   "start": 1331.65,
+   "dur": 6.74,
+   "role": "student",
+   "sim": 0.4809,
+   "sys": "student",
+   "text": "随着旋律的升腾，跌宕步步高昂，乐曲进入了高潮。"
+  },
+  {
+   "start": 1338.98,
+   "dur": 9.24,
+   "role": "student",
+   "sim": 0.4804,
+   "sys": "student",
+   "text": "他以势不可挡的力量，表达出对命运的抗争，抒发了对"
+  },
+  {
+   "start": 1350.38,
+   "dur": 11.82,
+   "role": "student",
+   "sim": 0.5115,
+   "sys": "student",
+   "text": "月光照水、水波音乐乐曲，久久的在阿泉池畔回响，舒"
+  },
+  {
+   "start": 1362.26,
+   "dur": 7.32,
+   "role": "student",
+   "sim": 0.4007,
+   "sys": "student",
+   "text": "阿炳用这动人心弦的琴声告诉人们，他爱那支撑他渡波"
+  },
+  {
+   "start": 1369.69,
+   "dur": 4.86,
+   "role": "student",
+   "sim": 0.4198,
+   "sys": "student",
+   "text": "苦难一生的音乐，他爱那美丽富饶的家乡。"
+  },
+  {
+   "start": 1374.55,
+   "dur": 2.64,
+   "role": "student",
+   "sim": 0.3912,
+   "sys": "student",
+   "text": "他爱那惠山的清泉，"
+  },
+  {
+   "start": 1377.19,
+   "dur": 4.44,
+   "role": "student",
+   "sim": 0.3715,
+   "sys": "student",
+   "text": "他爱那照照耀清泉的月光。"
+  },
+  {
+   "start": 1381.63,
+   "dur": 10.26,
+   "role": "teacher",
+   "sim": 0.8713,
+   "sys": "student",
+   "text": "是请坐，就是这一段文字在描写二泉映月这一首曲子。"
+  },
+  {
+   "start": 1392.31,
+   "dur": 8.16,
+   "role": "teacher",
+   "sim": 0.8753,
+   "sys": "student",
+   "text": "其实啊这段文字就像音乐一样，它可以分成开头。"
+  },
+  {
+   "start": 1401.91,
+   "dur": 6.81,
+   "role": "teacher",
+   "sim": 0.8477,
+   "sys": "student",
+   "text": "我们一起来节我们一起来看，这就是。"
+  },
+  {
+   "start": 1408.75,
+   "dur": 5.22,
+   "role": "teacher",
+   "sim": 0.8556,
+   "sys": "student",
+   "text": "这一段文字的开头，谁来读一读？"
+  },
+  {
+   "start": 1414.15,
+   "dur": 5.22,
+   "role": "teacher",
+   "sim": 0.7713,
+   "sys": "student",
+   "text": "这一段开头一起读？"
+  },
+  {
+   "start": 1420.15,
+   "dur": 9.18,
+   "role": "student",
+   "sim": 0.5084,
+   "sys": "student",
+   "text": "起初，琴声委婉连绵，犹如山泉，从幽谷中蜿蜒而来，"
+  },
+  {
+   "start": 1429.57,
+   "dur": 14.88,
+   "role": "student",
+   "sim": 0.468,
+   "sys": "student",
+   "text": "这似乎是阿炳在赞叹汇山二泉的优美景色，在怀念对他"
+  },
+  {
+   "start": 1444.45,
+   "dur": 1.11,
+   "role": "student",
+   "sim": 0.6701,
+   "sys": "student",
+   "text": "我们一起来。"
+  },
+  {
+   "start": 1446.17,
+   "dur": 13.56,
+   "role": "teacher",
+   "sim": 0.9111,
+   "sys": "student",
+   "text": "二泉映月的这首曲子的开头是这样的，起初琴声委婉连"
+  },
+  {
+   "start": 1460.75,
+   "dur": 12.48,
+   "role": "student",
+   "sim": 0.4863,
+   "sys": "student",
+   "text": "起初，琴声委婉连绵，有如山泉，从幽谷中蜿蜒而来，"
+  },
+  {
+   "start": 1473.83,
+   "dur": 8.52,
+   "role": "student",
+   "sim": 0.4652,
+   "sys": "student",
+   "text": "这似乎是阿炳在赞叹桂山二泉的优美景色在怀念。"
+  },
+  {
+   "start": 1482.35,
+   "dur": 2.34,
+   "role": "student",
+   "sim": 0.2614,
+   "sys": "student",
+   "text": "对他恩重如山的师父。"
+  },
+  {
+   "start": 1485.79,
+   "dur": 4.32,
+   "role": "student",
+   "sim": 0.5308,
+   "sys": "student",
+   "text": "在思索自己走过的人生道路。"
+  },
+  {
+   "start": 1490.11,
+   "dur": 27.09,
+   "role": "teacher",
+   "sim": 0.9589,
+   "sys": "student",
+   "text": "孩子们读着这一段文字，读着乐曲的开头的这段文字，"
+  },
+  {
+   "start": 1518.56,
+   "dur": 8.16,
+   "role": "teacher",
+   "sim": 0.882,
+   "sys": "student",
+   "text": "犹如山泉，从幽谷中蜿蜒而来，缓缓流淌。"
+  },
+  {
+   "start": 1527.68,
+   "dur": 5.16,
+   "role": "teacher",
+   "sim": 0.8653,
+   "sys": "student",
+   "text": "你仿佛听到阿炳在对你说。"
+  },
+  {
+   "start": 1538.9,
+   "dur": 4.56,
+   "role": "student",
+   "sim": 0.4425,
+   "sys": "student",
+   "text": "我仿佛听到了阿炳在对我他以前那坎坷的经历。"
+  },
+  {
+   "start": 1543.46,
+   "dur": 4.78,
+   "role": "student",
+   "sim": 0.776,
+   "sys": "student",
+   "text": "你仿佛听到阿炳在对你说。"
+  },
+  {
+   "start": 1549.07,
+   "dur": 3.3,
+   "role": "student",
+   "sim": 0.3948,
+   "sys": "student",
+   "text": "这惠山二泉的景色真美啊。"
+  },
+  {
+   "start": 1552.37,
+   "dur": 3.9,
+   "role": "student",
+   "sim": 0.5073,
+   "sys": "student",
+   "text": "是啊，可惜我再也看不见了。"
+  },
+  {
+   "start": 1556.27,
+   "dur": 7.08,
+   "role": "teacher",
+   "sim": 0.837,
+   "sys": "student",
+   "text": "是的，他听到了，你还仿佛听到阿炳在对你说。"
+  },
+  {
+   "start": 1565.99,
+   "dur": 5.28,
+   "role": "student",
+   "sim": 0.4826,
+   "sys": "student",
+   "text": "我多么想过上安稳的生活，求你能帮帮我。"
+  },
+  {
+   "start": 1571.27,
+   "dur": 6.9,
+   "role": "student",
+   "sim": 0.8786,
+   "sys": "student",
+   "text": "好，你也听到了，你仿佛还听到阿炳在对你说。"
+  },
+  {
+   "start": 1582.7,
+   "dur": 8.46,
+   "role": "student",
+   "sim": 0.5923,
+   "sys": "student",
+   "text": "我是多么怀念我对我恩重如山的师傅呀，可是我再也见"
+  },
+  {
+   "start": 1591.16,
+   "dur": 22.86,
+   "role": "teacher",
+   "sim": 0.9392,
+   "sys": "student",
+   "text": "是啊，你们听这蜿蜒而来，缓缓流淌的琴声当中，有阿"
+  },
+  {
+   "start": 1614.02,
+   "dur": 1.32,
+   "role": "teacher",
+   "sim": 0.6761,
+   "sys": "student",
+   "text": "的思念。"
+  },
+  {
+   "start": 1616.12,
+   "dur": 4.71,
+   "role": "teacher",
+   "sim": 0.8649,
+   "sys": "student",
+   "text": "孩子们，这就是阿炳的情怀。"
+  },
+  {
+   "start": 1622.14,
+   "dur": 5.76,
+   "role": "teacher",
+   "sim": 0.8327,
+   "sys": "student",
+   "text": "这是乐曲的开头，我们再来看，这是乐曲的什么？"
+  },
+  {
+   "start": 1627.9,
+   "dur": 2.82,
+   "role": "student",
+   "sim": 0.6393,
+   "sys": "student",
+   "text": "高潮"
+  },
+  {
+   "start": 1631.08,
+   "dur": 2.76,
+   "role": "teacher",
+   "sim": 0.7384,
+   "sys": "student",
+   "text": "谁来读一读乐曲的高潮？"
+  },
+  {
+   "start": 1635.76,
+   "dur": 7.02,
+   "role": "student",
+   "sim": 0.3917,
+   "sys": "student",
+   "text": "随着旋律的升腾跌宕，步步高昂，乐器进入了高潮"
+  },
+  {
+   "start": 1642.78,
+   "dur": 4.32,
+   "role": "student",
+   "sim": 0.4807,
+   "sys": "student",
+   "text": "他以势不可挡的力量表达当的力量。"
+  },
+  {
+   "start": 1647.1,
+   "dur": 8.88,
+   "role": "student",
+   "sim": 0.3874,
+   "sys": "student",
+   "text": "他以势不可当的力量，表达出对命运的抗争，抒发了对"
+  },
+  {
+   "start": 1655.98,
+   "dur": 8.83,
+   "role": "teacher",
+   "sim": 0.8721,
+   "sys": "student",
+   "text": "孩子，请坐，那是高潮啊，你还记得二泉映月那首曲子"
+  },
+  {
+   "start": 1665.29,
+   "dur": 6.06,
+   "role": "teacher",
+   "sim": 0.8707,
+   "sys": "student",
+   "text": "来，我们一起来把乐曲高潮的感受，通过你的朗读传递"
+  },
+  {
+   "start": 1671.35,
+   "dur": 7.98,
+   "role": "teacher",
+   "sim": 0.7721,
+   "sys": "student",
+   "text": "预备随着旋律的升腾跌宕，步步高昂，乐曲进入了高潮"
+  },
+  {
+   "start": 1679.69,
+   "dur": 9.66,
+   "role": "student",
+   "sim": 0.4651,
+   "sys": "student",
+   "text": "起随着旋律的升腾跌宕，步步高昂，乐曲进入了高潮。"
+  },
+  {
+   "start": 1689.83,
+   "dur": 6.33,
+   "role": "student",
+   "sim": 0.4282,
+   "sys": "student",
+   "text": "它以势不和他们的力量表达出对命运的抗争。"
+  },
+  {
+   "start": 1696.56,
+   "dur": 4.26,
+   "role": "student",
+   "sim": 0.4662,
+   "sys": "student",
+   "text": "抒发了对美好未来的无限向往。"
+  },
+  {
+   "start": 1700.82,
+   "dur": 9.3,
+   "role": "teacher",
+   "sim": 0.865,
+   "sys": "student",
+   "text": "孩子们听着这乐曲的高潮，听着这势不可挡，升腾跌宕"
+  },
+  {
+   "start": 1710.42,
+   "dur": 6.27,
+   "role": "teacher",
+   "sim": 0.821,
+   "sys": "student",
+   "text": "此时此刻，你又仿佛听到阿炳在对你说些什么。"
+  },
+  {
+   "start": 1722.46,
+   "dur": 14.4,
+   "role": "student",
+   "sim": 0.5309,
+   "sys": "student",
+   "text": "说阿炳可能会说，阿炳就在说，阿炳就在说，我爱那音"
+  },
+  {
+   "start": 1736.86,
+   "dur": 9.0,
+   "role": "teacher",
+   "sim": 0.8274,
+   "sys": "student",
+   "text": "这就是倔强的阿炳是吗？好，你仿佛还听到在这高潮声"
+  },
+  {
+   "start": 1745.86,
+   "dur": 6.42,
+   "role": "teacher",
+   "sim": 0.6482,
+   "sys": "student",
+   "text": "这爱那惠山的清泉。"
+  },
+  {
+   "start": 1752.28,
+   "dur": 13.19,
+   "role": "teacher",
+   "sim": 0.8422,
+   "sys": "student",
+   "text": "是管我爱那惠山的清泉，尽管我再也看不到了，尽管这"
+  },
+  {
+   "start": 1766.19,
+   "dur": 7.56,
+   "role": "teacher",
+   "sim": 0.8176,
+   "sys": "student",
+   "text": "在这个乐曲的高潮声中，你还仿佛听到阿炳在对你说些"
+  },
+  {
+   "start": 1776.87,
+   "dur": 7.98,
+   "role": "student",
+   "sim": 0.4792,
+   "sys": "student",
+   "text": "虽然我的生路坎坷，但是我是不会放弃对音乐的热爱和"
+  },
+  {
+   "start": 1784.85,
+   "dur": 5.76,
+   "role": "teacher",
+   "sim": 0.8011,
+   "sys": "student",
+   "text": "是的，我不会对黑暗低头，我只会向往我的光明。"
+  },
+  {
+   "start": 1791.09,
+   "dur": 2.01,
+   "role": "teacher",
+   "sim": 0.7326,
+   "sys": "student",
+   "text": "是啊，孩子们。"
+  },
+  {
+   "start": 1793.74,
+   "dur": 6.6,
+   "role": "teacher",
+   "sim": 0.7651,
+   "sys": "student",
+   "text": "在这高昂的乐曲声当中，我们分明听到了阿炳对命运的"
+  },
+  {
+   "start": 1800.34,
+   "dur": 10.14,
+   "role": "teacher",
+   "sim": 0.8944,
+   "sys": "student",
+   "text": "我们分明听到了阿炳对美好生活的无限向往之情，这就"
+  },
+  {
+   "start": 1811.86,
+   "dur": 7.47,
+   "role": "teacher",
+   "sim": 0.8768,
+   "sys": "student",
+   "text": "我们再来看，那是乐曲的尾声，谁来读？"
+  },
+  {
+   "start": 1821.05,
+   "dur": 14.28,
+   "role": "student",
+   "sim": 0.5142,
+   "sys": "student",
+   "text": "请月光照水水波映月乐曲，久久的在二泉池畔回响，舒"
+  },
+  {
+   "start": 1835.75,
+   "dur": 1.11,
+   "role": "teacher",
+   "sim": 0.5965,
+   "sys": "student",
+   "text": "发现没有。"
+  },
+  {
+   "start": 1837.95,
+   "dur": 6.12,
+   "role": "teacher",
+   "sim": 0.855,
+   "sys": "student",
+   "text": "在这尾声当中，你看到了一个什么符号？"
+  },
+  {
+   "start": 1848.09,
+   "dur": 1.08,
+   "role": "student",
+   "sim": 0.3866,
+   "sys": "student",
+   "text": "省略号"
+  },
+  {
+   "start": 1849.17,
+   "dur": 17.63,
+   "role": "teacher",
+   "sim": 0.8747,
+   "sys": "student",
+   "text": "省略号，你知道这个地方为什么会放省略号，为什么？"
+  },
+  {
+   "start": 1867.46,
+   "dur": 3.0,
+   "role": "student",
+   "sim": 0.4482,
+   "sys": "student",
+   "text": "省略号，可以让读者有无限的遐想。"
+  },
+  {
+   "start": 1870.46,
+   "dur": 4.26,
+   "role": "student",
+   "sim": 0.8011,
+   "sys": "student",
+   "text": "好，你体会到了那有无限遐想的空间。"
+  },
+  {
+   "start": 1874.72,
+   "dur": 4.26,
+   "role": "teacher",
+   "sim": 0.7423,
+   "sys": "student",
+   "text": "是的，为什么放省略号呢？"
+  },
+  {
+   "start": 1880.54,
+   "dur": 6.0,
+   "role": "student",
+   "sim": 0.4433,
+   "sys": "student",
+   "text": "因为阿炳对爱那个二泉的爱是无法表达的。"
+  },
+  {
+   "start": 1886.66,
+   "dur": 6.57,
+   "role": "teacher",
+   "sim": 0.826,
+   "sys": "student",
+   "text": "这个时候语言的表达似乎显得那样的苍白。是的。"
+  },
+  {
+   "start": 1894.37,
+   "dur": 2.1,
+   "role": "teacher",
+   "sim": 0.6752,
+   "sys": "student",
+   "text": "为什么放省略号？"
+  },
+  {
+   "start": 1897.19,
+   "dur": 10.44,
+   "role": "student",
+   "sim": 0.4616,
+   "sys": "student",
+   "text": "因为这个省略号就代表了阿炳，不永远不愿意向命运低"
+  },
+  {
+   "start": 1907.63,
+   "dur": 16.92,
+   "role": "teacher",
+   "sim": 0.8983,
+   "sys": "student",
+   "text": "永远回荡在我们的耳畔，永远回荡在我们耳畔的不仅仅"
+  },
+  {
+   "start": 1924.97,
+   "dur": 6.24,
+   "role": "teacher",
+   "sim": 0.8831,
+   "sys": "student",
+   "text": "孩子们，这就是阿炳的情怀。"
+  },
+  {
+   "start": 1950.3,
+   "dur": 20.28,
+   "role": "teacher",
+   "sim": 0.9402,
+   "sys": "student",
+   "text": "来，让我们一起怀着刚才的感受和想象，再一次走进这"
+  },
+  {
+   "start": 2008.99,
+   "dur": 13.8,
+   "role": "teacher",
+   "sim": 0.812,
+   "sys": "student",
+   "text": "起初，琴声委婉连绵，犹如山泉，从幽谷中蜿蜒而来，"
+  },
+  {
+   "start": 2025.07,
+   "dur": 18.36,
+   "role": "student",
+   "sim": 0.5012,
+   "sys": "student",
+   "text": "这似乎是阿炳在赞叹惠山二泉的优美景色，在怀念对他"
+  },
+  {
+   "start": 2043.49,
+   "dur": 10.56,
+   "role": "teacher",
+   "sim": 0.8662,
+   "sys": "student",
+   "text": "是啊，委婉连绵的琴声，蜿蜒而来，缓缓流淌的琴声。"
+  },
+  {
+   "start": 2054.83,
+   "dur": 2.1,
+   "role": "teacher",
+   "sim": 0.6467,
+   "sys": "student",
+   "text": "这似乎是。"
+  },
+  {
+   "start": 2058.19,
+   "dur": 7.44,
+   "role": "student",
+   "sim": 0.5079,
+   "sys": "student",
+   "text": "是阿炳在赞叹惠山二泉的优美景色。"
+  },
+  {
+   "start": 2066.17,
+   "dur": 9.54,
+   "role": "student",
+   "sim": 0.4862,
+   "sys": "student",
+   "text": "在怀念对他恩重如山的师傅在思索自己走过的人生道路"
+  },
+  {
+   "start": 2076.25,
+   "dur": 7.78,
+   "role": "teacher",
+   "sim": 0.7634,
+   "sys": "student",
+   "text": "随着。旋律的升腾跌宕，步步高昂，乐曲进入了高潮。"
+  },
+  {
+   "start": 2084.51,
+   "dur": 12.0,
+   "role": "student",
+   "sim": 0.5166,
+   "sys": "student",
+   "text": "它以势不可挡的力量，表达出对命运的抗争，抒发了对"
+  },
+  {
+   "start": 2096.51,
+   "dur": 5.7,
+   "role": "teacher",
+   "sim": 0.6943,
+   "sys": "student",
+   "text": "旋律还在升腾，旋律还在跌宕，他以"
+  },
+  {
+   "start": 2103.23,
+   "dur": 10.86,
+   "role": "student",
+   "sim": 0.4204,
+   "sys": "student",
+   "text": "势不可挡的抗争，表达出对命运的抗争，抒发了对美好"
+  },
+  {
+   "start": 2114.09,
+   "dur": 7.49,
+   "role": "teacher",
+   "sim": 0.7449,
+   "sys": "student",
+   "text": "旋律还在步步高昂，乐曲终于进入了他的最高潮。"
+  },
+  {
+   "start": 2122.3,
+   "dur": 11.64,
+   "role": "student",
+   "sim": 0.4299,
+   "sys": "student",
+   "text": "他以势不可挡的力量，表达出对命运的抗争，抒发了对"
+  },
+  {
+   "start": 2145.58,
+   "dur": 24.84,
+   "role": "teacher",
+   "sim": 0.7229,
+   "sys": "student",
+   "text": "月光照射，水波映月，乐曲，久久的在二泉池畔回响而"
+  },
+  {
+   "start": 2171.32,
+   "dur": 9.21,
+   "role": "teacher",
+   "sim": 0.8638,
+   "sys": "student",
+   "text": "孩子们，这就是阿炳的二泉音乐。"
+  },
+  {
+   "start": 2182.34,
+   "dur": 7.8,
+   "role": "teacher",
+   "sim": 0.888,
+   "sys": "student",
+   "text": "这里有深沉的叹息，这里有伤心的哭泣。"
+  },
+  {
+   "start": 2190.74,
+   "dur": 3.6,
+   "role": "teacher",
+   "sim": 0.8353,
+   "sys": "student",
+   "text": "这里有悲愤的倾诉。"
+  },
+  {
+   "start": 2194.94,
+   "dur": 13.14,
+   "role": "teacher",
+   "sim": 0.9143,
+   "sys": "student",
+   "text": "这里有倔强的呐喊，这里更有对光明无限的向往和对美"
+  },
+  {
+   "start": 2208.68,
+   "dur": 3.15,
+   "role": "teacher",
+   "sim": 0.8475,
+   "sys": "student",
+   "text": "这就是阿炳的情怀。"
+  },
+  {
+   "start": 2215.1,
+   "dur": 9.66,
+   "role": "teacher",
+   "sim": 0.844,
+   "sys": "student",
+   "text": "但是，这样的情怀，有人懂他吗？"
+  },
+  {
+   "start": 2229.44,
+   "dur": 2.82,
+   "role": "student",
+   "sim": 0.4374,
+   "sys": "student",
+   "text": "阿炳写出这首二泉映月，"
+  },
+  {
+   "start": 2232.26,
+   "dur": 3.48,
+   "role": "student",
+   "sim": 0.4146,
+   "sys": "student",
+   "text": "更多的是对着命运的命运，"
+  },
+  {
+   "start": 2235.26,
+   "dur": 5.22,
+   "role": "student",
+   "sim": 0.4848,
+   "sys": "student",
+   "text": "对命运的不低头，他相信自己能够改变自己的生活。"
+  },
+  {
+   "start": 2240.48,
+   "dur": 6.43,
+   "role": "teacher",
+   "sim": 0.7739,
+   "sys": "student",
+   "text": "是啊，那个时代，有人懂他吗？"
+  },
+  {
+   "start": 2247.39,
+   "dur": 0.78,
+   "role": "student",
+   "sim": 0.2749,
+   "sys": "student",
+   "text": "没有"
+  },
+  {
+   "start": 2248.41,
+   "dur": 5.58,
+   "role": "teacher",
+   "sim": 0.7997,
+   "sys": "student",
+   "text": "没有那个社会，有人懂他吗？"
+  },
+  {
+   "start": 2254.59,
+   "dur": 0.78,
+   "role": "student",
+   "sim": 0.2138,
+   "sys": "student",
+   "text": "没有"
+  },
+  {
+   "start": 2255.67,
+   "dur": 3.9,
+   "role": "teacher",
+   "sim": 0.8186,
+   "sys": "student",
+   "text": "那个世道，有人懂他吗？"
+  },
+  {
+   "start": 2259.69,
+   "dur": 0.78,
+   "role": "student",
+   "sim": 0.2943,
+   "sys": "student",
+   "text": "没有"
+  },
+  {
+   "start": 2261.01,
+   "dur": 12.12,
+   "role": "teacher",
+   "sim": 0.924,
+   "sys": "student",
+   "text": "于是孤独的阿炳，倔强的阿炳，只好把这美好的情怀倾"
+  },
+  {
+   "start": 2273.76,
+   "dur": 5.22,
+   "role": "student",
+   "sim": 0.2154,
+   "sys": "student",
+   "text": "茫茫茫月夜如银月光"
+  },
+  {
+   "start": 2279.4,
+   "dur": 5.04,
+   "role": "teacher",
+   "sim": 0.8985,
+   "sys": "student",
+   "text": "只好把这无限的向往倾诉给"
+  },
+  {
+   "start": 2285.1,
+   "dur": 4.8,
+   "role": "student",
+   "sim": 0.4695,
+   "sys": "student",
+   "text": "一红清泉蜿蜒而来"
+  },
+  {
+   "start": 2290.02,
+   "dur": 7.74,
+   "role": "teacher",
+   "sim": 0.895,
+   "sys": "student",
+   "text": "只好把他对幸福的无比的期待倾诉给"
+  },
+  {
+   "start": 2298.72,
+   "dur": 4.62,
+   "role": "student",
+   "sim": 0.5411,
+   "sys": "student",
+   "text": "流水匆匆静影沉碧"
+  },
+  {
+   "start": 2303.7,
+   "dur": 6.42,
+   "role": "teacher",
+   "sim": 0.8661,
+   "sys": "student",
+   "text": "就这样，阿炳人生的期怀倾诉给了"
+  },
+  {
+   "start": 2310.96,
+   "dur": 4.85,
+   "role": "student",
+   "sim": 0.4431,
+   "sys": "student",
+   "text": "月光照水，水波映月"
+  },
+  {
+   "start": 2316.23,
+   "dur": 9.78,
+   "role": "teacher",
+   "sim": 0.8716,
+   "sys": "student",
+   "text": "是的，那个社会那个时代那个世道没有人懂他。"
+  },
+  {
+   "start": 2326.01,
+   "dur": 17.7,
+   "role": "teacher",
+   "sim": 0.9214,
+   "sys": "student",
+   "text": "于是虽然是在无边的黑暗之中，但是阿炳的情怀却倾诉"
+  },
+  {
+   "start": 2343.71,
+   "dur": 4.01,
+   "role": "teacher",
+   "sim": 0.8053,
+   "sys": "student",
+   "text": "而这景色虽然阿炳看不见。"
+  },
+  {
+   "start": 2348.25,
+   "dur": 11.94,
+   "role": "teacher",
+   "sim": 0.9203,
+   "sys": "student",
+   "text": "却已经永远的装在了他的心上，我们一起再来读一读这"
+  },
+  {
+   "start": 2361.99,
+   "dur": 14.58,
+   "role": "teacher",
+   "sim": 0.8611,
+   "sys": "student",
+   "text": "茫茫月夜，清来一泓清泉蜿蜒而来，流水淙淙。"
+  },
+  {
+   "start": 2377.41,
+   "dur": 3.03,
+   "role": "teacher",
+   "sim": 0.621,
+   "sys": "student",
+   "text": "一吟沉碧月。"
+  },
+  {
+   "start": 2380.3,
+   "dur": 4.44,
+   "role": "teacher",
+   "sim": 0.7797,
+   "sys": "student",
+   "text": "光照水水波映月月。"
+  },
+  {
+   "start": 2385.4,
+   "dur": 5.7,
+   "role": "teacher",
+   "sim": 0.7695,
+   "sys": "student",
+   "text": "光照水水波映月月。"
+  },
+  {
+   "start": 2391.76,
+   "dur": 6.25,
+   "role": "student",
+   "sim": 0.6777,
+   "sys": "student",
+   "text": "光照水水波映月。"
+  },
+  {
+   "start": 2400.64,
+   "dur": 0.78,
+   "role": "teacher",
+   "sim": 0.503,
+   "sys": "student",
+   "text": "下课"
+  },
+  {
+   "start": 2401.72,
+   "dur": 0.84,
+   "role": "student",
+   "sim": 0.4067,
+   "sys": "student",
+   "text": "起立"
+  },
+  {
+   "start": 2404.78,
+   "dur": 1.14,
+   "role": "teacher",
+   "sim": 0.6915,
+   "sys": "student",
+   "text": "谢谢孩子们"
+  },
+  {
+   "start": 2407.12,
+   "dur": 1.92,
+   "role": "student",
+   "sim": 0.1791,
+   "sys": "student",
+   "text": "谢谢老师"
+  },
+  {
+   "start": 2409.16,
+   "dur": 1.8,
+   "role": "teacher",
+   "sim": 0.6475,
+   "sys": "student",
+   "text": "孩子们再见"
+  },
+  {
+   "start": 2411.68,
+   "dur": 1.92,
+   "role": "student",
+   "sim": 0.374,
+   "sys": "student",
+   "text": "老师再见"
+  },
+  {
+   "start": 2413.84,
+   "dur": 0.75,
+   "role": "teacher",
+   "sim": 0.4417,
+   "sys": "student",
+   "text": "请坐"
+  }
+ ]
+}

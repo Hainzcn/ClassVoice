@@ -1,0 +1,171 @@
+{
+ "tag": "exp_E3_full",
+ "label": "",
+ "run": "outputs/exp_E3_full",
+ "ref": "annot/L5_erquan/ref_aligned.json",
+ "teacher": "spk1",
+ "n_utt": 211,
+ "n_ref_groups": 179,
+ "comparable": [
+  "cer_all",
+  "cer_role",
+  "question",
+  "der.conf",
+  "turns",
+  "segmentation"
+ ],
+ "caveat": "真源时间来自旧版切句，MISS/FA/时长占比不可跨版本比较",
+ "der": {
+  "der": 14.661,
+  "miss": 7.636,
+  "fa": 0.831,
+  "conf": 6.194,
+  "n_ref_frames": 148356,
+  "ref_duration_s": 1483.56,
+  "n_ref_speakers": 2,
+  "n_hyp_speakers": 2,
+  "overlap_ratio": 0.0003,
+  "mapping": {
+   "ref0": "hyp0",
+   "ref1": "hyp1"
+  },
+  "hop_s": 0.01
+ },
+ "der_collar1s": {
+  "der": 14.243,
+  "miss": 8.892,
+  "fa": 0.092,
+  "conf": 5.259,
+  "n_ref_frames": 121288,
+  "ref_duration_s": 1212.88,
+  "n_ref_speakers": 2,
+  "n_hyp_speakers": 2,
+  "overlap_ratio": 0.0,
+  "mapping": {
+   "ref0": "hyp0",
+   "ref1": "hyp1"
+  },
+  "hop_s": 0.01
+ },
+ "role_label_acc_maxoverlap": 0.9444,
+ "ref_speech_s": 1483.6,
+ "role_confusion": {
+  "refteacher_hypteacher": 114,
+  "refstudent_hypstudent": 79,
+  "refteacher_hypstudent": 8,
+  "refstudent_hypteacher": 10
+ },
+ "role_part_acc": 0.8842,
+ "role_part_n": 190,
+ "role_part_confusion": {
+  "refteacher_hypstudent": 9,
+  "refstudent_hypteacher": 13
+ },
+ "role_part_wrong": [
+  {
+   "text": "就在这个茫茫月夜月光如萤的晚上，读。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 680.1
+  },
+  {
+   "text": "他拿起了那一把破旧的二胡，对着月光，对着",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 772.0
+  },
+  {
+   "text": "你看出来是什么，你的第一感受是什么？",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1221.3
+  },
+  {
+   "text": "我们一起来。",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1444.4
+  },
+  {
+   "text": "你仿佛听到阿炳在对你说。",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1543.5
+  },
+  {
+   "text": "好，你也听到了，你仿佛还听到阿炳在对你说",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1571.3
+  },
+  {
+   "text": "高潮",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1629.2
+  },
+  {
+   "text": "这爱那惠山的清泉。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1751.0
+  },
+  {
+   "text": "发现没有。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1834.6
+  },
+  {
+   "text": "省略号",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1848.1
+  },
+  {
+   "text": "好，你体会到了那有无限遐想的空间。",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1871.1
+  },
+  {
+   "text": "没有",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 2247.4
+  }
+ ],
+ "cer_all": 0.0449,
+ "cer_role": {
+  "teacher": 0.0942,
+  "student": 0.0697
+ },
+ "segmentation": {
+  "n_utt": 211,
+  "n_ref_groups": 179,
+  "cross_role_utt": 20,
+  "cross_role_ratio": 0.0948,
+  "short_utt": 15,
+  "covered_by": {
+   "teacher": 112,
+   "student": 79,
+   "teacher+student": 20
+  }
+ },
+ "question": {
+  "tp": 17,
+  "fp": 11,
+  "fn": 5,
+  "precision": 0.6071,
+  "recall": 0.7727,
+  "n_ref": 22,
+  "n_hyp": 31
+ },
+ "turns": {
+  "system": 91,
+  "ref": 88
+ },
+ "rtf": 0.0864,
+ "gpu_mb": 3384.0,
+ "split_at_turn": 9
+}

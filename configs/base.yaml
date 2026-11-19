@@ -104,6 +104,17 @@ speaker:
     guard_isolated: false
     isolated_switch_margin: 0.25
     isolated_sim_cur: 0.50
+  # 跨角色句拆分：一句话里含两个人（老师布置任务、学生紧接着朗读），VAD 只按
+  # 静音切块，两人之间没静音就不切。上限诊断显示"标签全对"时分段级也只有
+  # 90.5%，剩下 18 段全是这种边界损失。这里在句内滑窗重算声纹找变更点，
+  # 按词级时间戳把文本分给两段（Paraformer 带 words）。
+  resegment:
+    enabled: true
+    win_s: 2.0            # 句内滑窗长度
+    hop_s: 0.4            # 滑窗步长（也是切点的时间分辨率）
+    min_split_s: 3.5      # 短于此不切：两段都太短，声纹不可靠
+    min_part_s: 0.9       # 每段最短时长，避免切出"啊""嗯"
+    switch_margin: 0.30   # 左右两段的主导说话人差异，扫描最优（L5：86.8% -> 89.5%）
 
 enhance:
   mode: gated                 # none | full | gated（改进点 C）

@@ -922,3 +922,106 @@ def test_isolated_flip_needs_stronger_evidence():
                         margin=0.05, switch_margin=0.08, min_seg_s=1.5,
                         centroid_min_seg_s=3.0, min_cluster_s=3.0, guard_isolated=False)
     assert loose[2].speaker == "spk2"
+
+
+# --------------------------------------------------------------------------- #
+# 跨角色句拆分（speaker.resegment）
+# --------------------------------------------------------------------------- #
+class _SwitchEmbedder:
+    """按时间中点判定"谁在说话"的假嵌入器：切点之前 -> A，之后 -> B。"""
+
+    name = "fake-switch"
+    dim = 2
+
+    def __init__(self, switch_at: float):
+        self.switch_at = switch_at
+
+    def embed(self, audio, sample_rate, spans):
+        out = []
+        for s, e in spans:
+            mid = 0.5 * (s + e)
+            out.append([1.0, 0.0] if mid < self.switch_at else [0.0, 1.0])
+        return np.asarray(out, dtype=np.float64)
+
+
+def _words_for(start: float, end: float, step: float = 0.4):
+    """把 [start, end) 切成等长的小词，带词级时间戳。"""
+    out, t = [], start
+    while t < end - 1e-6:
+        out.append({"text": "字", "start": t, "end": min(end, t + step)})
+        t += step
+    return out
+
+
+def test_otsu_threshold_finds_gap_between_two_modes():
+    from src.speaker.teacher import otsu_threshold
+
+    rng = np.random.default_rng(0)
+    vals = np.concatenate([rng.normal(0.85, 0.05, 200), rng.normal(0.40, 0.06, 120)])
+    thr = otsu_threshold(vals)
+    assert 0.50 < thr < 0.75, thr
+    # 退化输入返回 nan，由调用方兜底
+    assert np.isnan(otsu_threshold(np.array([0.5, 0.51, 0.52])))
+
+
+def test_resegment_splits_utterance_at_speaker_change():
+    """一句里前半老师、后半学生，应切在换人处，且文本按词级时间戳分配。"""
+    from src.metrics.teaching import Utterance
+    from src.speaker.resegment import resegment_by_speaker
+
+    utt = Utterance(index=0, start=0.0, end=8.0, text="字" * 20, speaker="spk1",
+                    confidence=0.9, words=_words_for(0.0, 8.0))
+    utts = [utt]
+    cent = {"spk1": np.array([1.0, 0.0]), "spk2": np.array([0.0, 1.0])}
+    res = resegment_by_speaker(np.zeros(SR * 9, dtype=np.float32), SR, utts,
+                               _SwitchEmbedder(4.0), cent,
+                               win_s=2.0, hop_s=0.4, min_split_s=3.5,
+                               min_part_s=0.9, switch_margin=0.10)
+    assert res.n_split == 1
+    assert len(utts) == 2
+    left, right = utts
+    assert left.speaker == "spk1" and right.speaker == "spk2"
+    assert 3.0 <= left.end <= 5.0
+    assert abs((left.end - left.start) + (right.end - right.start) - 8.0) < 1.2
+    assert left.text and right.text
+
+
+def test_resegment_keeps_monologue_intact():
+    """全程同一人时不该切（阈值 0.10：两侧证据差为 0）。"""
+    from src.metrics.teaching import Utterance
+    from src.speaker.resegment import resegment_by_speaker
+
+    utts = [Utterance(index=0, start=0.0, end=8.0, text="字" * 20, speaker="spk1",
+                      words=_words_for(0.0, 8.0))]
+    cent = {"spk1": np.array([1.0, 0.0]), "spk2": np.array([0.0, 1.0])}
+    res = resegment_by_speaker(np.zeros(SR * 9, dtype=np.float32), SR, utts,
+                               _SwitchEmbedder(99.0), cent, switch_margin=0.10)
+    assert res.n_split == 0
+    assert len(utts) == 1 and utts[0].speaker == "spk1"
+
+
+def test_resegment_skips_short_and_too_few_words():
+    """短句不切；词太少（<2）也不切，避免切出"啊""嗯"这种碎片。"""
+    from src.metrics.teaching import Utterance
+    from src.speaker.resegment import resegment_by_speaker
+
+    short = Utterance(index=0, start=0.0, end=2.0, text="好", speaker="spk1",
+                      words=_words_for(0.0, 2.0))
+    few = Utterance(index=1, start=10.0, end=20.0, text="好", speaker="spk1",
+                    words=[{"text": "好", "start": 10.0, "end": 11.0},
+                           {"text": "的", "start": 17.0, "end": 18.0}])
+    utts = [short, few]
+    cent = {"spk1": np.array([1.0, 0.0]), "spk2": np.array([0.0, 1.0])}
+
+    class _E:
+        name = "x"
+
+        def embed(self, audio, sample_rate, spans):
+            return np.asarray(
+                [[1.0, 0.0] if 0.5 * (s + e) < 15.5 else [0.0, 1.0] for s, e in spans],
+                dtype=np.float64)
+
+    res = resegment_by_speaker(np.zeros(SR * 22, dtype=np.float32), SR, utts, _E(), cent,
+                               switch_margin=0.10)
+    assert res.n_split == 0
+    assert len(utts) == 2
