@@ -157,5 +157,8 @@ def describe(cfg: Cfg) -> dict:
         "enhance.mode",
         "enhance.snr_threshold_db",
         "asr.backend",
+        "metrics.teacher_role",
+        "metrics.split_at_turn",
+        "metrics.self_question_filter",
     ]
     return {k: cfg.get_path(k) for k in keys}

@@ -248,6 +248,7 @@ def run_pipeline(
                 min_speaker_ratio=float(cfg.get_path("speaker.clustering.min_speaker_ratio", 0.03)),
                 min_speaker_s=float(cfg.get_path("speaker.clustering.min_speaker_s", 15.0)),
                 absorb_sim=float(cfg.get_path("speaker.clustering.absorb_sim", 0.60)),
+                tiny_cluster_s=float(cfg.get_path("speaker.clustering.tiny_cluster_s", 8.0)),
             )
             labels = result.labels
             starts = np.array([u.start for u in units])

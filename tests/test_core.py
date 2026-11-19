@@ -429,3 +429,207 @@ def test_split_segments_by_turns_respects_acoustic_veto():
     turns = [Turn(0.0, cut_t, "spk1"), Turn(cut_t, len(text) * 0.4, "spk2")]
     out, n = split_segments_by_turns([seg], turns, verify_sim=lambda *a: 0.9, max_sim=0.6)
     assert n == 0 and len(out) == 1
+
+
+def test_split_segments_by_turns_fills_turn_gaps():
+    """句内落在回合间隙的字不应产生假换人点，更不该在那里下刀。
+
+    回合是「语音段」，句子里夹一段 0.3 s 的换气就可能落在两个回合之间。
+    旧实现按时间中点取标签，间隙里拿到 None，于是出现 spk1→None→spk1，
+    被当成换人点，把「你的 / 第一感受」这类词切开。
+    """
+    from src.asr.base import ASRSegment
+    from src.metrics.teaching import split_segments_by_turns
+    from src.speaker.rttm import Turn
+
+    text = "听完这首曲子你们的第一感受是什么"
+    words = _segs_with_words(text, 0.0, [(0.4, None)] * len(text))
+    seg = ASRSegment(0.0, len(text) * 0.4, text, 1.0, words=words)
+    # 中间 4 个字（第 7~10 位）落在两个回合之间的间隙里，其余归 spk1
+    turns = [Turn(0.0, 2.4, "spk1"), Turn(4.4, len(text) * 0.4, "spk1")]
+    out, n = split_segments_by_turns([seg], turns, min_part_s=0.5, min_part_chars=2)
+    assert n == 0 and len(out) == 1 and out[0].text == text
+
+
+def test_split_segments_by_turns_uses_overlap_not_midpoint():
+    """逐字归属按重叠时长，而非中点落在哪个回合。
+
+    边界处的字（横跨两个回合）应归给重叠更长的一侧。
+    """
+    from src.metrics.teaching import _turn_speaker_overlap
+
+    turns = [Turn(0.0, 1.0, "spk1"), Turn(1.0, 2.0, "spk2")]
+    # 一个字 0.9~1.1，两侧各 0.1 s，平局时按首个最大者；再造一个明确偏斜的
+    assert _turn_speaker_overlap(0.85, 1.05, turns) == "spk1"
+    assert _turn_speaker_overlap(0.95, 1.15, turns) == "spk2"
+    # 完全落在间隙里时回退到最近回合，而不是返回 None
+    assert _turn_speaker_overlap(5.0, 5.2, turns) in {"spk1", "spk2"}
+
+
+def test_split_moves_leading_punctuation_to_left():
+    """拆点处右侧以逗号开头时，标点应归属左句，且不丢字。"""
+    from src.asr.base import ASRSegment
+    from src.metrics.teaching import split_segments_by_turns
+    from src.speaker.rttm import Turn
+
+    text = "阿炳拄着拐杖动了动，他瑟瑟发抖"
+    words = _segs_with_words(text, 0.0, [(0.4, None)] * len(text))
+    seg = ASRSegment(0.0, len(text) * 0.4, text, 1.0, words=words)
+    cut = text.index("，") + 1          # 拆在逗号之后
+    cut_t = cut * 0.4
+    turns = [Turn(0.0, cut_t, "spk1"), Turn(cut_t, len(text) * 0.4, "spk2")]
+    out, n = split_segments_by_turns([seg], turns, min_part_s=0.4, min_part_chars=2)
+    assert n == 1 and len(out) == 2
+    assert not out[1].text.startswith("，")
+    assert out[0].text.endswith("，")
+    assert "".join(s.text for s in out) == text
+
+
+def test_nested_split_keeps_punctuation_in_words():
+    """拆两刀时，第二刀重建文本仍不丢标点：每个子句的 text 必须能由 words 拼回。"""
+    from src.asr.base import ASRSegment
+    from src.metrics.teaching import split_segments_by_turns
+    from src.speaker.rttm import Turn
+
+    text = "阿炳拄着拐杖动了动，他瑟瑟发抖，久久没有出声"
+    words = _segs_with_words(text, 0.0, [(0.35, None)] * len(text))
+    seg = ASRSegment(0.0, len(text) * 0.35, text, 1.0, words=words)
+    c1 = text.index("，") + 1
+    c2 = text.index("，", c1) + 1
+    t1, t2 = c1 * 0.35, c2 * 0.35
+    turns = [
+        Turn(0.0, t1, "spk1"),
+        Turn(t1, t2, "spk2"),
+        Turn(t2, len(text) * 0.35, "spk1"),
+    ]
+    out, n = split_segments_by_turns([seg], turns, min_part_s=0.4, min_part_chars=1)
+    assert n >= 1
+    assert "".join(s.text for s in out) == text
+    for s in out:
+        assert "".join(str(w["text"]) for w in s.words) == s.text
+
+
+# --------------------------------------------------------------------------- #
+# 角色推断：多信号打分
+# --------------------------------------------------------------------------- #
+def test_role_scoring_prefers_long_monologue_over_talk_volume():
+    """学生提问多、说话也不少时，仍应把讲长段的那个判为教师。"""
+    from src.metrics.teaching import score_speaker_roles
+    from src.speaker.rttm import Turn
+
+    cfg = load_config()
+    utterances = [
+        Utterance(0, 0.0, 30.0, "我们来看这段旋律，先听一遍再讲它的结构。", "spk1"),
+        Utterance(1, 31.0, 32.0, "老师这个是什么意思？", "spk2", is_question=True),
+        Utterance(2, 33.0, 34.0, "是不是这样？", "spk2", is_question=True),
+        Utterance(3, 35.0, 36.0, "为什么呢？", "spk2", is_question=True),
+        Utterance(4, 37.0, 67.0, "同学们注意这里的调式变化，这是全曲的关键。", "spk1"),
+    ]
+    turns = [
+        Turn(0.0, 30.0, "spk1"), Turn(31.0, 32.0, "spk2"),
+        Turn(33.0, 34.0, "spk2"), Turn(35.0, 36.0, "spk2"),
+        Turn(37.0, 67.0, "spk1"),
+    ]
+    per_speaker = {
+        "spk1": {"duration_s": 60.0, "n_chars": 44, "mean_utterance_s": 30.0,
+                 "questions_per_min": 0.0},
+        "spk2": {"duration_s": 3.0, "n_chars": 30, "mean_utterance_s": 1.0,
+                 "questions_per_min": 60.0},
+    }
+    info = score_speaker_roles(utterances, per_speaker, turns, cfg)
+    assert info["teacher"] == "spk1"
+    assert info["scores"]["spk1"] > info["scores"]["spk2"]
+
+
+def test_role_scoring_single_speaker_short_circuits():
+    from src.metrics.teaching import score_speaker_roles
+
+    cfg = load_config()
+    info = score_speaker_roles([], {"spk1": {"duration_s": 10.0}}, [], cfg)
+    assert info["teacher"] == "spk1" and info["students"] == []
+    assert info["method"] == "single_speaker"
+
+
+def test_speaker_conf_low_when_sentence_spans_two_speakers():
+    """一句横跨两人时 speaker_conf 应明显偏低，把冲突暴露出来。"""
+    from src.metrics.teaching import _speaker_confidence
+    from src.speaker.rttm import Turn
+
+    turns = [Turn(0.0, 3.0, "spk1"), Turn(3.0, 10.0, "spk2")]
+    seg = ASRSegment(0.0, 10.0, "教师提问学生回答", 1.0)
+    assert _speaker_confidence(seg, "spk1", turns) == pytest.approx(0.3, abs=1e-3)
+    # 完全落在自己回合内则为 1.0
+    own = ASRSegment(0.0, 3.0, "教师提问", 1.0)
+    assert _speaker_confidence(own, "spk1", turns) == pytest.approx(1.0)
+
+
+# --------------------------------------------------------------------------- #
+# 聚类收尾：碎簇吸收
+# --------------------------------------------------------------------------- #
+def test_absorb_tiny_cluster_even_without_similarity():
+    """短于 tiny_s 的簇不看相似度直接并入主簇，避免凭空多出一个说话人。"""
+    import numpy as np
+
+    from src.speaker.cluster import absorb_minor_clusters
+
+    # 两个主簇正交；第三个只有 4 s，且与两者都近乎正交（相似度≈0）
+    emb = np.array(
+        [[1.0, 0.0, 0.0]] * 8 + [[0.0, 1.0, 0.0]] * 8 + [[0.0, 0.0, 1.0]] * 1,
+        dtype=np.float64,
+    )
+    labels = np.array([0] * 8 + [1] * 8 + [2])
+    durations = np.array([100.0] * 8 + [50.0] * 8 + [4.25])
+    out, absorbed = absorb_minor_clusters(emb, labels, durations, tiny_s=8.0)
+    assert out.max() == 1                      # 只剩两个说话人
+    assert len(absorbed) == 1
+    assert absorbed[0]["reason"] == "tiny"
+    assert absorbed[0]["similarity"] < 0.6
+
+
+def test_absorb_keeps_short_but_distinct_cluster():
+    """不短于 tiny_s 的簇若声纹明显不同，必须保留（可能是只答了一句的学生）。"""
+    import numpy as np
+
+    from src.speaker.cluster import absorb_minor_clusters
+
+    emb = np.array(
+        [[1.0, 0.0, 0.0]] * 8 + [[0.0, 1.0, 0.0]] * 8 + [[0.0, 0.0, 1.0]] * 2,
+        dtype=np.float64,
+    )
+    labels = np.array([0] * 8 + [1] * 8 + [2, 2])
+    durations = np.array([100.0] * 8 + [50.0] * 8 + [12.0, 12.0])
+    out, absorbed = absorb_minor_clusters(emb, labels, durations, tiny_s=8.0,
+                                         min_ratio=0.03, min_duration_s=15.0)
+    assert out.max() == 2
+    assert absorbed == []
+
+
+def test_lexicon_bonus_is_relative_not_absolute():
+    """称呼语按相对命中率归一：两个说话人其余特征相同时，差多少完全由它决定。
+
+    绝对口径下 0.8 与 0.2 的命中率只差 0.10*(0.8-0.2)=0.06 分，归一后是 0.075，
+    但更重要的是它不再随课堂类型整体平移——讲授课里双方都常说时也不会一起加分。
+    """
+    from src.config import load_config
+    from src.metrics.teaching import Utterance, score_speaker_roles
+    from src.speaker.rttm import Turn
+
+    cfg = load_config()
+    per = {
+        s: {"duration_s": 100.0, "n_chars": 500, "mean_utterance_s": 10.0,
+            "questions_per_min": 1.0, "longest_monologue_s": 20.0}
+        for s in ("spk1", "spk2")
+    }
+    turns = [Turn(0, 10, "spk1"), Turn(10, 20, "spk2"), Turn(20, 30, "spk1"), Turn(30, 40, "spk2")]
+    uts = []
+    for i in range(5):
+        uts.append(Utterance(index=i, start=i * 2.0, end=i * 2.0 + 1.8, speaker="spk1",
+                             text="同学们我们来看这一段" if i < 4 else "这一句没有称呼语"))
+        uts.append(Utterance(index=10 + i, start=i * 2.0 + 1.0, end=i * 2.0 + 2.8, speaker="spk2",
+                             text="同学们" if i < 1 else "这一句没有称呼语"))
+    info = score_speaker_roles(uts, per, turns, cfg)
+    assert info["teacher"] == "spk1"
+    gap = info["scores"]["spk1"] - info["scores"]["spk2"]
+    assert gap > 0.05           # 绝对口径只有 0.006 左右
+    assert info["features"]["spk1"]["lexicon_ratio"] == pytest.approx(0.8)
+    assert info["features"]["spk2"]["lexicon_ratio"] == pytest.approx(0.2)

@@ -112,6 +112,7 @@ def absorb_minor_clusters(
     min_ratio: float = 0.03,
     min_duration_s: float = 15.0,
     absorb_sim: float = 0.60,
+    tiny_s: float = 8.0,
 ) -> tuple[np.ndarray, list[dict]]:
     """吸收「时长占比极小且声纹与主说话人高度相似」的碎簇。
 
@@ -122,6 +123,11 @@ def absorb_minor_clusters(
         ratio < min_ratio 且 total < min_duration_s  -> 候选碎簇；
         候选碎簇与最近主簇的余弦相似度 >= absorb_sim -> 合并，否则保留
         （短但确实是另一个人的声音，例如学生只答了一句话，不应吞掉）。
+
+    另有一条绝对下限 ``tiny_s``：短于该时长的簇直接并入最近主簇，不看相似度。
+    理由是这个长度的音频不足以支撑"独立说话人"的判断，短段嵌入方差本身就能
+    造成 0.4 上下的假距离；保留它只会让"5 个学生"这类结论凭空多出一人。
+    实测《匆匆》40 min 里 4.25 s 的一簇相似度不足 0.6，把说话人数从 4 抬到 5。
     """
     labels = _compact_labels(labels.copy())
     if labels.max() < 0:
@@ -151,10 +157,12 @@ def absorb_minor_clusters(
         if not sims:
             continue
         best_sim, target = max(sims)
-        if best_sim >= absorb_sim:
+        tiny = d["duration_s"] < tiny_s
+        if best_sim >= absorb_sim or tiny:
             labels[labels == k] = target
             absorbed.append({"from": k, "to": target, "duration_s": round(d["duration_s"], 3),
-                             "ratio": round(d["ratio"], 4), "similarity": round(best_sim, 3)})
+                             "ratio": round(d["ratio"], 4), "similarity": round(best_sim, 3),
+                             "reason": "similar" if best_sim >= absorb_sim else "tiny"})
     return _compact_labels(labels), absorbed
 
 
@@ -191,6 +199,7 @@ def cluster_speakers(
     min_speaker_ratio: float = 0.03,
     min_speaker_s: float = 15.0,
     absorb_sim: float = 0.60,
+    tiny_cluster_s: float = 8.0,
 ) -> ClusterResult:
     """对语音段嵌入聚类，返回标签与统计信息。
 
@@ -250,7 +259,7 @@ def cluster_speakers(
         labels, absorbed = absorb_minor_clusters(
             emb, labels, durations,
             min_ratio=min_speaker_ratio, min_duration_s=min_speaker_s,
-            absorb_sim=absorb_sim,
+            absorb_sim=absorb_sim, tiny_s=tiny_cluster_s,
         )
     else:
         absorbed = []
