@@ -61,7 +61,12 @@ def judge(u: dict) -> str:
 
 
 def build(tag: str, out_path: Path) -> Path:
-    src = OUT_DIR / tag / "transcript.json"
+    # tag 既可以是 interact_v3 下的目录名，也可以直接是运行目录（outputs/L6_reseg）
+    direct = Path(tag)
+    direct = direct if direct.is_absolute() else ROOT / direct
+    src = direct / "transcript.json"
+    if not src.exists():
+        src = OUT_DIR / str(tag) / "transcript.json"
     data = json.loads(src.read_text(encoding="utf-8"))
     utts = data["utterances"] if isinstance(data, dict) else data
     meta = data.get("meta", {}) if isinstance(data, dict) else {}
@@ -184,10 +189,15 @@ def build(tag: str, out_path: Path) -> Path:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tag", default="L5_erquan", help="outputs/interact_v3 下的运行目录名")
+    ap.add_argument("--run", default=None,
+                    help="直接指定一次运行目录（如 outputs/L6_reseg），优先于 --tag")
     ap.add_argument("--out", default=None, help="输出 xlsx 路径")
     args = ap.parse_args()
     out = Path(args.out) if args.out else ANNOT_DIR / f"{args.tag}_标注.xlsx"
-    path = build(args.tag, out)
+    if args.run:
+        path = build(Path(args.run), out)
+    else:
+        path = build(args.tag, out)
     print(f"已生成 {path}")
     return 0
 
