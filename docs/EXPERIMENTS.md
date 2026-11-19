@@ -104,7 +104,7 @@ reports/assets/table_E1.md|.csv, fig_E1.png
 | E2 聚类方式 | ✅ **已出数**（见 5.1） |
 | E3 增强门控 | ✅ **已出数**（见 5.3）：none / gated 均为 2.43%，full 4.49% |
 | E4 噪声鲁棒性 | ✅ **已出数**（见 5.4）：0/5/10/15 dB 四档 + 门控对照 |
-| E5 识别模型 | ⏳ 待补：项目环境只装了 Paraformer，接 Whisper/SenseVoice 需新增依赖 |
+| E5 识别模型 | ✅ **已出数**（见 5.5）：Paraformer 2.43% vs SenseVoice 12.52%（同分块） |
 | E6 端到端效率 | ✅ **已出数**：L5 40.5 min，RTF 0.078（含句级重聚与切句）、显存峰值 3384 MB（R5 ≤1/3、R6 ≤8 GB 均达标） |
 | 真实模型联调 | ✅ 全部真实后端（FSMN-VAD / CAM++ / Paraformer / CT-Punc） |
 | 人工标注子集 | ✅ L5《二泉映月》190 段（`annot/L5_erquan/`）；L6 待标 |
@@ -204,6 +204,33 @@ reports/assets/table_E1.md|.csv, fig_E1.png
    这条要作为局限写进报告，不能拿合成噪声的结论当作门控无效。
 
 原始记录：`reports/eval_exp_E4_snr*.json`、`reports/exp_E4.md`。
+
+### 5.5 E5：识别模型（Paraformer vs SenseVoice）
+
+SenseVoiceSmall 走 FunASR 同一个 `AutoModel` 接口（`src/asr/backends.py::SenseVoiceASR`），
+权重 `iic/SenseVoiceSmall` 从 ModelScope 拉，未引入新依赖：
+
+| 分块策略 | Paraformer-large | SenseVoice-small | 差 |
+|---|---|---|---|
+| 自适应（默认） | **2.43%** | 12.52% | +10.09 pp |
+| 固定 30 s | **12.63%** | 22.03% | +9.40 pp |
+
+Paraformer 在中文字错率上明显更好，两种分块下差距都在 9~10 pp。
+
+**这个对比有三处对 SenseVoice 不利，必须一起写进报告**，否则结论会失真：
+
+1. **它不输出词级时间戳**。Paraformer 的 `pred_timestamp + CT-Punc` 能在 280 s 的
+   大块内部逐句定位（L5 开头 9–285 s 是音乐，VAD 当成语音给了整块），SenseVoice
+   只能整块一条片段，时间与句子粒度都退化（53 句 vs 205 句）。对齐命中率也从 98%
+   掉到 87%，所以它的分段级角色正确率（68.4%）不能与 Paraformer 的 90.0% 并列。
+2. **没有热词**：Paraformer 侧可以配 `asr.hotword`，SenseVoice 这条路没接。
+3. **模型规模不同**：SenseVoiceSmall ≈ 230 M，Paraformer-large 同样量级但中文专精；
+   要公平还得补一个中文专精的 Large 版本。
+
+结论只用于回答"为什么选 Paraformer 而不是 SenseVoice"：**中文 CER 差 5 倍，且缺词级
+时间戳会连带打断断句与说话人链路**。E5 到此为止，不再扩模型清单。
+
+原始记录：`reports/eval_exp_E5_sensevoice.json`、`reports/eval_exp_E5_sense_fix30.json`。
 
 > ⚠️ **mock 数值不得写入报告。** 合成数据上的 DER/cpCER 只反映代码路径是否正确，
 > 不反映真实场景性能。E1–E6 的正式数值必须在真实课堂录音 + 真实 ASR 后端上重跑。

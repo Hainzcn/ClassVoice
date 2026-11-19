@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import tempfile
 from pathlib import Path
 from typing import Sequence
@@ -304,6 +305,91 @@ class ParaformerASR:
         return segments
 
 
+
+# --------------------------------------------------------------------------- #
+# SenseVoice（FunASR 多语言识别，E5 的第二个对比模型）
+# --------------------------------------------------------------------------- #
+_SENSE_TAG = re.compile(r"<\|[^|]*\|>")
+
+
+class SenseVoiceASR:
+    """FunASR SenseVoiceSmall 后端。
+
+    与 Paraformer 的关键差别：**不输出词级时间戳**。因此每块只能给出一条
+    覆盖整块时长的片段，句子粒度退化为分块粒度。CER 仍然可比（整篇拼接后
+    与粒度无关），但断句、话轮、跨角色句这类指标不能与 Paraformer 直接比，
+    E5 的结论只落在 CER 上。
+    """
+
+    name = "sensevoice"
+
+    def __init__(self, model_id: str = "iic/SenseVoiceSmall", device: str = "auto",
+                 punctuation: bool = True) -> None:
+        self.model_id = model_id
+        self.device = device
+        self.punctuation = punctuation
+        self._model = None
+
+    def _resolve_device(self) -> str:
+        if self.device != "auto":
+            return self.device
+        try:
+            import torch
+
+            return "cuda:0" if torch.cuda.is_available() else "cpu"
+        except Exception:
+            return "cpu"
+
+    def _ensure_model(self):
+        if self._model is None:
+            try:
+                from funasr import AutoModel
+            except ImportError as exc:  # pragma: no cover
+                raise RuntimeError(
+                    "sensevoice 后端需要 funasr：pip install funasr modelscope torch"
+                ) from exc
+            self._model = AutoModel(
+                model=self.model_id,
+                device=self._resolve_device(),
+                disable_update=True,
+                disable_pbar=True,
+                disable_log=True,
+            )
+        return self._model
+
+    def transcribe(self, audio, sample_rate: int, offset: float = 0.0) -> list[ASRSegment]:
+        from ..preprocess.audio import temp_wav
+
+        model = self._ensure_model()
+        if isinstance(audio, str):
+            payload, duration = audio, 0.0
+        else:
+            duration = len(audio) / float(sample_rate)
+            with temp_wav(audio, sample_rate) as path:
+                result = model.generate(input=path, language="zh", use_itn=False)
+            return self._segments(result, offset, duration)
+
+        result = model.generate(input=payload, language="zh", use_itn=False)
+        return self._segments(result, offset, duration)
+
+    def _segments(self, result, offset: float, duration: float) -> list[ASRSegment]:
+        from .postprocess import restore_punctuation
+
+        if not result:
+            return []
+        item = result[0] if isinstance(result, (list, tuple)) else result
+        raw = str(item.get("text", "")) if isinstance(item, dict) else str(item)
+        text = normalize_text(_SENSE_TAG.sub("", raw))
+        if not text:
+            return []
+        # 无词级时间戳：整块给一条片段，时长取音频实际长度（至少 0.05 s）
+        span = max(0.05, duration)
+        segments = [ASRSegment(start=offset, end=offset + span, text=text, speaker=None)]
+        if self.punctuation:
+            segments = restore_punctuation(segments)
+        return segments
+
+
 # --------------------------------------------------------------------------- #
 # Whisper（faster-whisper）
 # --------------------------------------------------------------------------- #
@@ -399,6 +485,12 @@ def get_backend(cfg, script: Sequence[dict] | None = None):
             sentence_pause_s=float(cfg.get_path("asr.sentence_pause_s", 0.35)),
             punct_pause_s=float(cfg.get_path("asr.punct_pause_s", 3.0)),
             max_sentence_chars=int(cfg.get_path("asr.max_sentence_chars", 60)),
+        )
+    if backend == "sensevoice":
+        return SenseVoiceASR(
+            model_id=cfg.get_path("asr.sensevoice_model", "iic/SenseVoiceSmall"),
+            device=cfg.get_path("asr.device", "auto"),
+            punctuation=bool(cfg.get_path("asr.punctuation", True)),
         )
     if backend == "whisper":
         return WhisperASR(

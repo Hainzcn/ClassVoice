@@ -1,0 +1,171 @@
+{
+ "tag": "exp_E5_sense_fix30",
+ "label": "",
+ "run": "outputs/exp_E5_sense_fix30",
+ "ref": "annot/L5_erquan/ref_aligned.json",
+ "teacher": "spk1",
+ "n_utt": 57,
+ "n_ref_groups": 179,
+ "comparable": [
+  "cer_all",
+  "cer_role",
+  "question",
+  "der.conf",
+  "turns",
+  "segmentation"
+ ],
+ "caveat": "真源时间来自旧版切句，MISS/FA/时长占比不可跨版本比较",
+ "der": {
+  "der": 30.163,
+  "miss": 5.191,
+  "fa": 0.244,
+  "conf": 24.727,
+  "n_ref_frames": 172379,
+  "ref_duration_s": 1723.79,
+  "n_ref_speakers": 2,
+  "n_hyp_speakers": 2,
+  "overlap_ratio": 0.0115,
+  "mapping": {
+   "ref0": "hyp0",
+   "ref1": "hyp1"
+  },
+  "hop_s": 0.01
+ },
+ "der_collar1s": {
+  "der": 29.744,
+  "miss": 5.978,
+  "fa": 0.0,
+  "conf": 23.765,
+  "n_ref_frames": 147161,
+  "ref_duration_s": 1471.61,
+  "n_ref_speakers": 2,
+  "n_hyp_speakers": 2,
+  "overlap_ratio": 0.0055,
+  "mapping": {
+   "ref0": "hyp0",
+   "ref1": "hyp1"
+  },
+  "hop_s": 0.01
+ },
+ "role_label_acc_maxoverlap": 0.8103,
+ "ref_speech_s": 1723.8,
+ "role_confusion": {
+  "refteacher_hypteacher": 26,
+  "refstudent_hypstudent": 20,
+  "refteacher_hypstudent": 6,
+  "refstudent_hypteacher": 5
+ },
+ "role_part_acc": 0.6737,
+ "role_part_n": 190,
+ "role_part_confusion": {
+  "refteacher_hypstudent": 31,
+  "refstudent_hypteacher": 31
+ },
+ "role_part_wrong": [
+  {
+   "text": "我们来看阿炳的一天。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 330.0
+  },
+  {
+   "text": "看这就是阿炳一天的经力，这样的经历怎不让",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 382.0
+  },
+  {
+   "text": "看这是阿炳的又一天。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 392.1
+  },
+  {
+   "text": "把点评的话语改成风凉的话语好吗？",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 437.9
+  },
+  {
+   "text": "读下去。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 442.8
+  },
+  {
+   "text": "而小巷中真正同情阿炳的人也只有那一两个，",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 443.8
+  },
+  {
+   "text": "看这就是阿炳一天的经历。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 531.5
+  },
+  {
+   "text": "这样的经历怎不让人发出激愤的情愫。看，这",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 535.8
+  },
+  {
+   "text": "是啊，你们看这就是阿炳一天的经历。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 597.1
+  },
+  {
+   "text": "就在这个茫茫月夜月光如萤的晚上，读。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 718.9
+  },
+  {
+   "text": "他像极了师傅说过的话，想到了自己坎坷的经",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 753.1
+  },
+  {
+   "text": "他似乎听到了深沉的叹息，伤心的哭泣，激愤",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 753.1
+  }
+ ],
+ "cer_all": 0.2203,
+ "cer_role": {
+  "teacher": 0.4561,
+  "student": 0.5
+ },
+ "segmentation": {
+  "n_utt": 57,
+  "n_ref_groups": 179,
+  "cross_role_utt": 40,
+  "cross_role_ratio": 0.7018,
+  "short_utt": 0,
+  "covered_by": {
+   "teacher": 11,
+   "teacher+student": 40,
+   "student": 6
+  }
+ },
+ "question": {
+  "tp": 10,
+  "fp": 22,
+  "fn": 12,
+  "precision": 0.3125,
+  "recall": 0.4545,
+  "n_ref": 22,
+  "n_hyp": 10
+ },
+ "turns": {
+  "system": 23,
+  "ref": 88
+ },
+ "rtf": 0.0827,
+ "gpu_mb": 1121.4,
+ "split_at_turn": 0
+}

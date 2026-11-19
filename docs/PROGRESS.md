@@ -68,7 +68,21 @@ switch_margin=0.30` 最优，离线 86.8% → 89.5%；端到端重跑（切句�
 两个副产品：话轮从 65 拉回 83（上一轮重聚抹平的交替被真正切出来了）；RTF 翻倍
 （滑窗嵌入），但离 R5 的 1/3 上限还很远。
 
-### 五、新增文件
+### 五、E1–E6 六组全部出数
+
+| 组 | 结论（`docs/EXPERIMENTS.md` 5.1–5.5） |
+|---|---|
+| E1 分块 | 自适应 CER 2.43% vs 固定 30 s 12.63% / 60 s 15.81%；**但固定 60 s 的 CONF 最低** |
+| E2 聚类 | 分层 86.8%/CER 2.43% vs 全局 87.4%/CER 3.10%，收益在识别侧 |
+| E3 增强 | none/gated 均 2.43%，full 4.49%（全程增强伤识别） |
+| E4 噪声 | 0/5/10/15 dB → CER 35.14/17.44/11.19/7.34%；**低 SNR 的 CONF 变好是 MISS 43% 掩盖** |
+| E5 模型 | Paraformer 2.43% vs SenseVoice 12.52%（后者无词级时间戳） |
+| E6 效率 | RTF 0.078、显存 3384 MB |
+
+三组都撞上同一个陷阱：**指标之间会互相掩盖**（CONF 好看但 MISS 43%、CONF 好看但 CER 崩）。
+报告里必须成组报数，不能单拎一个。
+
+### 六、新增文件
 
 - `src/speaker/resegment.py`：`resegment_by_speaker` / `speaker_centroids`；
 - `src/speaker/teacher.py`：教师模板 + `otsu_threshold`（**已证伪，未接入**）；

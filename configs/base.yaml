@@ -128,6 +128,7 @@ asr:
   backend: mock               # mock | paraformer | whisper
   paraformer_model: iic/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch
   whisper_model: small
+  sensevoice_model: iic/SenseVoiceSmall   # E5 对比模型；不输出词级时间戳，句子粒度=分块粒度
   device: auto
   hotword: ""                 # Paraformer 热词，逗号分隔
   punctuation: true           # 规则化标点（无标点模型时按问句/陈述补 。/？）
