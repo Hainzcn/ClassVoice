@@ -51,8 +51,11 @@ python scripts/compare_runs.py reports/eval_L5_*.json --out reports/opt_compare.
 2. **真源只有一节 L5**：所有调参都在这 40 min 上做，泛化性无从证明；
    L6（4 人 + 课末旁白）已跑通但没有人工标注（切句在 L6 上切了 55 句，
    抽查文本看着合理，但没有真源无法量化）。这是**下一个最该做的事**。
-3. **报告、演示视频还没开始**：模板在 `docs/course/`，素材与数字都已齐备
-   （`reports/exp_E1.md`、`exp_E3.md`、`exp_E4.md`、`reseg_compare.md`）。
+3. **报告初稿已写**（`docs/REPORT.md`，6048 字中文，1-4 章 + 第 8 章 + 附录，
+   含三张图 `reports/figs/*.png`）。**待人工补**：封面组员信息、8.3 个人收获、
+   分工说明、AI 工具使用声明（模板在 `docs/course/考核报告模板.md`），
+   之后用 `tools/mdreport` 转 DOCX。
+   **演示视频未开始**（3–5 min，需录屏）。
 4. **工程清理**：`outputs/` 里堆了近二十套运行，交付前只留三套。
 
 ---
