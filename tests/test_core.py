@@ -767,3 +767,111 @@ def test_pause_threshold_adapts_to_punctuation():
     punctuated = "一二三四五，六七八九十"      # 有标点：1.2 s 静音不构成句界
     segs2 = tokens_to_segments(punctuated, stamps, pause_s=0.55, punct_pause_s=3.0)
     assert len(segs2) == 1
+
+
+# --------------------------------------------------------------------------- #
+
+# --------------------------------------------------------------------------- #
+# 句级重聚（speaker.recluster）
+# --------------------------------------------------------------------------- #
+class _SpkEmbedder:
+    """用音频符号编码"是谁"的假嵌入器：正样本多 -> [1,0]，负样本多 -> [0,1]。"""
+
+    name = "fake"
+
+    def embed(self, audio, sample_rate, spans):
+        out = []
+        for start, end in spans:
+            lo = max(0, int(round(start * sample_rate)))
+            hi = min(len(audio), int(round(end * sample_rate)))
+            piece = audio[lo:hi]
+            pos = float(np.mean(piece > 0)) if piece.size else 0.0
+            out.append([pos, 1.0 - pos])
+        return np.asarray(out, dtype=np.float64).reshape(len(spans), 2)
+
+
+def _spk_audio(spans, sr: int = SR) -> np.ndarray:
+    """按 spans 顺序铺 +0.5 / -0.5（奇数句为另一人）。"""
+    total = int(spans[-1][1] * sr) + sr
+    audio = np.zeros(total, dtype=np.float32)
+    for k, (start, end) in enumerate(spans):
+        lo, hi = int(start * sr), int(end * sr)
+        audio[lo:hi] = 0.5 if k % 2 == 0 else -0.5
+    return audio
+
+
+def test_relabel_fixes_locally_flipped_sentences():
+    """单元标签整段翻面时，句级重聚应把它改回来，并留下可审计记录。"""
+    from src.speaker.recluster import relabel_by_centroid
+
+    spans = [(i * 4.0, (i + 1) * 4.0) for i in range(8)]
+    audio = _spk_audio(spans)
+    utterances = []
+    for i, (s_, e_) in enumerate(spans):
+        truth = "spk1" if i % 2 == 0 else "spk2"
+        label = truth
+        if i in (2, 3):                  # 连续两句被翻面
+            label = "spk2" if truth == "spk1" else "spk1"
+        utterances.append(Utterance(index=i, start=s_, end=e_, text=f"第{i}句",
+                                    speaker=label, confidence=0.9))
+
+    res = relabel_by_centroid(audio, SR, utterances, _SpkEmbedder(),
+                              margin=0.08, sim_floor=0.45, switch_margin=0.10,
+                              min_seg_s=1.5, centroid_min_seg_s=3.0, min_cluster_s=10.0)
+    assert res.n_changed == 2
+    assert [u.speaker for u in utterances] == [
+        "spk1", "spk2", "spk1", "spk2", "spk1", "spk2", "spk1", "spk2"
+    ]
+    assert {c["reason"] for c in res.changes} <= {"ambiguous", "low_similarity", "label_mismatch"}
+    assert all(c["old"] != c["new"] for c in res.changes)
+
+
+def test_relabel_skips_short_sentences():
+    """短句嵌入不稳，不参与重判（否则学生两字应答会被改回教师）。"""
+    from src.speaker.recluster import relabel_by_centroid
+
+    spans = [(0.0, 4.0), (4.0, 8.0), (8.0, 12.0), (12.0, 16.0), (16.0, 20.0), (20.0, 21.0)]
+    audio = _spk_audio(spans)
+    utterances = [Utterance(index=i, start=s_, end=e_, text="句子",
+                            speaker="spk1" if i % 2 == 0 else "spk2")
+                  for i, (s_, e_) in enumerate(spans)]
+    utterances[-1].speaker = "spk1"      # 1 s 的短句，标签错了也不该被改
+    res = relabel_by_centroid(audio, SR, utterances, _SpkEmbedder(), min_seg_s=1.5,
+                              centroid_min_seg_s=3.0, min_cluster_s=5.0)
+    assert res.n_skipped_short == 1
+    assert utterances[-1].speaker == "spk1"
+
+
+def test_relabel_does_not_eliminate_a_speaker():
+    """若重判会把某个说话人改到消失（总时长 < min_cluster_s），撤销该改动。
+
+    场景：学生 12 s（3 句，簇心可信），但这 3 句嵌入与教师一致（回声/重叠被标成
+    学生）。重判会把它们全改成教师 —— "学生 12 s"是真实发言，不能被改没。
+    """
+    from src.speaker.recluster import relabel_by_centroid
+
+    spans = [(i * 4.0, (i + 1) * 4.0) for i in range(8)]
+    audio = np.full(int(spans[-1][1] * SR) + SR, 0.5, dtype=np.float32)
+    utterances = [Utterance(index=i, start=s_, end=e_, text="句子", speaker="spk1")
+                  for i, (s_, e_) in enumerate(spans)]
+    for i in (0, 1, 2):
+        utterances[i].speaker = "spk2"
+    res = relabel_by_centroid(audio, SR, utterances, _SpkEmbedder(), min_seg_s=1.5,
+                              centroid_min_seg_s=3.0, min_cluster_s=10.0)
+    assert res.n_reverted >= 1
+    assert sum(1 for u in utterances if u.speaker == "spk2") == 3
+
+
+def test_turns_from_utterances_merges_adjacent_same_speaker():
+    from src.speaker.recluster import turns_from_utterances
+
+    utts = [
+        Utterance(index=0, start=0.0, end=2.0, text="a", speaker="spk1"),
+        Utterance(index=1, start=2.2, end=4.0, text="b", speaker="spk1"),
+        Utterance(index=2, start=4.1, end=6.0, text="c", speaker="spk2"),
+        Utterance(index=3, start=9.0, end=10.0, text="d", speaker="spk2"),
+    ]
+    turns = turns_from_utterances(utts, max_gap_s=0.35)
+    assert [(round(t.start, 1), round(t.end, 1), t.speaker) for t in turns] == [
+        (0.0, 4.0, "spk1"), (4.1, 6.0, "spk2"), (9.0, 10.0, "spk2")
+    ]

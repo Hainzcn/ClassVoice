@@ -1,0 +1,148 @@
+{
+  "run": "outputs/L5_recl_off",
+  "best": {
+    "margin": 0.05,
+    "switch_margin": 0.08,
+    "changed": 20,
+    "role_part_acc": 0.8684,
+    "conf": 7.844,
+    "der": 15.777,
+    "switches": null,
+    "cross_role": null,
+    "cer": 0.0243
+  },
+  "grid": [
+    {
+      "margin": 0.05,
+      "switch_margin": 0.05,
+      "changed": 22,
+      "role_part_acc": 0.8632,
+      "conf": 7.982,
+      "der": 15.914,
+      "switches": null,
+      "cross_role": null,
+      "cer": 0.0243
+    },
+    {
+      "margin": 0.05,
+      "switch_margin": 0.08,
+      "changed": 20,
+      "role_part_acc": 0.8684,
+      "conf": 7.844,
+      "der": 15.777,
+      "switches": null,
+      "cross_role": null,
+      "cer": 0.0243
+    },
+    {
+      "margin": 0.05,
+      "switch_margin": 0.1,
+      "changed": 19,
+      "role_part_acc": 0.8684,
+      "conf": 7.951,
+      "der": 15.884,
+      "switches": null,
+      "cross_role": null,
+      "cer": 0.0243
+    },
+    {
+      "margin": 0.05,
+      "switch_margin": 0.14,
+      "changed": 18,
+      "role_part_acc": 0.8684,
+      "conf": 8.016,
+      "der": 15.949,
+      "switches": null,
+      "cross_role": null,
+      "cer": 0.0243
+    },
+    {
+      "margin": 0.08,
+      "switch_margin": 0.05,
+      "changed": 22,
+      "role_part_acc": 0.8632,
+      "conf": 7.982,
+      "der": 15.914,
+      "switches": null,
+      "cross_role": null,
+      "cer": 0.0243
+    },
+    {
+      "margin": 0.08,
+      "switch_margin": 0.08,
+      "changed": 22,
+      "role_part_acc": 0.8632,
+      "conf": 7.982,
+      "der": 15.914,
+      "switches": null,
+      "cross_role": null,
+      "cer": 0.0243
+    },
+    {
+      "margin": 0.08,
+      "switch_margin": 0.1,
+      "changed": 21,
+      "role_part_acc": 0.8632,
+      "conf": 8.088,
+      "der": 16.021,
+      "switches": null,
+      "cross_role": null,
+      "cer": 0.0243
+    },
+    {
+      "margin": 0.08,
+      "switch_margin": 0.14,
+      "changed": 20,
+      "role_part_acc": 0.8632,
+      "conf": 8.153,
+      "der": 16.086,
+      "switches": null,
+      "cross_role": null,
+      "cer": 0.0243
+    },
+    {
+      "margin": 0.12,
+      "switch_margin": 0.05,
+      "changed": 22,
+      "role_part_acc": 0.8632,
+      "conf": 7.982,
+      "der": 15.914,
+      "switches": null,
+      "cross_role": null,
+      "cer": 0.0243
+    },
+    {
+      "margin": 0.12,
+      "switch_margin": 0.08,
+      "changed": 22,
+      "role_part_acc": 0.8632,
+      "conf": 7.982,
+      "der": 15.914,
+      "switches": null,
+      "cross_role": null,
+      "cer": 0.0243
+    },
+    {
+      "margin": 0.12,
+      "switch_margin": 0.1,
+      "changed": 22,
+      "role_part_acc": 0.8632,
+      "conf": 7.982,
+      "der": 15.914,
+      "switches": null,
+      "cross_role": null,
+      "cer": 0.0243
+    },
+    {
+      "margin": 0.12,
+      "switch_margin": 0.14,
+      "changed": 22,
+      "role_part_acc": 0.8632,
+      "conf": 7.982,
+      "der": 15.914,
+      "switches": null,
+      "cross_role": null,
+      "cer": 0.0243
+    }
+  ]
+}

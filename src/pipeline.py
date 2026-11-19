@@ -38,6 +38,7 @@ from .segment.chunker import Chunk, Unit, build_units, chunk_quality, make_chunk
 from .segment.vad import detect_speech, speech_coverage
 from .speaker.cluster import cluster_speakers, smooth_labels_by_time
 from .speaker.embed import get_embedder
+from .speaker.recluster import relabel_by_centroid, turns_from_utterances
 from .speaker.rttm import Turn, speaker_summary, units_to_turns, write_rttm
 from .utils import ensure_dir, fmt_dur, get_logger, set_seed, slugify, timer, write_json
 
@@ -229,6 +230,7 @@ def run_pipeline(
     labels = np.full(len(units), -1, dtype=int)
     cluster_info: dict = {"strategy": "skipped", "n_speakers": 0}
     emb_dim = 0
+    embedder = None
     if units:
         with timer() as t:
             embedder = get_embedder(cfg, sr_cfg)
@@ -355,6 +357,8 @@ def run_pipeline(
     # ---------------- M5 指标 ---------------- #
     split_info: dict[str, int] = {}
     split_verify = None
+    recluster_changes: list[dict] = []
+    recluster_info: dict = {"enabled": False}
     if bool(cfg.get_path("metrics.split_at_turn", True)):
         split_verify = _make_split_verifier(audio, sr_cfg, cfg)
     with timer() as t:
@@ -371,7 +375,34 @@ def run_pipeline(
             split_verify=split_verify,
             min_sentence_chars=int(cfg.get_path("metrics.min_sentence_chars", 4)),
         )
+
+        # ---- 句级重聚：不再相信分块单元的标签，逐句与簇心比对 ----
+        if bool(cfg.get_path("speaker.recluster.enabled", True)) and embedder is not None:
+            rs = relabel_by_centroid(
+                audio,
+                sr_cfg,
+                utterances,
+                embedder,
+                margin=float(cfg.get_path("speaker.recluster.margin", 0.08)),
+                sim_floor=float(cfg.get_path("speaker.recluster.sim_floor", 0.45)),
+                switch_margin=float(cfg.get_path("speaker.recluster.switch_margin", 0.10)),
+                min_seg_s=float(cfg.get_path("speaker.recluster.min_seg_s", 1.5)),
+                centroid_min_seg_s=float(cfg.get_path("speaker.recluster.centroid_min_seg_s", 3.0)),
+                min_cluster_s=float(cfg.get_path("speaker.recluster.min_cluster_s", 10.0)),
+            )
+            recluster_info = {"enabled": True, **rs.summary()}
+            recluster_changes = list(rs.changes)
+            if rs.n_changed:
+                # 标签改了，时间轴必须跟着改，否则 RTTM / 时长占比与转写互相矛盾
+                turns = turns_from_utterances(utterances)
+                recluster_info["turns_rebuilt"] = len(turns)
+            log.info(
+                "句级重聚: 检查 %d 句, 修正 %d 句（短句跳过 %d）",
+                rs.n_checked, rs.n_changed, rs.n_skipped_short,
+            )
+
         metrics = compute_metrics(utterances, turns, duration, cfg)
+
         timeline = timeline_matrix(
             turns, duration, float(cfg.get_path("metrics.timeline_bins_s", 30.0))
         )
@@ -404,6 +435,7 @@ def run_pipeline(
         "seam_dropped": sum(1 for s in seams if s.get("action") == "drop"),
         "seam_trimmed": sum(1 for s in seams if s.get("action") == "trim"),
         "lead_total_s": round(float(sum(c.lead_s for c in chunks)), 2),
+        "recluster": recluster_info,
     }
 
     simulated = getattr(backend, "name", "unknown") == "mock"
@@ -451,6 +483,11 @@ def run_pipeline(
         "units": [u.to_dict() for u in units],
     }))
     paths["config"] = str(write_json(out_dir / "config_used.json", cfg.to_dict()))
+    if recluster_changes:
+        paths["recluster_log"] = str(write_json(
+            out_dir / "recluster_log.json",
+            {"summary": recluster_info, "changes": recluster_changes},
+        ))
 
     total = time.perf_counter() - started
     timings["total_s"] = round(total, 3)
