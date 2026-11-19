@@ -53,6 +53,7 @@ class ReclusterResult:
     n_changed: int = 0
     n_skipped_short: int = 0
     n_reverted: int = 0
+    n_guarded: int = 0      # 因"孤立交替"证据不足而放弃的改动
     changes: list[dict] = field(default_factory=list)
     centroids: dict[str, list[float]] = field(default_factory=dict)
 
@@ -62,6 +63,7 @@ class ReclusterResult:
             "changed": self.n_changed,
             "skipped_short": self.n_skipped_short,
             "reverted": self.n_reverted,
+            "guarded": self.n_guarded,
         }
 
 
@@ -109,6 +111,9 @@ def relabel_by_centroid(
     min_seg_s: float = 1.5,
     centroid_min_seg_s: float = 3.0,
     min_cluster_s: float = 10.0,
+    guard_isolated: bool = True,
+    isolated_switch_margin: float = 0.25,
+    isolated_sim_cur: float = 0.50,
 ) -> ReclusterResult:
     """逐句重算嵌入并与簇心比较，对低置信句重赋标签（原地修改 utterances）。"""
     result = ReclusterResult()
@@ -166,6 +171,8 @@ def relabel_by_centroid(
 
     # --- 3. 逐句判定 ---
     before = {u.speaker for u in utterances}
+    ordered = sorted(range(len(utterances)), key=lambda k: utterances[k].start)
+    pos_of = {k: p for p, k in enumerate(ordered)}
     sims = emb @ centroids.T
     pending: list[tuple[int, int, str, float, float, str]] = []
     for row, i in enumerate(idx):
@@ -193,6 +200,19 @@ def relabel_by_centroid(
                 reason = "label_mismatch"
         if not reason:
             continue
+
+        # 邻域一致性：把一句"夹在同类句子中间、自己也自成一类"的话翻面，
+        # 等于抹平一次真实的师生交替。这种孤立翻面要更强证据：
+        #   与本簇相似度已低到 < isolated_sim_cur，且新簇优势 > isolated_switch_margin。
+        if guard_isolated:
+            p = pos_of[i]
+            prev_lab = utterances[ordered[p - 1]].speaker if p > 0 else None
+            next_lab = utterances[ordered[p + 1]].speaker if p + 1 < len(ordered) else None
+            isolated = (prev_lab == best and next_lab == best and utt.speaker != best)
+            if isolated and not (s_cur < isolated_sim_cur and (s1 - s_cur) > isolated_switch_margin):
+                result.n_guarded += 1
+                continue
+
         pending.append((i, row, best, s1, s2, reason))
 
     # --- 4. 保护：不让某个说话人被改到消失 ---

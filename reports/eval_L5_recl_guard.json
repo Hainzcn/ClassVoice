@@ -1,0 +1,171 @@
+{
+ "tag": "L5_recl_guard",
+ "label": "",
+ "run": "outputs/L5_recl_guard",
+ "ref": "annot/L5_erquan/ref_aligned.json",
+ "teacher": "spk1",
+ "n_utt": 188,
+ "n_ref_groups": 179,
+ "comparable": [
+  "cer_all",
+  "cer_role",
+  "question",
+  "der.conf",
+  "turns",
+  "segmentation"
+ ],
+ "caveat": "真源时间来自旧版切句，MISS/FA/时长占比不可跨版本比较",
+ "der": {
+  "der": 17.525,
+  "miss": 7.153,
+  "fa": 0.78,
+  "conf": 9.592,
+  "n_ref_frames": 147226,
+  "ref_duration_s": 1472.26,
+  "n_ref_speakers": 2,
+  "n_hyp_speakers": 2,
+  "overlap_ratio": 0.0001,
+  "mapping": {
+   "ref0": "hyp0",
+   "ref1": "hyp1"
+  },
+  "hop_s": 0.01
+ },
+ "der_collar1s": {
+  "der": 17.226,
+  "miss": 8.362,
+  "fa": 0.143,
+  "conf": 8.72,
+  "n_ref_frames": 120077,
+  "ref_duration_s": 1200.77,
+  "n_ref_speakers": 2,
+  "n_hyp_speakers": 2,
+  "overlap_ratio": 0.0,
+  "mapping": {
+   "ref0": "hyp0",
+   "ref1": "hyp1"
+  },
+  "hop_s": 0.01
+ },
+ "role_label_acc_maxoverlap": 0.9283,
+ "ref_speech_s": 1472.3,
+ "role_confusion": {
+  "refteacher_hypteacher": 102,
+  "refstudent_hypstudent": 70,
+  "refstudent_hypteacher": 9,
+  "refteacher_hypstudent": 7
+ },
+ "role_part_acc": 0.8474,
+ "role_part_n": 190,
+ "role_part_confusion": {
+  "refteacher_hypstudent": 11,
+  "refstudent_hypteacher": 18
+ },
+ "role_part_wrong": [
+  {
+   "text": "就在这个茫茫月夜月光如萤的晚上，读。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 680.1
+  },
+  {
+   "text": "他像极了师傅说过的话，想到了自己坎坷的经",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 718.9
+  },
+  {
+   "text": "他拿起了那一把破旧的二胡，对着月光，对着",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 772.0
+  },
+  {
+   "text": "为什么你的第一感受是什么？",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1197.8
+  },
+  {
+   "text": "正好你的第一感受是什么？",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1208.8
+  },
+  {
+   "text": "好你的第一感受是什么？",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1214.5
+  },
+  {
+   "text": "你看出来是什么，你的第一感受是什么？",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1221.4
+  },
+  {
+   "text": "他爱那惠山的清泉，",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1374.5
+  },
+  {
+   "text": "他爱那照照耀清泉的月光。",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1377.2
+  },
+  {
+   "text": "是请坐，就是这一段文字在描写二泉映月这一",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1381.6
+  },
+  {
+   "text": "你仿佛听到阿炳在对你说。",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1543.5
+  },
+  {
+   "text": "好，你也听到了，你仿佛还听到阿炳在对你说",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1571.3
+  }
+ ],
+ "cer_all": 0.0243,
+ "cer_role": {
+  "teacher": 0.1091,
+  "student": 0.0975
+ },
+ "segmentation": {
+  "n_utt": 188,
+  "n_ref_groups": 179,
+  "cross_role_utt": 28,
+  "cross_role_ratio": 0.1489,
+  "short_utt": 7,
+  "covered_by": {
+   "teacher": 95,
+   "student": 65,
+   "teacher+student": 28
+  }
+ },
+ "question": {
+  "tp": 16,
+  "fp": 12,
+  "fn": 6,
+  "precision": 0.5714,
+  "recall": 0.7273,
+  "n_ref": 22,
+  "n_hyp": 28
+ },
+ "turns": {
+  "system": 73,
+  "ref": 88
+ },
+ "rtf": 0.0395,
+ "gpu_mb": 3384.0,
+ "split_at_turn": 11
+}

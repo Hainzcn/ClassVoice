@@ -95,6 +95,15 @@ speaker:
     min_seg_s: 1.5        # 短于此的句子嵌入不稳，不重判（沿用邻域标签）
     centroid_min_seg_s: 3.0   # 簇心只用长句估计，短句嵌入方差大
     min_cluster_s: 10.0       # 重判后说话人总时长低于此值则撤销改动（不消灭说话人）
+    # 邻域一致性：一句被夹在同类句子中间、自己也自成一类，把它翻面等于抹平一次
+    # 真实的师生交替（L5 实测话轮 71->65 就是这 4 处孤立翻面造成的）。
+    # 这种孤立翻面要更强证据：与本簇相似度 < isolated_sim_cur 且新簇优势 > isolated_switch_margin。
+    # 默认**关闭**：扫描（reports/recluster_guard_sweep.md）证明能拦住的 4 处翻面
+    # 全是改对的，保护只会拿正确率换话轮——86.8%/65 话轮 vs 84.7%/73 话轮。
+    # 项目口径是"先把老师拎干净"，故选正确率；要看交互指标时再打开。
+    guard_isolated: false
+    isolated_switch_margin: 0.25
+    isolated_sim_cur: 0.50
 
 enhance:
   mode: gated                 # none | full | gated（改进点 C）

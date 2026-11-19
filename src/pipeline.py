@@ -389,6 +389,9 @@ def run_pipeline(
                 min_seg_s=float(cfg.get_path("speaker.recluster.min_seg_s", 1.5)),
                 centroid_min_seg_s=float(cfg.get_path("speaker.recluster.centroid_min_seg_s", 3.0)),
                 min_cluster_s=float(cfg.get_path("speaker.recluster.min_cluster_s", 10.0)),
+                guard_isolated=bool(cfg.get_path("speaker.recluster.guard_isolated", True)),
+                isolated_switch_margin=float(cfg.get_path("speaker.recluster.isolated_switch_margin", 0.25)),
+                isolated_sim_cur=float(cfg.get_path("speaker.recluster.isolated_sim_cur", 0.50)),
             )
             recluster_info = {"enabled": True, **rs.summary()}
             recluster_changes = list(rs.changes)
@@ -397,8 +400,8 @@ def run_pipeline(
                 turns = turns_from_utterances(utterances)
                 recluster_info["turns_rebuilt"] = len(turns)
             log.info(
-                "句级重聚: 检查 %d 句, 修正 %d 句（短句跳过 %d）",
-                rs.n_checked, rs.n_changed, rs.n_skipped_short,
+                "句级重聚: 检查 %d 句, 修正 %d 句（短句跳过 %d, 孤立翻面拦住 %d）",
+                rs.n_checked, rs.n_changed, rs.n_skipped_short, rs.n_guarded,
             )
 
         metrics = compute_metrics(utterances, turns, duration, cfg)

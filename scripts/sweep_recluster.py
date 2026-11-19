@@ -93,6 +93,8 @@ def main() -> None:
     ap.add_argument("--audio", default="work/L5_erquan_16000/L5_erquan_16000_16000.wav")
     ap.add_argument("--ref", default="annot/L5_erquan/ref_aligned.json")
     ap.add_argument("--out", default="reports/recluster_sweep.md")
+    ap.add_argument("--mode", choices=["core", "guard"], default="core",
+                    help="core=扫 margin/switch_margin；guard=扫邻域保护的两条阈值")
     args = ap.parse_args()
 
     run_dir = ROOT / args.run
@@ -102,23 +104,37 @@ def main() -> None:
     cfg = load_config(overrides=["speaker.backend=campplus"])
     embedder = get_embedder(cfg, sr)
 
-    grid = {
-        "margin": [0.05, 0.08, 0.12],
-        "switch_margin": [0.05, 0.08, 0.10, 0.14],
-    }
+    if args.mode == "core":
+        combos = [
+            {"margin": m, "switch_margin": sw}
+            for m, sw in itertools.product([0.05, 0.08, 0.12], [0.05, 0.08, 0.10, 0.14])
+        ]
+    else:
+        combos = [
+            {"margin": 0.05, "switch_margin": 0.08,
+             "guard_isolated": True, "isolated_switch_margin": g, "isolated_sim_cur": c}
+            for g, c in itertools.product([0.12, 0.18, 0.25], [0.50, 0.62, 0.72])
+        ] + [{"margin": 0.05, "switch_margin": 0.08, "guard_isolated": False}]
+
     results = []
-    for margin, switch in itertools.product(grid["margin"], grid["switch_margin"]):
+    for combo in combos:
+        margin, switch = combo["margin"], combo["switch_margin"]
         utts = to_utts(rows)     # 每组从原始标签重来
         res = relabel_by_centroid(
             audio, sr, utts, embedder,
             margin=margin, sim_floor=0.45, switch_margin=switch,
             min_seg_s=1.5, centroid_min_seg_s=3.0, min_cluster_s=10.0,
+            **{k: v for k, v in combo.items() if k not in ("margin", "switch_margin")},
         )
         ev = evaluate(run_dir, ROOT / args.ref, utts)
         results.append({
             "margin": margin,
             "switch_margin": switch,
+            "guard": combo.get("guard_isolated", False),
+            "iso_margin": combo.get("isolated_switch_margin"),
+            "iso_sim_cur": combo.get("isolated_sim_cur"),
             "changed": res.n_changed,
+            "guarded": res.n_guarded,
             "role_part_acc": ev.get("role_part_acc"),
             "conf": (ev.get("der") or {}).get("conf"),
             "der": (ev.get("der") or {}).get("der"),
@@ -126,8 +142,10 @@ def main() -> None:
             "cross_role": (ev.get("segmentation") or {}).get("cross_role"),
             "cer": ev.get("cer_all"),
         })
-        print(f"margin={margin:.2f} switch={switch:.2f} -> acc {ev.get('role_part_acc'):.3f} "
-              f"conf {(ev.get('der') or {}).get('conf'):.3f} changed {res.n_changed}")
+        print(f"margin={margin:.2f} switch={switch:.2f} guard={combo.get('guard_isolated', False)} "
+              f"iso={combo.get('isolated_switch_margin')}/{combo.get('isolated_sim_cur')} -> "
+              f"acc {ev.get('role_part_acc'):.3f} conf {(ev.get('der') or {}).get('conf'):.3f} "
+              f"turns {(ev.get('turns') or {}).get('hyp')} changed {res.n_changed} guarded {res.n_guarded}")
 
     best = max(results, key=lambda r: (r["role_part_acc"] or 0, -(r["conf"] or 1)))
     payload = {"run": args.run, "best": best, "grid": results}
@@ -137,13 +155,14 @@ def main() -> None:
 
     lines = ["# 句级重聚阈值扫描", "",
              f"运行：`{args.run}`　真源：`{args.ref}`　（数值由 `scripts/sweep_recluster.py` 生成）", "",
-             "| margin | switch_margin | 改动句数 | 分段级角色正确率 | CONF | 话轮 | 跨角色句 | CER |",
-             "|---|---|---|---|---|---|---|---|"]
+             "| margin | switch | 邻域保护 | 改动 | 拦住 | 角色正确率 | CONF | 话轮 | CER |",
+             "|---|---|---|---|---|---|---|---|---|"]
     for r in results:
+        guard = "关" if not r.get("guard") else f"{r['iso_margin']:.2f}/{r['iso_sim_cur']:.2f}"
         lines.append(
-            f"| {r['margin']:.2f} | {r['switch_margin']:.2f} | {r['changed']} | "
-            f"{r['role_part_acc']:.1%} | {r['conf']:.2%} | {r['switches']} | "
-            f"{r['cross_role']} | {r['cer']:.2%} |"
+            f"| {r['margin']:.2f} | {r['switch_margin']:.2f} | {guard} | {r['changed']} | "
+            f"{r.get('guarded', 0)} | {r['role_part_acc']:.1%} | {r['conf']:.2%} | "
+            f"{r['switches']} | {r['cer']:.2%} |"
         )
     lines += ["", f"**最优**：margin={best['margin']:.2f}、switch_margin={best['switch_margin']:.2f}"
                   f" -> 分段级角色正确率 {best['role_part_acc']:.1%}，CONF {best['conf']:.2%}。"]

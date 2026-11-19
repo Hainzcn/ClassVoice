@@ -875,3 +875,50 @@ def test_turns_from_utterances_merges_adjacent_same_speaker():
     assert [(round(t.start, 1), round(t.end, 1), t.speaker) for t in turns] == [
         (0.0, 4.0, "spk1"), (4.1, 6.0, "spk2"), (9.0, 10.0, "spk2")
     ]
+
+
+class _ScriptedEmbedder:
+    """按 span 起点返回预先写好的嵌入，用于精确控制"证据强度"。"""
+
+    name = "scripted"
+
+    def __init__(self, vectors: dict[float, list[float]]):
+        self.vectors = vectors
+
+    def embed(self, audio, sample_rate, spans):
+        return np.asarray([self.vectors[round(float(s), 3)] for s, _ in spans], dtype=np.float64)
+
+
+def test_isolated_flip_needs_stronger_evidence():
+    """孤立交替（前后句都是另一人、自己也自成一类）不能凭中等证据就翻面。
+
+    L5 上就是这 4 处把话轮从 71 压到 65 的。规则：证据不足时保留原标签；
+    只有"与本簇相似度 <0.5 且新簇优势 >0.25"才允许改。
+    """
+    from src.speaker.recluster import relabel_by_centroid
+
+    spans = [(0.0, 4.0), (4.0, 8.0), (8.0, 10.5), (10.5, 14.5), (14.5, 18.5), (18.5, 22.5)]
+    audio = np.zeros(int(spans[-1][1] * SR), dtype=np.float32)
+    # 5 句教师（4 s）+ 1 句学生（第 2 句，4 s）；被测句 2.5 s，不参与簇心估计
+    vecs = {round(s_, 3): [1.0, 0.0] for s_, _ in spans}
+    for s_ in (4.0, 10.5, 18.5):     # 学生句（簇心来源），第 2 句夹在它们中间
+        vecs[s_] = [0.0, 1.0]
+    # 夹在教师中间的那句，嵌入略偏学生：[0.52, 0.854] -> 学生 0.854 / 教师 0.658，证据中等
+    vecs[8.0] = [0.52, 0.854]
+    utts = [Utterance(index=i, start=s, end=e, text="句子", speaker="spk1")
+            for i, (s, e) in enumerate(spans)]
+    for k in (1, 3, 5):
+        utts[k].speaker = "spk2"      # 教师 → 学生 → [被测句] → 学生 -> …
+
+    strict = [Utterance(**{**u.__dict__}) for u in utts]
+    res = relabel_by_centroid(audio, SR, strict, _ScriptedEmbedder(vecs),
+                              margin=0.05, switch_margin=0.08, min_seg_s=1.5,
+                              centroid_min_seg_s=3.0, min_cluster_s=3.0)
+    assert res.n_guarded >= 1 and strict[2].speaker == "spk1"
+
+    # 关掉保护后同样的证据就会翻面，说明拦住它的确实是这条规则
+    loose = [Utterance(**{**u.__dict__}) for u in utts]
+    relabel_by_centroid(audio, SR, loose, _ScriptedEmbedder(vecs),
+                        margin=0.05, switch_margin=0.08, min_seg_s=1.5,
+                        centroid_min_seg_s=3.0, min_cluster_s=3.0, guard_isolated=False)
+    assert loose[2].speaker == "spk2"
