@@ -18,13 +18,20 @@ from .base import normalize_text
 QUESTION_MARKERS = ("吗", "呢", "吧", "什么", "为什么", "怎么", "怎样", "如何", "哪", "谁", "多少", "几")
 SENTENCE_END = "。！？；…"
 PAUSE_PUNCT = "，、"
+# 不发声的字符：挂标点模型时它们由文本后加，没有自己的时间戳
+SILENT_CHARS = set("，。？！、；：“”‘’（）《》…—~,.?!;:\"'()<>[]{} \t\n")
 
 
 def align_tokens(text: str, timestamps_ms: list) -> list[tuple[str, float, float]]:
     """把字符与时间戳对齐，返回 [(char, start_s, end_s)]。
 
-    中文 Paraformer 基本一字一 token；长度不一致时按比例兜底，
-    避免直接丢掉时间戳（那会让整块退化成一个瞬时片段）。
+    中文 Paraformer 基本一字一 token。但挂了标点模型（CT-Punc）之后，文本里的
+    标点是**后加**的，时间戳只覆盖真正发声的字，两者长度不等。此时若直接按长度
+    比例均分，会把整块时长摊到几个字上——实测因此产出过一条
+    `794.15-831.58 "是。"` 的 37 s 假语句，直接抬高 DER 的 FA。
+
+    正确的做法是把标点当作"零宽占位"：只让发声的字去认领时间戳，标点跟着前一个
+    字的结束时刻走。长度仍然对不上（真丢字）时才退回比例均分。
     """
     chars = list(text)
     stamps = [s for s in timestamps_ms if isinstance(s, (list, tuple)) and len(s) >= 2]
@@ -35,6 +42,22 @@ def align_tokens(text: str, timestamps_ms: list) -> list[tuple[str, float, float
 
     if len(stamps) == len(chars):
         return [(c, float(s[0]) / 1000.0, float(s[1]) / 1000.0) for c, s in zip(chars, stamps)]
+
+    # 标点占位：发声字逐一认领时间戳，标点取零宽
+    voiced = [c for c in chars if c not in SILENT_CHARS]
+    if len(stamps) == len(voiced):
+        out: list[tuple[str, float, float]] = []
+        cursor = float(stamps[0][0]) / 1000.0
+        k = 0
+        for c in chars:
+            if c in SILENT_CHARS:
+                out.append((c, cursor, cursor))
+                continue
+            s, e = stamps[k]
+            k += 1
+            cursor = float(e) / 1000.0
+            out.append((c, float(s) / 1000.0, cursor))
+        return out
 
     # 兜底：按长度比例把时间轴均分
     t0 = float(stamps[0][0]) / 1000.0
@@ -51,16 +74,32 @@ def tokens_to_segments(
     pause_s: float = 0.55,
     max_chars: int = 60,
     min_chars: int = 4,
+    punct_pause_s: float = 3.0,
 ) -> list[ASRSegment]:
     """按停顿/长度/句末标点切句，返回全局时间轴的句级片段。
 
-    过短的缓冲区（< min_chars）不丢弃、也不单独成句，而是并回上一句：
-    真实录课里教师换气造成的 0.3~0.6 s 停顿会把一个词切成两半，
-    直接丢弃会丢字，单独成句会产出「说d。」这类碎片。
+    停顿阈值分两种情形，由文本里**有没有标点**自动判断：
+
+      - 文本自带标点（挂了 CT-Punc）：句界由标点决定，停顿只用来兜住
+        "标点漏了的长静音"，阈值取 punct_pause_s（3 s）。
+        实测同一节课：0.55 s 切出 301 句（"看，""火，"这类碎片满屏），
+        3.0 s 切出 188 句、均值 7.9 s，与人工精校的 190 段基本一致。
+      - 文本没有标点（规则化标点路径）：只能靠停顿切，阈值回到 pause_s（0.55）。
+
+    过短的缓冲区照常输出，**不在这里并回上一句**：切句发生在说话人日志之前，
+    此刻还不知道上一句是谁说的，此时合并会把学生的短应答（"没有""高潮"）
+    吞进教师的句子里。合并交给 `metrics.teaching.merge_short_segments`，
+    它拿到回合标签后按"同一人才并"处理；单向讲授素材上两者效果等价。
+
+    代价是这一层会短暂产出「说d。」这类碎片，但它们是可逆的中间态；
+    而错误的合并是不可逆的信息丢失。
     """
     tokens = align_tokens(text, timestamps_ms)
     if not tokens:
         return []
+
+    has_punct = any(c in SENTENCE_END or c in PAUSE_PUNCT for c in text)
+    cut_pause = punct_pause_s if has_punct else pause_s
 
     segments: list[ASRSegment] = []
     buf: list[tuple[str, float, float]] = []
@@ -74,14 +113,7 @@ def tokens_to_segments(
             {"text": c, "start": round(s + offset, 3), "end": round(e + offset, 3)}
             for c, s, e in buf
         ]
-        if segments and len(seg_text) < min_chars:
-            prev = segments[-1]
-            prev.text = prev.text + seg_text
-            prev.end = round(max(prev.end, buf[-1][2] + offset), 3)
-            prev.words.extend(words)
-            buf = []
-            return
-        if len(seg_text) >= min_chars:
+        if seg_text:
             segments.append(
                 ASRSegment(
                     start=round(buf[0][1] + offset, 3),
@@ -94,7 +126,7 @@ def tokens_to_segments(
 
     prev_end = None
     for char, start, end in tokens:
-        if prev_end is not None and start - prev_end >= pause_s:
+        if prev_end is not None and start - prev_end >= cut_pause:
             flush()
         buf.append((char, start, end))
         if len(buf) >= max_chars:

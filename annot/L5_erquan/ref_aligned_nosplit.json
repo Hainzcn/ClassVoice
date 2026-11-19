@@ -1,0 +1,5414 @@
+{
+ "source": "annot/L5_erquan_标注.xlsx",
+ "teacher_label": "spk1",
+ "n_groups": 179,
+ "n_utterances": 190,
+ "groups": [
+  {
+   "row": 2,
+   "index": 1,
+   "start": 285.75,
+   "end": 289.2,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.977,
+   "sys_text": "好看什么把笔都放下。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "好，孩子们，把笔都放下。",
+     "start": 285.75,
+     "end": 289.2
+    }
+   ]
+  },
+  {
+   "row": 3,
+   "index": 2,
+   "start": 293.88,
+   "end": 302.459,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "是的，留在世人心目当中的阿炳永远是这样的形象。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "是的，留在世人心目当中的阿炳永远是这样的形象。",
+     "start": 293.88,
+     "end": 302.459
+    }
+   ]
+  },
+  {
+   "row": 4,
+   "index": 3,
+   "start": 303.48,
+   "end": 309.839,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "他整天戴着墨镜，操着胡情满意度日。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "他整天戴着墨镜，操着胡情满意度日。",
+     "start": 303.48,
+     "end": 309.839
+    }
+   ]
+  },
+  {
+   "row": 5,
+   "index": 4,
+   "start": 310.62,
+   "end": 327.45,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.997,
+   "sys_text": "但是生活的贫困和疾病的折磨泯灭不了阿炳对音乐的热爱和对光明的向往，他多么希望有一天能过上安定幸福的生活呀。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "但是生活的贫困和疾病的折磨泯灭不了阿炳对音乐的热爱和对光明的向往，他多么希望有一天能过上安定幸福的生活呀。",
+     "start": 310.62,
+     "end": 327.45
+    }
+   ]
+  },
+  {
+   "row": 6,
+   "index": 5,
+   "start": 330.67,
+   "end": 336.25,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.734,
+   "sys_text": "我们来看阿炳的一天，四千度。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "我们来看阿炳的一天。",
+     "start": 330.67,
+     "end": 336.25
+    }
+   ]
+  },
+  {
+   "row": 7,
+   "index": 6,
+   "start": 341.47,
+   "end": 348.85,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0,
+   "sys_text": "在一个倾盆大雨",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "在一个倾盆大雨的下午，阿炳拿着二胡踏着步子出门了。",
+     "start": 341.47,
+     "end": 348.85
+    }
+   ]
+  },
+  {
+   "row": 8,
+   "index": 7,
+   "start": 338.46,
+   "end": 345.13,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.607,
+   "sys_text": "的下午，阿炳拿着二胡踏着步子出门了。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "row": 9,
+   "index": 8,
+   "start": 349.15,
+   "end": 367.75,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "他为了养家糊口，他只有冒着大雨，呆在屋檐下，偷起了二胡雨水滴滴答答，阿炳，戴着墨镜，一直到了很晚很晚，但他却没有半点收获。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "他为了养家糊口，他只有冒着大雨，呆在屋檐下，偷起了二胡雨水滴滴答答，阿炳，戴着墨镜，一直到了很晚很晚，但他却没有半点收获。",
+     "start": 349.15,
+     "end": 367.75
+    }
+   ]
+  },
+  {
+   "row": 10,
+   "index": 9,
+   "start": 367.9,
+   "end": 381.459,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.92,
+   "sys_text": "他失望至极的回到了家里手里，那破旧的二胡却手里那破旧的二胡，却还被他紧紧的攥在了手上。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "他失望至极的回到了家里手里，那破旧的二胡却手里那破旧的二胡，却还被他紧紧的攥在了手上。",
+     "start": 367.9,
+     "end": 381.459
+    }
+   ]
+  },
+  {
+   "row": 11,
+   "index": 10,
+   "start": 381.459,
+   "end": 392.74,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.826,
+   "sys_text": "看这就是阿炳一天的经力，这样的经历怎不让人发出深沉的叹息。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "看这就是阿炳一天的经力，这样的经历怎不让人发出深沉的叹息。",
+     "start": 381.459,
+     "end": 392.74
+    }
+   ]
+  },
+  {
+   "row": 12,
+   "index": 11,
+   "start": 392.74,
+   "end": 398.545,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "看这是阿炳的又一天。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "看这是阿炳的又一天。",
+     "start": 392.74,
+     "end": 398.545
+    }
+   ]
+  },
+  {
+   "row": 13,
+   "index": 12,
+   "start": 401.529,
+   "end": 412.629,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "那是一个烈日高照的上午，阿炳拄着拐杖，身上背着二胡，一拐一拐的来到古运河畔。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk3",
+     "role": "student",
+     "text": "那是一个烈日高照的上午，阿炳拄着拐杖，身上背着二胡，一拐一拐的来到古运河畔。",
+     "start": 401.529,
+     "end": 412.629
+    }
+   ]
+  },
+  {
+   "row": 14,
+   "index": 13,
+   "start": 412.69,
+   "end": 419.95,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "那一个古老的小巷，他手持胡琴，拉着一首首动人的曲子。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk3",
+     "role": "student",
+     "text": "那一个古老的小巷，他手持胡琴，拉着一首首动人的曲子。",
+     "start": 412.69,
+     "end": 419.95
+    }
+   ]
+  },
+  {
+   "row": 15,
+   "index": 14,
+   "start": 420.19,
+   "end": 435.43,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "虽然阿炳的情谊高超，但是在过往的人群中，有些人只是当做没看见，有些人只是过来看看，还说上几句点评的话语，就头也不回的走了。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk3",
+     "role": "student",
+     "text": "虽然阿炳的琴艺高超，但是在过往的人群中，有些人只是当做没看见，有些人只是过来看看，还说上几句点评的话语，就头也不回的走了。",
+     "start": 420.19,
+     "end": 435.43
+    }
+   ]
+  },
+  {
+   "row": 16,
+   "index": 15,
+   "start": 435.43,
+   "end": 439.97,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.958,
+   "sys_text": "把点评的话语。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "把点评的话语改成风凉的话语好吗？",
+     "start": 435.43,
+     "end": 439.97
+    }
+   ]
+  },
+  {
+   "row": 17,
+   "index": 16,
+   "start": 436.97,
+   "end": 440.81,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "改成风凉的话语好吗？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "row": 18,
+   "index": 17,
+   "start": 440.21,
+   "end": 441.23,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.222,
+   "sys_text": "读下去。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "读下去。",
+     "start": 440.21,
+     "end": 441.23
+    }
+   ]
+  },
+  {
+   "row": 19,
+   "index": 18,
+   "start": 443.87,
+   "end": 459.65,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.939,
+   "sys_text": "而小巷中真正同情阿炳的人也只有那一两个，他们把手中剩下的一两文钱丢在了阿炳那生前的一个小碗里。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "而小巷中真正同情阿炳的人也只有那一两个，他们把手中剩下的一两文钱丢在了阿炳那身前的一个小碗里。",
+     "start": 443.87,
+     "end": 459.65
+    }
+   ]
+  },
+  {
+   "row": 20,
+   "index": 19,
+   "start": 459.83,
+   "end": 472.85,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.865,
+   "sys_text": "是啊，你们看，这就是阿炳又一天的经历，这样的经历怎不让人发出伤心的苦泣？看。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "是啊，你们看，这就是阿炳又一天的经历，这样的经历怎不让人发出伤心的哭泣？",
+     "start": 459.83,
+     "end": 472.85
+    }
+   ]
+  },
+  {
+   "row": 21,
+   "index": 20,
+   "start": 474.35,
+   "end": 479.029,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.794,
+   "sys_text": "这是阿炳的又一天。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "看，这是阿炳的又一天。",
+     "start": 474.35,
+     "end": 479.029
+    }
+   ]
+  },
+  {
+   "row": 22,
+   "index": 21,
+   "start": 482.63,
+   "end": 490.19,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.523,
+   "sys_text": "在一个大雪纷飞的早晨，阿炳拄着拐杖动，他瑟瑟发抖。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk4",
+     "role": "student",
+     "text": "在一个大雪纷飞的早晨，阿炳拄着拐杖动，他瑟瑟发抖。",
+     "start": 482.63,
+     "end": 490.19
+    }
+   ]
+  },
+  {
+   "row": 23,
+   "index": 22,
+   "start": 490.25,
+   "end": 498.71,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "但是他手上还抓着那把破旧的二胡，他坐在一块石头上，手里冻着通红。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk4",
+     "role": "student",
+     "text": "但是他手上还抓着那把破旧的二胡，他坐在一块石头上，手里冻着通红。",
+     "start": 490.25,
+     "end": 498.71
+    }
+   ]
+  },
+  {
+   "row": 24,
+   "index": 23,
+   "start": 498.83,
+   "end": 509.21,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "但是他还拉着他那心爱的二胡情深，凄凉悲痛，阿炳拉着拉着有人从阿炳身旁走过。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk4",
+     "role": "student",
+     "text": "但是他还拉着他那心爱的二胡情深，凄凉悲痛，阿炳拉着拉着有人从阿炳身旁走过。",
+     "start": 498.83,
+     "end": 509.21
+    }
+   ]
+  },
+  {
+   "row": 25,
+   "index": 24,
+   "start": 509.39,
+   "end": 514.759,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "但是他们头也不回，只是只是用。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk4",
+     "role": "student",
+     "text": "但是他们头也不回，只是只是用。",
+     "start": 509.39,
+     "end": 514.759
+    }
+   ]
+  },
+  {
+   "row": 26,
+   "index": 25,
+   "start": 515.029,
+   "end": 521.45,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "用一些荒凉的话语评论着阿炳，但是阿炳还是拉着他。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk4",
+     "role": "student",
+     "text": "用一些荒凉的话语评论着阿炳，但是阿炳还是拉着他。",
+     "start": 515.029,
+     "end": 521.45
+    }
+   ]
+  },
+  {
+   "row": 27,
+   "index": 26,
+   "start": 521.45,
+   "end": 530.179,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.995,
+   "sys_text": "那二胡到了很晚，阿炳才拄着拐杖，一瘸一瘸的到了家中。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk4",
+     "role": "student",
+     "text": "那二胡到了很晚，阿炳才拄着拐杖，一瘸一瘸的到了家中。",
+     "start": 521.45,
+     "end": 530.179
+    }
+   ]
+  },
+  {
+   "row": 28,
+   "index": 27,
+   "start": 531.02,
+   "end": 534.559,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.986,
+   "sys_text": "看这就是阿炳一天的经历。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "看这就是阿炳一天的经历。",
+     "start": 531.02,
+     "end": 534.559
+    }
+   ]
+  },
+  {
+   "row": 29,
+   "index": 28,
+   "start": 534.559,
+   "end": 552.065,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.68,
+   "sys_text": "这样的经历怎不让人发出激愤的情看看，这是阿的又一天生死。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "这样的经历怎不让人发出激愤的情愫。看，这是阿的又一天生死。",
+     "start": 534.559,
+     "end": 552.065
+    }
+   ]
+  },
+  {
+   "row": 30,
+   "index": 29,
+   "start": 556.98,
+   "end": 574.08,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "那是阿炳的生日，但是他为了活下去，不得不再次来到大街，找到一个窄小的角落，坐下来，操着二胡，吸引围观的群众，给他一点点吃。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk5",
+     "role": "student",
+     "text": "那是阿炳的生日，但是他为了活下去，不得不再次来到大街，找到一个窄小的角落，坐下来，操着二胡，吸引围观的群众，给他一点点吃顿饭的钱。",
+     "start": 556.98,
+     "end": 574.08
+    }
+   ]
+  },
+  {
+   "row": 31,
+   "index": 30,
+   "start": 572.7,
+   "end": 574.01,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "顿饭的钱。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk5",
+     "role": "student",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "row": 32,
+   "index": 31,
+   "start": 574.26,
+   "end": 583.2,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.94,
+   "sys_text": "小阿炳多么想要过上一个小阿小生日啊，但是生活的穷苦让他无法完成这个心愿。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk5",
+     "role": "student",
+     "text": "小阿炳多么想要过上一个小阿小生日啊，但是生活的穷苦让他无法完成这个心愿。",
+     "start": 574.26,
+     "end": 583.2
+    }
+   ]
+  },
+  {
+   "row": 33,
+   "index": 32,
+   "start": 583.56,
+   "end": 586.74,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "狂风吹来，人们纷纷回家取暖。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk5",
+     "role": "student",
+     "text": "狂风吹来，人们纷纷回家取暖。",
+     "start": 583.56,
+     "end": 586.74
+    }
+   ]
+  },
+  {
+   "row": 34,
+   "index": 33,
+   "start": 586.86,
+   "end": 591.57,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.987,
+   "sys_text": "但是小阿炳却不能回家，他冻红了手。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk5",
+     "role": "student",
+     "text": "但是小阿炳却不能回家，他冻红了手。",
+     "start": 586.86,
+     "end": 591.57
+    }
+   ]
+  },
+  {
+   "row": 35,
+   "index": 34,
+   "start": 592.279,
+   "end": 596.48,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "依旧坐在大街上操着他的心爱的胡琴。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk5",
+     "role": "student",
+     "text": "依旧坐在大街上操着他的心爱的胡琴。",
+     "start": 592.279,
+     "end": 596.48
+    }
+   ]
+  },
+  {
+   "row": 36,
+   "index": 35,
+   "start": 596.54,
+   "end": 602.06,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.524,
+   "sys_text": "是啊，你们看这就是阿炳一天的经历。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "是啊，你们看这就是阿炳一天的经历。",
+     "start": 596.54,
+     "end": 602.06
+    }
+   ]
+  },
+  {
+   "row": 37,
+   "index": 36,
+   "start": 602.659,
+   "end": 609.56,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.782,
+   "sys_text": "这样的经历，怎么让人发出倔强的呐喊？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "这样的经历，怎么让人发出倔强的呐喊？",
+     "start": 602.659,
+     "end": 609.56
+    }
+   ]
+  },
+  {
+   "row": 38,
+   "index": 37,
+   "start": 608.84,
+   "end": 627.17,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.996,
+   "sys_text": "这样阿炳在那个月光皎洁的晚上，在别人的搀扶之下，又一次来到了二泉之喊。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "就这样阿炳在那个月光皎洁的晚上，在别人的搀扶之下，又一次来到了二泉之喊。",
+     "start": 608.84,
+     "end": 627.17
+    }
+   ]
+  },
+  {
+   "row": 39,
+   "index": 38,
+   "start": 629.129,
+   "end": 648.45,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.862,
+   "sys_text": "流水匆匆，这声音在阿飞的耳畔回响着，他听着听着，他的眼前，仿佛出现了一个又一个的画面。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "流水匆匆，这声音在阿飞的耳畔回响着，他听着听着，他的眼前，仿佛出现了一个又一个的画面。",
+     "start": 629.129,
+     "end": 648.45
+    }
+   ]
+  },
+  {
+   "row": 40,
+   "index": 39,
+   "start": 650.49,
+   "end": 655.59,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.955,
+   "sys_text": "他想起了师傅说过的话，读他想起了师傅说过的话。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "他想起了师傅说过的话，读。",
+     "start": 650.49,
+     "end": 655.59
+    }
+   ]
+  },
+  {
+   "row": 41,
+   "index": 40,
+   "start": 656.49,
+   "end": 679.78,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.994,
+   "sys_text": "想到了自己坎坷的经历，渐渐的渐渐的，他似乎听到了深沉的叹息，伤心的哭泣，激愤的倾诉，倔强的呐",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "全体",
+     "role": "student",
+     "text": "他想起了师傅说过的话，想到了自己坎坷的经历，渐渐的渐渐的，他似乎听到了深沉的叹息，伤心的哭泣，激愤的倾诉，倔强的呐喊",
+     "start": 656.49,
+     "end": 679.78
+    }
+   ]
+  },
+  {
+   "row": 42,
+   "index": 41,
+   "start": 680.14,
+   "end": 688.12,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "喊就在这个茫茫月夜月光如萤的",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "就在这个茫茫月夜月光如萤的晚上，读。",
+     "start": 680.14,
+     "end": 688.12
+    }
+   ]
+  },
+  {
+   "row": 43,
+   "index": 42,
+   "start": 686.83,
+   "end": 691.51,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.992,
+   "sys_text": "晚上读，他想起了诗母。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "row": 44,
+   "index": 43,
+   "start": 688.6,
+   "end": 712.2,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.89,
+   "sys_text": "父说过的话，想到了自己坎坷的经历，渐渐的，渐渐的，他似乎听到了深沉的叹息，伤心的哭泣，气愤的倾诉，倔强的呐喊。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "全体",
+     "role": "student",
+     "text": "他想起了诗父说过的话，想到了自己坎坷的经历，渐渐的，渐渐的，他似乎听到了深沉的叹息，伤心的哭泣，气愤的倾诉，倔强的呐喊。",
+     "start": 688.6,
+     "end": 712.2
+    }
+   ]
+  },
+  {
+   "row": 45,
+   "index": 44,
+   "start": 712.2,
+   "end": 718.2,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.985,
+   "sys_text": "就在这个月光照水水波映月的晚上读，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "就在这个月光照水水波映月的晚上，读。",
+     "start": 712.2,
+     "end": 718.2
+    }
+   ]
+  },
+  {
+   "row": 46,
+   "index": 45,
+   "start": 718.92,
+   "end": 730.995,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "他像极了师傅说过的话，想到了自己坎坷的经历，渐渐的渐渐的。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "全体",
+     "role": "student",
+     "text": "他像极了师傅说过的话，想到了自己坎坷的经历，渐渐的渐渐的。",
+     "start": 718.92,
+     "end": 730.995
+    }
+   ]
+  },
+  {
+   "row": 47,
+   "index": 46,
+   "start": 731.15,
+   "end": 742.49,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.992,
+   "sys_text": "他似乎听到了深沉的叹息，伤心的哭泣，激愤的倾诉，倔强的呐喊，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "全体",
+     "role": "student",
+     "text": "他似乎听到了深沉的叹息，伤心的哭泣，激愤的倾诉，倔强的呐喊，",
+     "start": 731.15,
+     "end": 742.49
+    }
+   ]
+  },
+  {
+   "row": 48,
+   "index": 47,
+   "start": 742.49,
+   "end": 751.67,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.942,
+   "sys_text": "渐渐的颤渐的他似乎听到了深沉的叹息。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "渐渐的颤渐的他似乎听到了深沉的叹息。",
+     "start": 742.49,
+     "end": 751.67
+    }
+   ]
+  },
+  {
+   "row": 49,
+   "index": 48,
+   "start": 751.67,
+   "end": 755.99,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "他似乎听到了伤心的倾诉。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "他似乎听到了伤心的倾诉。",
+     "start": 751.67,
+     "end": 755.99
+    }
+   ]
+  },
+  {
+   "row": 50,
+   "index": 49,
+   "start": 755.99,
+   "end": 759.65,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "他似乎听到了激愤的倾诉。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "他似乎听到了激愤的倾诉。",
+     "start": 755.99,
+     "end": 759.65
+    }
+   ]
+  },
+  {
+   "row": 51,
+   "index": 50,
+   "start": 759.65,
+   "end": 770.21,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "他似乎听到了倔强的呐喊，这个时候听到了伤心的哭喊。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "他似乎听到了倔强的呐喊，这个时候阿炳的心颤抖起来。",
+     "start": 759.65,
+     "end": 770.21
+    }
+   ]
+  },
+  {
+   "row": 52,
+   "index": 51,
+   "start": 772.04,
+   "end": 831.575,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.698,
+   "sys_text": "他拿起了那一把火，对着月光对着泉水，于是曲子就这样。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "他拿起了那一把破旧的二胡，对着月光，对着泉水，于是曲子就这样诞生了。",
+     "start": 772.04,
+     "end": 831.575
+    }
+   ]
+  },
+  {
+   "row": 53,
+   "index": 52,
+   "start": 1161.31,
+   "end": 1169.38,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.991,
+   "sys_text": "孩子们，你们现在听到的就是被誉为不朽之作的二泉。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "孩子们，你们现在听到的就是被誉为不朽之作的二泉映月。",
+     "start": 1161.31,
+     "end": 1169.38
+    }
+   ]
+  },
+  {
+   "row": 54,
+   "index": 53,
+   "start": 1186.879,
+   "end": 1193.18,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.52,
+   "sys_text": "听完这首曲子，你们的第一感受是什么？",
+   "is_question": true,
+   "answered": true,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "听完这首曲子，你们的第一感受是什么？",
+     "start": 1186.879,
+     "end": 1193.18
+    }
+   ]
+  },
+  {
+   "row": 55,
+   "index": 54,
+   "start": 1195.46,
+   "end": 1197.8,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.504,
+   "sys_text": "这首曲子很让人悲伤，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk6",
+     "role": "student",
+     "text": "这首曲子很让人悲伤。",
+     "start": 1195.46,
+     "end": 1197.8
+    }
+   ]
+  },
+  {
+   "row": 56,
+   "index": 55,
+   "start": 1197.8,
+   "end": 1201.759,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.666,
+   "sys_text": "为什么你的第一感受是什么？",
+   "is_question": true,
+   "answered": true,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "为什么你的第一感受是什么？",
+     "start": 1197.8,
+     "end": 1201.759
+    }
+   ]
+  },
+  {
+   "row": 57,
+   "index": 56,
+   "start": 1201.759,
+   "end": 1211.48,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.847,
+   "sys_text": "这首曲子感情很丰富，只有经历过很多坎坷的人才是编得出来的，正好你的第一感受是什么？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk7",
+     "role": "student",
+     "text": "这首曲子感情很丰富，只有经历过很多坎坷的人才是编得出来的。",
+     "start": 1201.759,
+     "end": 1208.78
+    },
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "正好你的第一感受是什么？",
+     "start": 1208.78,
+     "end": 1211.48
+    }
+   ]
+  },
+  {
+   "row": 59,
+   "index": 57,
+   "start": 1211.48,
+   "end": 1215.8,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "我觉得这首曲子很凄凉，很凄凉，好你的第一感受。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "我觉得这首曲子很凄凉，很凄凉。",
+     "start": 1211.48,
+     "end": 1214.48
+    },
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "好你的第一感受是什么？",
+     "start": 1214.48,
+     "end": 1215.8
+    }
+   ]
+  },
+  {
+   "row": 61,
+   "index": 58,
+   "start": 1215.8,
+   "end": 1221.38,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "这时候曲子中有很多一些坎坷的一些画面是经历，你看出来是吗？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "这时候曲子中有很多一些坎坷的一些画面是经历。",
+     "start": 1215.8,
+     "end": 1221.38
+    }
+   ]
+  },
+  {
+   "row": 62,
+   "index": 59,
+   "start": 1221.38,
+   "end": 1223.9,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "你的第一感受是什么？",
+   "is_question": true,
+   "answered": true,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "你看出来是什么，你的第一感受是什么？",
+     "start": 1221.38,
+     "end": 1223.9
+    }
+   ]
+  },
+  {
+   "row": 63,
+   "index": 60,
+   "start": 1223.9,
+   "end": 1230.23,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "我觉得这首曲子会把我。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "我觉得这首曲子会把我我们听的人也会带进其中",
+     "start": 1223.9,
+     "end": 1230.23
+    }
+   ]
+  },
+  {
+   "row": 64,
+   "index": 61,
+   "start": 1230.29,
+   "end": 1232.87,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.98,
+   "sys_text": "我们听的人也会带进其中，把",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "把自己的痛苦的经历也会想起来。",
+     "start": 1230.29,
+     "end": 1232.87
+    }
+   ]
+  },
+  {
+   "row": 65,
+   "index": 62,
+   "start": 1236.34,
+   "end": 1246.67,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "自己的痛苦的经历也会想起来。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "row": 66,
+   "index": 63,
+   "start": 1232.87,
+   "end": 1235.51,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.045,
+   "sys_text": "好，这是例文的第一个感受。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "好，这是我们的第一个感受。",
+     "start": 1232.87,
+     "end": 1235.51
+    }
+   ]
+  },
+  {
+   "row": 67,
+   "index": 64,
+   "start": 1235.57,
+   "end": 1244.45,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0,
+   "sys_text": "其实啊课文当中就有一段文字，专门在写这一首曲子的感受。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "其实啊课文当中就有一段文字，专门在写这一首曲子的感受。",
+     "start": 1235.57,
+     "end": 1244.45
+    }
+   ]
+  },
+  {
+   "row": 68,
+   "index": 65,
+   "start": 1244.45,
+   "end": 1302.019,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.262,
+   "sys_text": "来打开课文，把这段曲子的好的，谁来读一读写二泉映月这一首曲子的那一段。",
+   "is_question": true,
+   "answered": true,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "来打开课文，把这段曲子的好的，谁来读一读写二泉映月这一首曲子的那一段。",
+     "start": 1244.45,
+     "end": 1302.019
+    }
+   ]
+  },
+  {
+   "row": 69,
+   "index": 66,
+   "start": 1303.21,
+   "end": 1318.029,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.396,
+   "sys_text": "起初，琴声委",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk8",
+     "role": "student",
+     "text": "起初，琴声委婉连绵，犹如山泉，从幽谷中蜿蜒而来，缓缓流淌。",
+     "start": 1303.21,
+     "end": 1318.029
+    }
+   ]
+  },
+  {
+   "row": 70,
+   "index": 67,
+   "start": 1305.41,
+   "end": 1313.84,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.869,
+   "sys_text": "婉连绵，犹如山泉，从幽谷中蜿蜒而来，缓缓流淌。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "row": 71,
+   "index": 68,
+   "start": 1318.029,
+   "end": 1331.649,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "这似乎是阿炳在赞叹惠山二泉的优美景色，在怀念对他恩重如山的师傅在思索自己走过的人生道路。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk8",
+     "role": "student",
+     "text": "这似乎是阿炳在赞叹惠山二泉的优美景色，在怀念对他恩重如山的师傅在思索自己走过的人生道路。",
+     "start": 1318.029,
+     "end": 1331.649
+    }
+   ]
+  },
+  {
+   "row": 72,
+   "index": 69,
+   "start": 1331.649,
+   "end": 1338.385,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "随着旋律的升腾，跌宕步步高昂，乐曲进入了高潮。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk8",
+     "role": "student",
+     "text": "随着旋律的升腾，跌宕步步高昂，乐曲进入了高潮。",
+     "start": 1331.649,
+     "end": 1338.385
+    }
+   ]
+  },
+  {
+   "row": 73,
+   "index": 70,
+   "start": 1338.979,
+   "end": 1348.22,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.857,
+   "sys_text": "他以势不可挡的力量，表达出对命运的抗争，抒发了对美好未来的无限向往。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk8",
+     "role": "student",
+     "text": "他以势不可挡的力量，表达出对命运的抗争，抒发了对美好未来的无限向往。",
+     "start": 1338.979,
+     "end": 1348.22
+    }
+   ]
+  },
+  {
+   "row": 74,
+   "index": 71,
+   "start": 1350.38,
+   "end": 1362.2,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.989,
+   "sys_text": "月光照水、水波音乐乐曲，久久的在阿泉池畔回响，舒缓而又起伏，恬静而又激荡。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk8",
+     "role": "student",
+     "text": "月光照水、水波音乐乐曲，久久的在阿泉池畔回响，舒缓而又起伏，恬静而又激荡。",
+     "start": 1350.38,
+     "end": 1362.2
+    }
+   ]
+  },
+  {
+   "row": 75,
+   "index": 72,
+   "start": 1362.26,
+   "end": 1369.58,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "阿炳用这动人心弦的琴声告诉人们，他爱那支撑他渡波。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk8",
+     "role": "student",
+     "text": "阿炳用这动人心弦的琴声告诉人们，他爱那支撑他渡波。",
+     "start": 1362.26,
+     "end": 1369.58
+    }
+   ]
+  },
+  {
+   "row": 76,
+   "index": 73,
+   "start": 1369.69,
+   "end": 1374.55,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "苦难一生的音乐，他爱那美丽富饶的家乡。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk8",
+     "role": "student",
+     "text": "苦难一生的音乐，他爱那美丽富饶的家乡。",
+     "start": 1369.69,
+     "end": 1374.55
+    }
+   ]
+  },
+  {
+   "row": 77,
+   "index": 74,
+   "start": 1374.55,
+   "end": 1377.19,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.944,
+   "sys_text": "他爱那惠山的清泉，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk8",
+     "role": "student",
+     "text": "他爱那惠山的清泉，",
+     "start": 1374.55,
+     "end": 1377.19
+    }
+   ]
+  },
+  {
+   "row": 78,
+   "index": 75,
+   "start": 1377.19,
+   "end": 1391.89,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "他爱那照照耀清泉的月光是请坐，就是这一段文字在描写二泉映月这一首曲子。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk8",
+     "role": "student",
+     "text": "他爱那照照耀清泉的月光。",
+     "start": 1377.19,
+     "end": 1381.63
+    },
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "是请坐，就是这一段文字在描写二泉映月这一首曲子。",
+     "start": 1381.63,
+     "end": 1391.89
+    }
+   ]
+  },
+  {
+   "row": 80,
+   "index": 76,
+   "start": 1392.309,
+   "end": 1400.469,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "其实啊这段文字就像音乐一样，它可以分成开头。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "其实啊这段文字就像音乐一样，它可以分成开头。",
+     "start": 1392.309,
+     "end": 1400.469
+    }
+   ]
+  },
+  {
+   "row": 81,
+   "index": 77,
+   "start": 1401.909,
+   "end": 1408.72,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "我们一起来节我们一起来看，这就是。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "我们一起来节我们一起来看，这就是。",
+     "start": 1401.909,
+     "end": 1408.72
+    }
+   ]
+  },
+  {
+   "row": 82,
+   "index": 78,
+   "start": 1408.75,
+   "end": 1413.97,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.884,
+   "sys_text": "这一段文字的开头，谁来读一读？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "这一段文字的开头，谁来读一读？",
+     "start": 1408.75,
+     "end": 1413.97
+    }
+   ]
+  },
+  {
+   "row": 83,
+   "index": 79,
+   "start": 1414.15,
+   "end": 1419.369,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.494,
+   "sys_text": "这一段开头一起读？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "这一段开头一起读？",
+     "start": 1414.15,
+     "end": 1419.369
+    }
+   ]
+  },
+  {
+   "row": 84,
+   "index": 80,
+   "start": 1420.15,
+   "end": 1429.329,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.92,
+   "sys_text": "起初，琴声委婉连绵，犹如山泉，从幽谷中蜿蜒而来，缓缓流淌。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "起初，琴声委婉连绵，犹如山泉，从幽谷中蜿蜒而来，缓缓流淌。",
+     "start": 1420.15,
+     "end": 1429.329
+    }
+   ]
+  },
+  {
+   "row": 85,
+   "index": 81,
+   "start": 1429.57,
+   "end": 1444.45,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "这似乎是阿炳在赞叹汇山二泉的优美景色，在怀念对他恩重如山的师傅在思索自己走过的人生道路。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "这似乎是阿炳在赞叹汇山二泉的优美景色，在怀念对他恩重如山的师傅在思索自己走过的人生道路。",
+     "start": 1429.57,
+     "end": 1444.45
+    }
+   ]
+  },
+  {
+   "row": 86,
+   "index": 82,
+   "start": 1444.45,
+   "end": 1445.56,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.963,
+   "sys_text": "我们一起来。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "我们一起来。",
+     "start": 1444.45,
+     "end": 1445.56
+    }
+   ]
+  },
+  {
+   "row": 87,
+   "index": 83,
+   "start": 1446.17,
+   "end": 1459.73,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "二泉映月的这首曲子的开头是这样的，起初琴声委婉连绵起。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "二泉映月的这首曲子的开头是这样的，起初琴声委婉连绵起。",
+     "start": 1446.17,
+     "end": 1459.73
+    }
+   ]
+  },
+  {
+   "row": 88,
+   "index": 84,
+   "start": 1460.75,
+   "end": 1473.23,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.551,
+   "sys_text": "起初，琴声委婉连绵，有如山泉，从幽谷中蜿蜒而来，缓缓流淌。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "全体",
+     "role": "student",
+     "text": "起初，琴声委婉连绵，有如山泉，从幽谷中蜿蜒而来，缓缓流淌。",
+     "start": 1460.75,
+     "end": 1473.23
+    }
+   ]
+  },
+  {
+   "row": 89,
+   "index": 85,
+   "start": 1473.829,
+   "end": 1482.35,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "这似乎是阿炳在赞叹桂山二泉的优美景色在怀念。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "全体",
+     "role": "student",
+     "text": "这似乎是阿炳在赞叹桂山二泉的优美景色在怀念。",
+     "start": 1473.829,
+     "end": 1482.35
+    }
+   ]
+  },
+  {
+   "row": 90,
+   "index": 86,
+   "start": 1482.35,
+   "end": 1484.69,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "对他恩重如山的，是否。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "全体",
+     "role": "student",
+     "text": "对他恩重如山的师父。",
+     "start": 1482.35,
+     "end": 1484.69
+    }
+   ]
+  },
+  {
+   "row": 91,
+   "index": 87,
+   "start": 1485.79,
+   "end": 1490.11,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.998,
+   "sys_text": "在思索自己走过的人生",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "全体",
+     "role": "student",
+     "text": "在思索自己走过的人生道路。",
+     "start": 1485.79,
+     "end": 1490.11
+    }
+   ]
+  },
+  {
+   "row": 92,
+   "index": 88,
+   "start": 1490.11,
+   "end": 1517.2,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.729,
+   "sys_text": "道路，孩子们读着这一段文字，读着乐曲的开头的这段文字，你仿佛听到阿炳在对你说些什么，求生听你说些点连。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "孩子们读着这一段文字，读着乐曲的开头的这段文字，你仿佛听到阿炳在对你说些什么，求生听你说些点连。",
+     "start": 1490.11,
+     "end": 1517.2
+    }
+   ]
+  },
+  {
+   "row": 93,
+   "index": 89,
+   "start": 1518.56,
+   "end": 1526.72,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.99,
+   "sys_text": "犹如山泉，从幽谷中蜿蜒而来，缓缓流淌。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "犹如山泉，从幽谷中蜿蜒而来，缓缓流淌。",
+     "start": 1518.56,
+     "end": 1526.72
+    }
+   ]
+  },
+  {
+   "row": 94,
+   "index": 90,
+   "start": 1527.68,
+   "end": 1532.84,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.66,
+   "sys_text": "你仿佛听到阿炳在对你说，我仿佛听到了",
+   "is_question": true,
+   "answered": true,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "你仿佛听到阿炳在对你说。",
+     "start": 1527.68,
+     "end": 1532.84
+    }
+   ]
+  },
+  {
+   "row": 95,
+   "index": 91,
+   "start": 1538.9,
+   "end": 1543.46,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.599,
+   "sys_text": "阿炳在对我他以前那坎坷的经历。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "我仿佛听到了阿炳在对我他以前那坎坷的经历。",
+     "start": 1538.9,
+     "end": 1543.46
+    }
+   ]
+  },
+  {
+   "row": 96,
+   "index": 92,
+   "start": 1543.46,
+   "end": 1548.245,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "你仿佛听到阿炳在对你说。",
+   "is_question": true,
+   "answered": true,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "你仿佛听到阿炳在对你说。",
+     "start": 1543.46,
+     "end": 1548.245
+    }
+   ]
+  },
+  {
+   "row": 97,
+   "index": 93,
+   "start": 1549.07,
+   "end": 1552.37,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "这惠山二泉的景色真美啊。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "这惠山二泉的景色真美啊。",
+     "start": 1549.07,
+     "end": 1552.37
+    }
+   ]
+  },
+  {
+   "row": 98,
+   "index": 94,
+   "start": 1552.37,
+   "end": 1556.27,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "是啊，可惜我再也看不见了。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "是啊，可惜我再也看不见了。",
+     "start": 1552.37,
+     "end": 1556.27
+    }
+   ]
+  },
+  {
+   "row": 99,
+   "index": 95,
+   "start": 1556.27,
+   "end": 1563.349,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.426,
+   "sys_text": "是的，他听到了，你还仿佛听到阿炳在对你说好，",
+   "is_question": true,
+   "answered": true,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "是的，他听到了，你还仿佛听到阿炳在对你说。",
+     "start": 1556.27,
+     "end": 1563.349
+    }
+   ]
+  },
+  {
+   "row": 100,
+   "index": 96,
+   "start": 1565.989,
+   "end": 1571.27,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.867,
+   "sys_text": "多么想过上安稳的生活，求你能帮帮我。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "我多么想过上安稳的生活，求你能帮帮我。",
+     "start": 1565.989,
+     "end": 1571.27
+    }
+   ]
+  },
+  {
+   "row": 101,
+   "index": 97,
+   "start": 1571.27,
+   "end": 1578.169,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.62,
+   "sys_text": "好，你也听到了，我仿佛还听到阿炳在对你说。",
+   "is_question": true,
+   "answered": true,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "好，你也听到了，你仿佛还听到阿炳在对你说。",
+     "start": 1571.27,
+     "end": 1578.169
+    }
+   ]
+  },
+  {
+   "row": 102,
+   "index": 98,
+   "start": 1582.699,
+   "end": 1591.16,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.881,
+   "sys_text": "我是多么怀念我对我恩重如山的师傅呀，可是我再也见不到他了。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "我是多么怀念我对我恩重如山的师傅呀，可是我再也见不到他了。",
+     "start": 1582.699,
+     "end": 1591.16
+    }
+   ]
+  },
+  {
+   "row": 103,
+   "index": 99,
+   "start": 1591.16,
+   "end": 1614.02,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.972,
+   "sys_text": "是啊，你们听这蜿蜒而来，缓缓流淌的琴声当中，有阿炳对惠山流淌的赞美，有阿炳对他恩重如山的师傅的怀念，也有他对自己人生道路。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "是啊，你们听这蜿蜒而来，缓缓流淌的琴声当中，有阿炳对惠山美景的赞美，有阿炳对他恩重如山的师傅的怀念，也有他对自己人生道路思量",
+     "start": 1591.16,
+     "end": 1614.02
+    }
+   ]
+  },
+  {
+   "row": 104,
+   "index": 100,
+   "start": 1614.02,
+   "end": 1615.34,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "的思念。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "的思念。",
+     "start": 1614.02,
+     "end": 1615.34
+    }
+   ]
+  },
+  {
+   "row": 105,
+   "index": 101,
+   "start": 1616.12,
+   "end": 1620.83,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.989,
+   "sys_text": "孩子们，这就是阿炳的情。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "孩子们，这就是阿炳的情怀。",
+     "start": 1616.12,
+     "end": 1620.83
+    }
+   ]
+  },
+  {
+   "row": 106,
+   "index": 102,
+   "start": 1622.14,
+   "end": 1630.72,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.992,
+   "sys_text": "这是乐曲的开头，我们再来看，这是乐曲的什么高来，谁来读一读乐曲的高潮？",
+   "is_question": true,
+   "answered": true,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "这是乐曲的开头，我们再来看，这是乐曲的什么？",
+     "start": 1622.14,
+     "end": 1627.9
+    },
+    {
+     "speaker": "全体",
+     "role": "student",
+     "text": "高潮",
+     "start": 1627.9,
+     "end": 1630.72
+    }
+   ]
+  },
+  {
+   "row": 108,
+   "index": 103,
+   "start": 1631.08,
+   "end": 1633.84,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.666,
+   "sys_text": "孩子随着旋律的升腾跌",
+   "is_question": true,
+   "answered": true,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "谁来读一读乐曲的高潮？",
+     "start": 1631.08,
+     "end": 1633.84
+    }
+   ]
+  },
+  {
+   "row": 109,
+   "index": 104,
+   "start": 1635.76,
+   "end": 1642.78,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.793,
+   "sys_text": "宕，腹步高昂，他已进入了高潮。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "随着旋律的升腾跌宕，步步高昂，乐器进入了高潮",
+     "start": 1635.76,
+     "end": 1642.78
+    }
+   ]
+  },
+  {
+   "row": 110,
+   "index": 105,
+   "start": 1642.78,
+   "end": 1647.099,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "他以势不可挡的力量表达当的力量。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "他以势不可挡的力量表达当的力量。",
+     "start": 1642.78,
+     "end": 1647.099
+    }
+   ]
+  },
+  {
+   "row": 111,
+   "index": 106,
+   "start": 1647.099,
+   "end": 1655.98,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "他以势不可当的力量，表达出对命运的抗争，抒发了对美好未来的无限向往。孩子。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "他以势不可当的力量，表达出对命运的抗争，抒发了对美好未来的无限向往。",
+     "start": 1647.099,
+     "end": 1655.98
+    }
+   ]
+  },
+  {
+   "row": 112,
+   "index": 107,
+   "start": 1655.98,
+   "end": 1664.81,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "请坐，那是高潮啊，你还记得二泉映月那首曲子的高潮吗？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "孩子，请坐，那是高潮啊，你还记得二泉映月那首曲子的高潮吗？",
+     "start": 1655.98,
+     "end": 1664.81
+    }
+   ]
+  },
+  {
+   "row": 113,
+   "index": 108,
+   "start": 1665.29,
+   "end": 1671.35,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "来，我们一起来把乐曲高潮的感受，通过你的朗读传递出来。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "来，我们一起来把乐曲高潮的感受，通过你的朗读传递出来。",
+     "start": 1665.29,
+     "end": 1671.35
+    }
+   ]
+  },
+  {
+   "row": 114,
+   "index": 109,
+   "start": 1671.35,
+   "end": 1679.329,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "预备随着旋律的升腾跌宕，步步高昂，乐曲进入了高潮。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "预备随着旋律的升腾跌宕，步步高昂，乐曲进入了高潮。",
+     "start": 1671.35,
+     "end": 1679.329
+    }
+   ]
+  },
+  {
+   "row": 115,
+   "index": 110,
+   "start": 1679.69,
+   "end": 1689.349,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.688,
+   "sys_text": "起随着旋律的升腾跌宕，步步高昂，乐曲进入了高潮。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "全体",
+     "role": "student",
+     "text": "起随着旋律的升腾跌宕，步步高昂，乐曲进入了高潮。",
+     "start": 1679.69,
+     "end": 1689.349
+    }
+   ]
+  },
+  {
+   "row": 116,
+   "index": 111,
+   "start": 1689.83,
+   "end": 1696.16,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.992,
+   "sys_text": "它以势不和他们的力量表达出对命运的抗争。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "全体",
+     "role": "student",
+     "text": "它以势不和他们的力量表达出对命运的抗争。",
+     "start": 1689.83,
+     "end": 1696.16
+    }
+   ]
+  },
+  {
+   "row": 117,
+   "index": 112,
+   "start": 1696.559,
+   "end": 1700.82,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "抒发了对美好未来的无限向往。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "全体",
+     "role": "student",
+     "text": "抒发了对美好未来的无限向往。",
+     "start": 1696.559,
+     "end": 1700.82
+    }
+   ]
+  },
+  {
+   "row": 118,
+   "index": 113,
+   "start": 1700.82,
+   "end": 1710.12,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "孩子们听着这乐器的高潮，听着这势不可挡，升腾跌宕，步步高昂的音乐。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "孩子们听着这乐曲的高潮，听着这势不可挡，升腾跌宕，步步高昂的音乐。",
+     "start": 1700.82,
+     "end": 1710.12
+    }
+   ]
+  },
+  {
+   "row": 119,
+   "index": 114,
+   "start": 1710.419,
+   "end": 1716.69,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.992,
+   "sys_text": "此时此刻，你又仿佛听到阿炳在对你说些什么。",
+   "is_question": true,
+   "answered": true,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "此时此刻，你又仿佛听到阿炳在对你说些什么。",
+     "start": 1710.419,
+     "end": 1716.69
+    }
+   ]
+  },
+  {
+   "row": 120,
+   "index": 115,
+   "start": 1722.46,
+   "end": 1736.859,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.573,
+   "sys_text": "说阿炳可能会说，阿炳就在说，阿炳就在说，我爱那音乐，我不我不会因为命运而现而放弃音乐，这就是倔强的阿炳是吗？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "说阿炳可能会说，阿炳就在说，阿炳就在说，我爱那音乐，我不我不会因为命运而现而放弃音乐。",
+     "start": 1722.46,
+     "end": 1736.859
+    }
+   ]
+  },
+  {
+   "row": 121,
+   "index": 116,
+   "start": 1736.859,
+   "end": 1745.86,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.926,
+   "sys_text": "好，你仿佛还听到在这高潮声中，阿炳在对你说些什么。",
+   "is_question": true,
+   "answered": true,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "这就是倔强的阿炳是吗？好，你仿佛还听到在这高潮声中，阿炳在对你说些什么。",
+     "start": 1736.859,
+     "end": 1745.86
+    }
+   ]
+  },
+  {
+   "row": 122,
+   "index": 117,
+   "start": 1745.86,
+   "end": 1752.28,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.782,
+   "sys_text": "这爱那惠山的侵泉是管我爱那惠山的清泉，尽管我再也看不到了，尽管这个社会是如此的黑暗。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "这爱那惠山的清泉。",
+     "start": 1745.86,
+     "end": 1752.28
+    }
+   ]
+  },
+  {
+   "row": 123,
+   "index": 118,
+   "start": 1752.28,
+   "end": 1765.47,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.943,
+   "sys_text": "但是他不能泯灭我对爱的向往是吗？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "是管我爱那惠山的清泉，尽管我再也看不到了，尽管这个社会是如此的黑暗。但是他不能泯灭我对爱的向往是吗？",
+     "start": 1752.28,
+     "end": 1765.47
+    }
+   ]
+  },
+  {
+   "row": 124,
+   "index": 119,
+   "start": 1766.19,
+   "end": 1773.749,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.927,
+   "sys_text": "在这个乐曲的高潮声中，你还仿佛听到阿炳在对你说些什么。",
+   "is_question": true,
+   "answered": true,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "在这个乐曲的高潮声中，你还仿佛听到阿炳在对你说些什么。",
+     "start": 1766.19,
+     "end": 1773.749
+    }
+   ]
+  },
+  {
+   "row": 125,
+   "index": 120,
+   "start": 1776.869,
+   "end": 1784.85,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.83,
+   "sys_text": "是啊，我是我的生路坎坷，但是我是不会放弃对音乐的热爱和向往的。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "虽然我的生路坎坷，但是我是不会放弃对音乐的热爱和向往的。",
+     "start": 1776.869,
+     "end": 1784.85
+    }
+   ]
+  },
+  {
+   "row": 126,
+   "index": 121,
+   "start": 1784.85,
+   "end": 1790.61,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.935,
+   "sys_text": "是的，我不会对黑暗低头，我只会向往我的光明。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "是的，我不会对黑暗低头，我只会向往我的光明。",
+     "start": 1784.85,
+     "end": 1790.61
+    }
+   ]
+  },
+  {
+   "row": 127,
+   "index": 122,
+   "start": 1791.09,
+   "end": 1793.1,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "是啊，孩子们。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "是啊，孩子们。",
+     "start": 1791.09,
+     "end": 1793.1
+    }
+   ]
+  },
+  {
+   "row": 128,
+   "index": 123,
+   "start": 1793.74,
+   "end": 1800.34,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "在这高昂的乐曲声当中，我们分明听到了阿炳对命运的抗争之声。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "在这高昂的乐曲声当中，我们分明听到了阿炳对命运的抗争之声。",
+     "start": 1793.74,
+     "end": 1800.34
+    }
+   ]
+  },
+  {
+   "row": 129,
+   "index": 124,
+   "start": 1800.34,
+   "end": 1810.48,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.863,
+   "sys_text": "我们分明听到了阿炳对美好生活的无限向往之情，这就是阿炳的情怀。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "我们分明听到了阿炳对美好生活的无限向往之情，这就是阿炳的情怀。",
+     "start": 1800.34,
+     "end": 1810.48
+    }
+   ]
+  },
+  {
+   "row": 130,
+   "index": 125,
+   "start": 1811.86,
+   "end": 1819.329,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.717,
+   "sys_text": "我们再来看，那是乐曲的尾怀谁来读？",
+   "is_question": true,
+   "answered": true,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "我们再来看，那是乐曲的尾声，谁来读？",
+     "start": 1811.86,
+     "end": 1819.329
+    }
+   ]
+  },
+  {
+   "row": 131,
+   "index": 126,
+   "start": 1821.05,
+   "end": 1835.33,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.994,
+   "sys_text": "请月光照水水波映月乐曲，久久的在二泉池畔回响，舒缓而又起伏，恬静而又激荡。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "请月光照水水波映月乐曲，久久的在二泉池畔回响，舒缓而又起伏，恬静而又激荡。",
+     "start": 1821.05,
+     "end": 1835.33
+    }
+   ]
+  },
+  {
+   "row": 132,
+   "index": 127,
+   "start": 1835.75,
+   "end": 1836.859,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.953,
+   "sys_text": "发现没有。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "发现没有。",
+     "start": 1835.75,
+     "end": 1836.859
+    }
+   ]
+  },
+  {
+   "row": 133,
+   "index": 128,
+   "start": 1837.95,
+   "end": 1849.17,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.681,
+   "sys_text": "在这尾声当中，你看到了一个什么符号？",
+   "is_question": true,
+   "answered": true,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "在这尾声当中，你看到了一个什么符号？",
+     "start": 1837.95,
+     "end": 1844.07
+    },
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "省略号",
+     "start": 1848.09,
+     "end": 1849.17
+    }
+   ]
+  },
+  {
+   "row": 135,
+   "index": 129,
+   "start": 1849.17,
+   "end": 1866.8,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.633,
+   "sys_text": "省略号省略号，你知道这个地方为什么会放省略号，为什么？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "省略号，你知道这个地方为什么会放省略号，为什么？你说。",
+     "start": 1849.17,
+     "end": 1866.8
+    }
+   ]
+  },
+  {
+   "row": 136,
+   "index": 130,
+   "start": 1867.46,
+   "end": 1870.46,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.983,
+   "sys_text": "说是省略号，可以让读者有无限的遐想。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "省略号，可以让读者有无限的遐想。",
+     "start": 1867.46,
+     "end": 1870.46
+    }
+   ]
+  },
+  {
+   "row": 137,
+   "index": 131,
+   "start": 1870.46,
+   "end": 1874.719,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.797,
+   "sys_text": "好，你体会到了那有无限遐想的空间。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "好，你体会到了那有无限遐想的空间。",
+     "start": 1870.46,
+     "end": 1874.719
+    }
+   ]
+  },
+  {
+   "row": 138,
+   "index": 132,
+   "start": 1874.719,
+   "end": 1878.979,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.34,
+   "sys_text": "是的，为什么放省略号呢？",
+   "is_question": true,
+   "answered": true,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "是的，为什么放省略号呢？",
+     "start": 1874.719,
+     "end": 1878.979
+    }
+   ]
+  },
+  {
+   "row": 139,
+   "index": 133,
+   "start": 1880.54,
+   "end": 1886.54,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.985,
+   "sys_text": "因为阿炳对爱那个二泉的爱是无法表达的，这个时候语言的表达似乎显得那",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "因为阿炳对爱那个二泉的爱是无法表达的。",
+     "start": 1880.54,
+     "end": 1886.54
+    }
+   ]
+  },
+  {
+   "row": 140,
+   "index": 134,
+   "start": 1886.66,
+   "end": 1893.229,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.967,
+   "sys_text": "样的苍白。是的。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "这个时候语言的表达似乎显得那样的苍白。是的。",
+     "start": 1886.66,
+     "end": 1893.229
+    }
+   ]
+  },
+  {
+   "row": 141,
+   "index": 135,
+   "start": 1894.37,
+   "end": 1896.47,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "为什么放省略号？",
+   "is_question": true,
+   "answered": true,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "为什么放省略号？",
+     "start": 1894.37,
+     "end": 1896.47
+    }
+   ]
+  },
+  {
+   "row": 142,
+   "index": 136,
+   "start": 1897.19,
+   "end": 1907.63,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "因为这个省略号就代表了阿炳，不永远不愿意向命运低头。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "因为这个省略号就代表了阿炳，不永远不愿意向命运低头。他那倔强的呐喊，永远回荡在我们的耳畔，",
+     "start": 1897.19,
+     "end": 1907.63
+    }
+   ]
+  },
+  {
+   "row": 143,
+   "index": 137,
+   "start": 1907.63,
+   "end": 1924.549,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.986,
+   "sys_text": "他那倔强的呐喊，永远回荡在我们的耳畔，永远回荡在我们的耳畔，永远回荡在我们耳畔的不仅仅是那二泉映月的曲子，更是阿炳对美好。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "永远回荡在我们的耳畔，永远回荡在我们耳畔的不仅仅是那二泉映月的曲子，更是阿炳对美好生活对光明无限的下一话。",
+     "start": 1907.63,
+     "end": 1924.549
+    }
+   ]
+  },
+  {
+   "row": 144,
+   "index": 138,
+   "start": 1924.97,
+   "end": 1931.21,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "生活对光明无限的下一话，孩子们，这就是阿炳的情怀。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "孩子们，这就是阿炳的情怀。",
+     "start": 1924.97,
+     "end": 1931.21
+    }
+   ]
+  },
+  {
+   "row": 145,
+   "index": 139,
+   "start": 1950.299,
+   "end": 1970.58,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.93,
+   "sys_text": "来，让我们一起怀着刚才的感受和想象，再一次走进这一首不朽的乐曲，走进这一段让人感动的文字。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "来，让我们一起怀着刚才的感受和想象，再一次走进这一首不朽的乐曲，走进这一段让人感动的文字。",
+     "start": 1950.299,
+     "end": 1970.58
+    }
+   ]
+  },
+  {
+   "row": 146,
+   "index": 140,
+   "start": 2008.99,
+   "end": 2022.789,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "起初，琴声委婉连绵，犹如山泉，从幽谷中蜿蜒而来，缓缓流淌。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "起初，琴声委婉连绵，犹如山泉，从幽谷中蜿蜒而来，缓缓流淌。",
+     "start": 2008.99,
+     "end": 2022.789
+    }
+   ]
+  },
+  {
+   "row": 147,
+   "index": 141,
+   "start": 2025.07,
+   "end": 2043.429,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.905,
+   "sys_text": "这似乎是阿炳在赞叹惠山二泉的优美景色，在怀念对他恩重如山的师傅在思叹自己走过的人生道路。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "全体",
+     "role": "student",
+     "text": "这似乎是阿炳在赞叹惠山二泉的优美景色，在怀念对他恩重如山的师傅在思叹自己走过的人生道路。",
+     "start": 2025.07,
+     "end": 2043.429
+    }
+   ]
+  },
+  {
+   "row": 148,
+   "index": 142,
+   "start": 2043.49,
+   "end": 2054.049,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.991,
+   "sys_text": "是啊，委婉连绵的情事蜿蜒而来，缓缓流淌的琴声。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "是啊，委婉连绵的琴声，蜿蜒而来，缓缓流淌的琴声。",
+     "start": 2043.49,
+     "end": 2054.049
+    }
+   ]
+  },
+  {
+   "row": 149,
+   "index": 143,
+   "start": 2054.83,
+   "end": 2056.93,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.925,
+   "sys_text": "这似乎是是阿诗比，",
+   "is_question": false,
+   "answered": true,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "这似乎是。",
+     "start": 2054.83,
+     "end": 2056.93
+    }
+   ]
+  },
+  {
+   "row": 150,
+   "index": 144,
+   "start": 2058.19,
+   "end": 2065.63,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.943,
+   "sys_text": "并在赞叹惠山二泉的优美景色。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "是阿炳在赞叹惠山二泉的优美景色。",
+     "start": 2058.19,
+     "end": 2065.63
+    }
+   ]
+  },
+  {
+   "row": 151,
+   "index": 145,
+   "start": 2066.17,
+   "end": 2075.709,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.994,
+   "sys_text": "在怀念对他恩重如山的师傅在思索自己走过的人生道路。随着。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "在怀念对他恩重如山的师傅在思索自己走过的人生道路。",
+     "start": 2066.17,
+     "end": 2075.709
+    }
+   ]
+  },
+  {
+   "row": 152,
+   "index": 146,
+   "start": 2076.25,
+   "end": 2084.03,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.999,
+   "sys_text": "旋律的升腾跌宕，步步高昂，乐曲进入了高潮，拍在你势不可挡的力",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "随着。旋律的升腾跌宕，步步高昂，乐曲进入了高潮。",
+     "start": 2076.25,
+     "end": 2084.03
+    }
+   ]
+  },
+  {
+   "row": 153,
+   "index": 147,
+   "start": 2084.509,
+   "end": 2096.509,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.883,
+   "sys_text": "量，表达出对命运的抗争，抒发了对美好未来的无限向往。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "它以势不可挡的力量，表达出对命运的抗争，抒发了对美好未来的无限向往。",
+     "start": 2084.509,
+     "end": 2096.509
+    }
+   ]
+  },
+  {
+   "row": 154,
+   "index": 148,
+   "start": 2096.509,
+   "end": 2102.21,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "旋律还在升腾，旋律还在跌宕，他已势不可挡的抗争，表",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "旋律还在升腾，旋律还在跌宕，他以",
+     "start": 2096.509,
+     "end": 2102.21
+    }
+   ]
+  },
+  {
+   "row": 155,
+   "index": 149,
+   "start": 2103.23,
+   "end": 2114.09,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.982,
+   "sys_text": "达出对命运的抗争，抒发了对美好未来的无限向往。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "势不可挡的抗争，表达出对命运的抗争，抒发了对美好未来的无限向往。",
+     "start": 2103.23,
+     "end": 2114.09
+    }
+   ]
+  },
+  {
+   "row": 156,
+   "index": 150,
+   "start": 2114.09,
+   "end": 2121.579,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.967,
+   "sys_text": "旋律还在步。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "旋律还在步步高昂，乐曲终于进入了他的最高潮。",
+     "start": 2114.09,
+     "end": 2121.579
+    }
+   ]
+  },
+  {
+   "row": 157,
+   "index": 151,
+   "start": 2116.0,
+   "end": 2121.98,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "不高昂，乐曲终于进入了他的最高潮。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "row": 158,
+   "index": 152,
+   "start": 2122.3,
+   "end": 2133.94,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.691,
+   "sys_text": "他以势不可挡的力量，表达出对命运的抗争，抒发了对美好未来的无限向往。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "他以势不可挡的力量，表达出对命运的抗争，抒发了对美好未来的无限向往。",
+     "start": 2122.3,
+     "end": 2133.94
+    }
+   ]
+  },
+  {
+   "row": 159,
+   "index": 153,
+   "start": 2145.58,
+   "end": 2170.419,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.899,
+   "sys_text": "月光照射水波映月，乐曲，久久的在二泉池畔回响而缓而又静静，静而悠而荡。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "月光照射，水波映月，乐曲，久久的在二泉池畔回响而缓而又静静，恬静而又激荡。",
+     "start": 2145.58,
+     "end": 2170.419
+    }
+   ]
+  },
+  {
+   "row": 160,
+   "index": 154,
+   "start": 2171.32,
+   "end": 2180.53,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.647,
+   "sys_text": "孩子们，这就是阿炳的二泉音乐。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "孩子们，这就是阿炳的二泉音乐。",
+     "start": 2171.32,
+     "end": 2180.53
+    }
+   ]
+  },
+  {
+   "row": 161,
+   "index": 155,
+   "start": 2182.339,
+   "end": 2190.139,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "这里有深沉的叹息，这里有伤心的哭泣。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "这里有深沉的叹息，这里有伤心的哭泣。",
+     "start": 2182.339,
+     "end": 2190.139
+    }
+   ]
+  },
+  {
+   "row": 162,
+   "index": 156,
+   "start": 2190.74,
+   "end": 2194.34,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "这里有悲愤的倾诉。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "这里有悲愤的倾诉。",
+     "start": 2190.74,
+     "end": 2194.34
+    }
+   ]
+  },
+  {
+   "row": 163,
+   "index": 157,
+   "start": 2194.94,
+   "end": 2208.08,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.96,
+   "sys_text": "这里有倔强的呐爱，这里更有对光明无限的向往和对美好生活的无限的期爱。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "这里有倔强的呐喊，这里更有对光明无限的向往和对美好生活的无限的期爱。",
+     "start": 2194.94,
+     "end": 2208.08
+    }
+   ]
+  },
+  {
+   "row": 164,
+   "index": 158,
+   "start": 2208.679,
+   "end": 2211.83,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.942,
+   "sys_text": "这就是阿炳的呐怀。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "这就是阿炳的情怀。",
+     "start": 2208.679,
+     "end": 2211.83
+    }
+   ]
+  },
+  {
+   "row": 165,
+   "index": 159,
+   "start": 2215.099,
+   "end": 2224.76,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.443,
+   "sys_text": "但是，这样的情怀，有人懂他吗？",
+   "is_question": true,
+   "answered": true,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "但是，这样的情怀，有人懂他吗？",
+     "start": 2215.099,
+     "end": 2224.76
+    }
+   ]
+  },
+  {
+   "row": 166,
+   "index": 160,
+   "start": 2229.44,
+   "end": 2232.26,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.358,
+   "sys_text": "阿炳写出这首二泉映月，更",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "阿炳写出这首二泉映月，",
+     "start": 2229.44,
+     "end": 2232.26
+    }
+   ]
+  },
+  {
+   "row": 167,
+   "index": 161,
+   "start": 2232.26,
+   "end": 2235.74,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.511,
+   "sys_text": "多的是对着命运的命运。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "更多的是对着命运的命运，",
+     "start": 2232.26,
+     "end": 2235.74
+    }
+   ]
+  },
+  {
+   "row": 168,
+   "index": 162,
+   "start": 2235.26,
+   "end": 2240.479,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.992,
+   "sys_text": "不低头，他相信自己能够改变自己的生活。是啊。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "对命运的不低头，他相信自己能够改变自己的生活。",
+     "start": 2235.26,
+     "end": 2240.479
+    }
+   ]
+  },
+  {
+   "row": 169,
+   "index": 163,
+   "start": 2240.479,
+   "end": 2248.169,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "那个时代，有人懂他吗？",
+   "is_question": true,
+   "answered": true,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "是啊，那个时代，有人懂他吗？",
+     "start": 2240.479,
+     "end": 2246.91
+    },
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "没有",
+     "start": 2247.39,
+     "end": 2248.169
+    }
+   ]
+  },
+  {
+   "row": 171,
+   "index": 164,
+   "start": 2248.41,
+   "end": 2255.369,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "没有没有那个社会，有人懂他吗？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "没有那个社会，有人懂他吗？",
+     "start": 2248.41,
+     "end": 2253.99
+    },
+    {
+     "speaker": "全体",
+     "role": "student",
+     "text": "没有",
+     "start": 2254.59,
+     "end": 2255.369
+    }
+   ]
+  },
+  {
+   "row": 173,
+   "index": 165,
+   "start": 2255.67,
+   "end": 2260.47,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "没有那个世道，有人懂他了。",
+   "is_question": true,
+   "answered": true,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "那个世道，有人懂他吗？",
+     "start": 2255.67,
+     "end": 2259.569
+    },
+    {
+     "speaker": "全体",
+     "role": "student",
+     "text": "没有",
+     "start": 2259.69,
+     "end": 2260.47
+    }
+   ]
+  },
+  {
+   "row": 175,
+   "index": 166,
+   "start": 2261.01,
+   "end": 2273.13,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.945,
+   "sys_text": "没有于这孤独的阿炳，倔强的阿炳，只好把这美好的情怀倾诉给。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "于是孤独的阿炳，倔强的阿炳，只好把这美好的情怀倾诉给。",
+     "start": 2261.01,
+     "end": 2273.13
+    }
+   ]
+  },
+  {
+   "row": 176,
+   "index": 167,
+   "start": 2273.76,
+   "end": 2303.339,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "茫茫茫月夜如银月光，只好把这无限的向往倾诉给一红清泉蜿蜒而来，只好把他对幸福的无比的期待倾诉给一丛重重静影沉碧。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "茫茫茫月夜如银月光",
+     "start": 2273.76,
+     "end": 2278.98
+    },
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "只好把这无限的向往倾诉给",
+     "start": 2279.4,
+     "end": 2284.44
+    },
+    {
+     "speaker": "全体",
+     "role": "student",
+     "text": "一红清泉蜿蜒而来",
+     "start": 2285.1,
+     "end": 2289.9
+    },
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "只好把他对幸福的无比的期待倾诉给",
+     "start": 2290.02,
+     "end": 2297.76
+    },
+    {
+     "speaker": "全体",
+     "role": "student",
+     "text": "流水匆匆静影沉碧",
+     "start": 2298.72,
+     "end": 2303.339
+    }
+   ]
+  },
+  {
+   "row": 181,
+   "index": 168,
+   "start": 2303.699,
+   "end": 2315.81,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "就这样，阿炳人生的期怀倾诉给了月光照水。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "就这样，阿炳人生的期怀倾诉给了",
+     "start": 2303.699,
+     "end": 2310.119
+    },
+    {
+     "speaker": "全体",
+     "role": "student",
+     "text": "月光照水，水波映月",
+     "start": 2310.96,
+     "end": 2315.81
+    }
+   ]
+  },
+  {
+   "row": 183,
+   "index": 169,
+   "start": 2316.23,
+   "end": 2326.009,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.953,
+   "sys_text": "水波映月，是的，那个社会那个时代那个世代没有人懂他。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "是的，那个社会那个时代那个世道没有人懂他。",
+     "start": 2316.23,
+     "end": 2326.009
+    }
+   ]
+  },
+  {
+   "row": 184,
+   "index": 170,
+   "start": 2326.009,
+   "end": 2343.709,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "于是虽然是在无边的黑暗之中，但是阿炳的情怀却倾诉给了这二泉映月的美妙景色。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "于是虽然是在无边的黑暗之中，但是阿炳的情怀却倾诉给了这二泉映月的美妙景色。",
+     "start": 2326.009,
+     "end": 2343.709
+    }
+   ]
+  },
+  {
+   "row": 185,
+   "index": 171,
+   "start": 2343.709,
+   "end": 2347.715,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "而这景色虽然阿炳看不见。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "而这景色虽然阿炳看不见。",
+     "start": 2343.709,
+     "end": 2347.715
+    }
+   ]
+  },
+  {
+   "row": 186,
+   "index": 172,
+   "start": 2348.25,
+   "end": 2360.19,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.924,
+   "sys_text": "却已经永远的装在了他的心上，我们一起再来读一读这一首小诗。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "却已经永远的装在了他的心上，我们一起再来读一读这一首小诗。",
+     "start": 2348.25,
+     "end": 2360.19
+    }
+   ]
+  },
+  {
+   "row": 187,
+   "index": 173,
+   "start": 2361.989,
+   "end": 2376.57,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "一茫月夜茫茫，清来一泓清泉蜿蜒而来，流水淙淙。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "茫茫月夜，清来一泓清泉蜿蜒而来，流水淙淙。",
+     "start": 2361.989,
+     "end": 2376.57
+    }
+   ]
+  },
+  {
+   "row": 188,
+   "index": 174,
+   "start": 2377.41,
+   "end": 2380.439,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "一吟沉碧月。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "一吟沉碧月。",
+     "start": 2377.41,
+     "end": 2380.439
+    }
+   ]
+  },
+  {
+   "row": 189,
+   "index": 175,
+   "start": 2380.3,
+   "end": 2384.74,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "光照水水波映月月。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "光照水水波映月月。",
+     "start": 2380.3,
+     "end": 2384.74
+    }
+   ]
+  },
+  {
+   "row": 190,
+   "index": 176,
+   "start": 2385.4,
+   "end": 2391.099,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "光照水水波映月月。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "光照水水波映月月。",
+     "start": 2385.4,
+     "end": 2391.099
+    }
+   ]
+  },
+  {
+   "row": 191,
+   "index": 177,
+   "start": 2391.76,
+   "end": 2398.015,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.502,
+   "sys_text": "光照水水波映月。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "光照水水波映月。",
+     "start": 2391.76,
+     "end": 2398.015
+    }
+   ]
+  },
+  {
+   "row": 192,
+   "index": 178,
+   "start": 2400.639,
+   "end": 2402.56,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.511,
+   "sys_text": "下课起立，谢谢。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "下课",
+     "start": 2400.639,
+     "end": 2401.419
+    },
+    {
+     "speaker": "spk2",
+     "role": "student",
+     "text": "起立",
+     "start": 2401.72,
+     "end": 2402.56
+    }
+   ]
+  },
+  {
+   "row": 194,
+   "index": 179,
+   "start": 2404.78,
+   "end": 2414.59,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.787,
+   "sys_text": "孩子们谢谢老师，孩子们再见，老师再见。请坐。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "谢谢孩子们",
+     "start": 2404.78,
+     "end": 2405.919
+    },
+    {
+     "speaker": "全体",
+     "role": "student",
+     "text": "谢谢老师",
+     "start": 2407.12,
+     "end": 2409.04
+    },
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "孩子们再见",
+     "start": 2409.16,
+     "end": 2410.96
+    },
+    {
+     "speaker": "全体",
+     "role": "student",
+     "text": "老师再见",
+     "start": 2411.68,
+     "end": 2413.6
+    },
+    {
+     "speaker": "spk1",
+     "role": "teacher",
+     "text": "请坐",
+     "start": 2413.84,
+     "end": 2414.59
+    }
+   ]
+  }
+ ],
+ "utterances": [
+  {
+   "group": 2,
+   "start": 285.75,
+   "end": 289.2,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "好，孩子们，把笔都放下。",
+   "approx_time": false
+  },
+  {
+   "group": 3,
+   "start": 293.88,
+   "end": 302.459,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "是的，留在世人心目当中的阿炳永远是这样的形象。",
+   "approx_time": false
+  },
+  {
+   "group": 4,
+   "start": 303.48,
+   "end": 309.839,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "他整天戴着墨镜，操着胡情满意度日。",
+   "approx_time": false
+  },
+  {
+   "group": 5,
+   "start": 310.62,
+   "end": 327.45,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "但是生活的贫困和疾病的折磨泯灭不了阿炳对音乐的热爱和对光明的向往，他多么希望有一天能过上安定幸福的生活呀。",
+   "approx_time": false
+  },
+  {
+   "group": 6,
+   "start": 330.67,
+   "end": 336.25,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "我们来看阿炳的一天。",
+   "approx_time": false
+  },
+  {
+   "group": 7,
+   "start": 341.47,
+   "end": 348.85,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "在一个倾盆大雨的下午，阿炳拿着二胡踏着步子出门了。",
+   "approx_time": false
+  },
+  {
+   "group": 9,
+   "start": 349.15,
+   "end": 367.75,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "他为了养家糊口，他只有冒着大雨，呆在屋檐下，偷起了二胡雨水滴滴答答，阿炳，戴着墨镜，一直到了很晚很晚，但他却没有半点收获。",
+   "approx_time": false
+  },
+  {
+   "group": 10,
+   "start": 367.9,
+   "end": 381.459,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "他失望至极的回到了家里手里，那破旧的二胡却手里那破旧的二胡，却还被他紧紧的攥在了手上。",
+   "approx_time": false
+  },
+  {
+   "group": 11,
+   "start": 381.459,
+   "end": 392.74,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "看这就是阿炳一天的经力，这样的经历怎不让人发出深沉的叹息。",
+   "approx_time": false
+  },
+  {
+   "group": 12,
+   "start": 392.74,
+   "end": 398.545,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "看这是阿炳的又一天。",
+   "approx_time": false
+  },
+  {
+   "group": 13,
+   "start": 401.529,
+   "end": 412.629,
+   "role": "student",
+   "speaker": "spk3",
+   "text": "那是一个烈日高照的上午，阿炳拄着拐杖，身上背着二胡，一拐一拐的来到古运河畔。",
+   "approx_time": false
+  },
+  {
+   "group": 14,
+   "start": 412.69,
+   "end": 419.95,
+   "role": "student",
+   "speaker": "spk3",
+   "text": "那一个古老的小巷，他手持胡琴，拉着一首首动人的曲子。",
+   "approx_time": false
+  },
+  {
+   "group": 15,
+   "start": 420.19,
+   "end": 435.43,
+   "role": "student",
+   "speaker": "spk3",
+   "text": "虽然阿炳的琴艺高超，但是在过往的人群中，有些人只是当做没看见，有些人只是过来看看，还说上几句点评的话语，就头也不回的走了。",
+   "approx_time": false
+  },
+  {
+   "group": 16,
+   "start": 435.43,
+   "end": 439.97,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "把点评的话语改成风凉的话语好吗？",
+   "approx_time": false
+  },
+  {
+   "group": 18,
+   "start": 440.21,
+   "end": 441.23,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "读下去。",
+   "approx_time": false
+  },
+  {
+   "group": 19,
+   "start": 443.87,
+   "end": 459.65,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "而小巷中真正同情阿炳的人也只有那一两个，他们把手中剩下的一两文钱丢在了阿炳那身前的一个小碗里。",
+   "approx_time": false
+  },
+  {
+   "group": 20,
+   "start": 459.83,
+   "end": 472.85,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "是啊，你们看，这就是阿炳又一天的经历，这样的经历怎不让人发出伤心的哭泣？",
+   "approx_time": false
+  },
+  {
+   "group": 21,
+   "start": 474.35,
+   "end": 479.029,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "看，这是阿炳的又一天。",
+   "approx_time": false
+  },
+  {
+   "group": 22,
+   "start": 482.63,
+   "end": 490.19,
+   "role": "student",
+   "speaker": "spk4",
+   "text": "在一个大雪纷飞的早晨，阿炳拄着拐杖动，他瑟瑟发抖。",
+   "approx_time": false
+  },
+  {
+   "group": 23,
+   "start": 490.25,
+   "end": 498.71,
+   "role": "student",
+   "speaker": "spk4",
+   "text": "但是他手上还抓着那把破旧的二胡，他坐在一块石头上，手里冻着通红。",
+   "approx_time": false
+  },
+  {
+   "group": 24,
+   "start": 498.83,
+   "end": 509.21,
+   "role": "student",
+   "speaker": "spk4",
+   "text": "但是他还拉着他那心爱的二胡情深，凄凉悲痛，阿炳拉着拉着有人从阿炳身旁走过。",
+   "approx_time": false
+  },
+  {
+   "group": 25,
+   "start": 509.39,
+   "end": 514.759,
+   "role": "student",
+   "speaker": "spk4",
+   "text": "但是他们头也不回，只是只是用。",
+   "approx_time": false
+  },
+  {
+   "group": 26,
+   "start": 515.029,
+   "end": 521.45,
+   "role": "student",
+   "speaker": "spk4",
+   "text": "用一些荒凉的话语评论着阿炳，但是阿炳还是拉着他。",
+   "approx_time": false
+  },
+  {
+   "group": 27,
+   "start": 521.45,
+   "end": 530.179,
+   "role": "student",
+   "speaker": "spk4",
+   "text": "那二胡到了很晚，阿炳才拄着拐杖，一瘸一瘸的到了家中。",
+   "approx_time": false
+  },
+  {
+   "group": 28,
+   "start": 531.02,
+   "end": 534.559,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "看这就是阿炳一天的经历。",
+   "approx_time": false
+  },
+  {
+   "group": 29,
+   "start": 534.559,
+   "end": 552.065,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "这样的经历怎不让人发出激愤的情愫。看，这是阿的又一天生死。",
+   "approx_time": false
+  },
+  {
+   "group": 30,
+   "start": 556.98,
+   "end": 574.08,
+   "role": "student",
+   "speaker": "spk5",
+   "text": "那是阿炳的生日，但是他为了活下去，不得不再次来到大街，找到一个窄小的角落，坐下来，操着二胡，吸引围观的群众，给他一点点吃顿饭的钱。",
+   "approx_time": false
+  },
+  {
+   "group": 32,
+   "start": 574.26,
+   "end": 583.2,
+   "role": "student",
+   "speaker": "spk5",
+   "text": "小阿炳多么想要过上一个小阿小生日啊，但是生活的穷苦让他无法完成这个心愿。",
+   "approx_time": false
+  },
+  {
+   "group": 33,
+   "start": 583.56,
+   "end": 586.74,
+   "role": "student",
+   "speaker": "spk5",
+   "text": "狂风吹来，人们纷纷回家取暖。",
+   "approx_time": false
+  },
+  {
+   "group": 34,
+   "start": 586.86,
+   "end": 591.57,
+   "role": "student",
+   "speaker": "spk5",
+   "text": "但是小阿炳却不能回家，他冻红了手。",
+   "approx_time": false
+  },
+  {
+   "group": 35,
+   "start": 592.279,
+   "end": 596.48,
+   "role": "student",
+   "speaker": "spk5",
+   "text": "依旧坐在大街上操着他的心爱的胡琴。",
+   "approx_time": false
+  },
+  {
+   "group": 36,
+   "start": 596.54,
+   "end": 602.06,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "是啊，你们看这就是阿炳一天的经历。",
+   "approx_time": false
+  },
+  {
+   "group": 37,
+   "start": 602.659,
+   "end": 609.56,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "这样的经历，怎么让人发出倔强的呐喊？",
+   "approx_time": false
+  },
+  {
+   "group": 38,
+   "start": 608.84,
+   "end": 627.17,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "就这样阿炳在那个月光皎洁的晚上，在别人的搀扶之下，又一次来到了二泉之喊。",
+   "approx_time": false
+  },
+  {
+   "group": 39,
+   "start": 629.129,
+   "end": 648.45,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "流水匆匆，这声音在阿飞的耳畔回响着，他听着听着，他的眼前，仿佛出现了一个又一个的画面。",
+   "approx_time": false
+  },
+  {
+   "group": 40,
+   "start": 650.49,
+   "end": 655.59,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "他想起了师傅说过的话，读。",
+   "approx_time": false
+  },
+  {
+   "group": 41,
+   "start": 656.49,
+   "end": 679.78,
+   "role": "student",
+   "speaker": "全体",
+   "text": "他想起了师傅说过的话，想到了自己坎坷的经历，渐渐的渐渐的，他似乎听到了深沉的叹息，伤心的哭泣，激愤的倾诉，倔强的呐喊",
+   "approx_time": false
+  },
+  {
+   "group": 42,
+   "start": 680.14,
+   "end": 688.12,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "就在这个茫茫月夜月光如萤的晚上，读。",
+   "approx_time": false
+  },
+  {
+   "group": 44,
+   "start": 688.6,
+   "end": 712.2,
+   "role": "student",
+   "speaker": "全体",
+   "text": "他想起了诗父说过的话，想到了自己坎坷的经历，渐渐的，渐渐的，他似乎听到了深沉的叹息，伤心的哭泣，气愤的倾诉，倔强的呐喊。",
+   "approx_time": false
+  },
+  {
+   "group": 45,
+   "start": 712.2,
+   "end": 718.2,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "就在这个月光照水水波映月的晚上，读。",
+   "approx_time": false
+  },
+  {
+   "group": 46,
+   "start": 718.92,
+   "end": 730.995,
+   "role": "student",
+   "speaker": "全体",
+   "text": "他像极了师傅说过的话，想到了自己坎坷的经历，渐渐的渐渐的。",
+   "approx_time": false
+  },
+  {
+   "group": 47,
+   "start": 731.15,
+   "end": 742.49,
+   "role": "student",
+   "speaker": "全体",
+   "text": "他似乎听到了深沉的叹息，伤心的哭泣，激愤的倾诉，倔强的呐喊，",
+   "approx_time": false
+  },
+  {
+   "group": 48,
+   "start": 742.49,
+   "end": 751.67,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "渐渐的颤渐的他似乎听到了深沉的叹息。",
+   "approx_time": false
+  },
+  {
+   "group": 49,
+   "start": 751.67,
+   "end": 755.99,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "他似乎听到了伤心的倾诉。",
+   "approx_time": false
+  },
+  {
+   "group": 50,
+   "start": 755.99,
+   "end": 759.65,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "他似乎听到了激愤的倾诉。",
+   "approx_time": false
+  },
+  {
+   "group": 51,
+   "start": 759.65,
+   "end": 770.21,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "他似乎听到了倔强的呐喊，这个时候阿炳的心颤抖起来。",
+   "approx_time": false
+  },
+  {
+   "group": 52,
+   "start": 772.04,
+   "end": 831.575,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "他拿起了那一把破旧的二胡，对着月光，对着泉水，于是曲子就这样诞生了。",
+   "approx_time": false
+  },
+  {
+   "group": 53,
+   "start": 1161.31,
+   "end": 1169.38,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "孩子们，你们现在听到的就是被誉为不朽之作的二泉映月。",
+   "approx_time": false
+  },
+  {
+   "group": 54,
+   "start": 1186.879,
+   "end": 1193.18,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "听完这首曲子，你们的第一感受是什么？",
+   "approx_time": false
+  },
+  {
+   "group": 55,
+   "start": 1195.46,
+   "end": 1197.8,
+   "role": "student",
+   "speaker": "spk6",
+   "text": "这首曲子很让人悲伤。",
+   "approx_time": false
+  },
+  {
+   "group": 56,
+   "start": 1197.8,
+   "end": 1201.759,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "为什么你的第一感受是什么？",
+   "approx_time": false
+  },
+  {
+   "group": 57,
+   "start": 1201.759,
+   "end": 1208.78,
+   "role": "student",
+   "speaker": "spk7",
+   "text": "这首曲子感情很丰富，只有经历过很多坎坷的人才是编得出来的。",
+   "approx_time": false
+  },
+  {
+   "group": 57,
+   "start": 1208.78,
+   "end": 1211.48,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "正好你的第一感受是什么？",
+   "approx_time": false
+  },
+  {
+   "group": 59,
+   "start": 1211.48,
+   "end": 1214.48,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "我觉得这首曲子很凄凉，很凄凉。",
+   "approx_time": false
+  },
+  {
+   "group": 59,
+   "start": 1214.48,
+   "end": 1215.8,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "好你的第一感受是什么？",
+   "approx_time": false
+  },
+  {
+   "group": 61,
+   "start": 1215.8,
+   "end": 1221.38,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "这时候曲子中有很多一些坎坷的一些画面是经历。",
+   "approx_time": false
+  },
+  {
+   "group": 62,
+   "start": 1221.38,
+   "end": 1223.9,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "你看出来是什么，你的第一感受是什么？",
+   "approx_time": false
+  },
+  {
+   "group": 63,
+   "start": 1223.9,
+   "end": 1230.23,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "我觉得这首曲子会把我我们听的人也会带进其中",
+   "approx_time": false
+  },
+  {
+   "group": 64,
+   "start": 1230.29,
+   "end": 1232.87,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "把自己的痛苦的经历也会想起来。",
+   "approx_time": false
+  },
+  {
+   "group": 66,
+   "start": 1232.87,
+   "end": 1235.51,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "好，这是我们的第一个感受。",
+   "approx_time": false
+  },
+  {
+   "group": 67,
+   "start": 1235.57,
+   "end": 1244.45,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "其实啊课文当中就有一段文字，专门在写这一首曲子的感受。",
+   "approx_time": false
+  },
+  {
+   "group": 68,
+   "start": 1244.45,
+   "end": 1302.019,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "来打开课文，把这段曲子的好的，谁来读一读写二泉映月这一首曲子的那一段。",
+   "approx_time": false
+  },
+  {
+   "group": 69,
+   "start": 1303.21,
+   "end": 1318.029,
+   "role": "student",
+   "speaker": "spk8",
+   "text": "起初，琴声委婉连绵，犹如山泉，从幽谷中蜿蜒而来，缓缓流淌。",
+   "approx_time": false
+  },
+  {
+   "group": 71,
+   "start": 1318.029,
+   "end": 1331.649,
+   "role": "student",
+   "speaker": "spk8",
+   "text": "这似乎是阿炳在赞叹惠山二泉的优美景色，在怀念对他恩重如山的师傅在思索自己走过的人生道路。",
+   "approx_time": false
+  },
+  {
+   "group": 72,
+   "start": 1331.649,
+   "end": 1338.385,
+   "role": "student",
+   "speaker": "spk8",
+   "text": "随着旋律的升腾，跌宕步步高昂，乐曲进入了高潮。",
+   "approx_time": false
+  },
+  {
+   "group": 73,
+   "start": 1338.979,
+   "end": 1348.22,
+   "role": "student",
+   "speaker": "spk8",
+   "text": "他以势不可挡的力量，表达出对命运的抗争，抒发了对美好未来的无限向往。",
+   "approx_time": false
+  },
+  {
+   "group": 74,
+   "start": 1350.38,
+   "end": 1362.2,
+   "role": "student",
+   "speaker": "spk8",
+   "text": "月光照水、水波音乐乐曲，久久的在阿泉池畔回响，舒缓而又起伏，恬静而又激荡。",
+   "approx_time": false
+  },
+  {
+   "group": 75,
+   "start": 1362.26,
+   "end": 1369.58,
+   "role": "student",
+   "speaker": "spk8",
+   "text": "阿炳用这动人心弦的琴声告诉人们，他爱那支撑他渡波。",
+   "approx_time": false
+  },
+  {
+   "group": 76,
+   "start": 1369.69,
+   "end": 1374.55,
+   "role": "student",
+   "speaker": "spk8",
+   "text": "苦难一生的音乐，他爱那美丽富饶的家乡。",
+   "approx_time": false
+  },
+  {
+   "group": 77,
+   "start": 1374.55,
+   "end": 1377.19,
+   "role": "student",
+   "speaker": "spk8",
+   "text": "他爱那惠山的清泉，",
+   "approx_time": false
+  },
+  {
+   "group": 78,
+   "start": 1377.19,
+   "end": 1381.63,
+   "role": "student",
+   "speaker": "spk8",
+   "text": "他爱那照照耀清泉的月光。",
+   "approx_time": false
+  },
+  {
+   "group": 78,
+   "start": 1381.63,
+   "end": 1391.89,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "是请坐，就是这一段文字在描写二泉映月这一首曲子。",
+   "approx_time": false
+  },
+  {
+   "group": 80,
+   "start": 1392.309,
+   "end": 1400.469,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "其实啊这段文字就像音乐一样，它可以分成开头。",
+   "approx_time": false
+  },
+  {
+   "group": 81,
+   "start": 1401.909,
+   "end": 1408.72,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "我们一起来节我们一起来看，这就是。",
+   "approx_time": false
+  },
+  {
+   "group": 82,
+   "start": 1408.75,
+   "end": 1413.97,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "这一段文字的开头，谁来读一读？",
+   "approx_time": false
+  },
+  {
+   "group": 83,
+   "start": 1414.15,
+   "end": 1419.369,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "这一段开头一起读？",
+   "approx_time": false
+  },
+  {
+   "group": 84,
+   "start": 1420.15,
+   "end": 1429.329,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "起初，琴声委婉连绵，犹如山泉，从幽谷中蜿蜒而来，缓缓流淌。",
+   "approx_time": false
+  },
+  {
+   "group": 85,
+   "start": 1429.57,
+   "end": 1444.45,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "这似乎是阿炳在赞叹汇山二泉的优美景色，在怀念对他恩重如山的师傅在思索自己走过的人生道路。",
+   "approx_time": false
+  },
+  {
+   "group": 86,
+   "start": 1444.45,
+   "end": 1445.56,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "我们一起来。",
+   "approx_time": false
+  },
+  {
+   "group": 87,
+   "start": 1446.17,
+   "end": 1459.73,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "二泉映月的这首曲子的开头是这样的，起初琴声委婉连绵起。",
+   "approx_time": false
+  },
+  {
+   "group": 88,
+   "start": 1460.75,
+   "end": 1473.23,
+   "role": "student",
+   "speaker": "全体",
+   "text": "起初，琴声委婉连绵，有如山泉，从幽谷中蜿蜒而来，缓缓流淌。",
+   "approx_time": false
+  },
+  {
+   "group": 89,
+   "start": 1473.829,
+   "end": 1482.35,
+   "role": "student",
+   "speaker": "全体",
+   "text": "这似乎是阿炳在赞叹桂山二泉的优美景色在怀念。",
+   "approx_time": false
+  },
+  {
+   "group": 90,
+   "start": 1482.35,
+   "end": 1484.69,
+   "role": "student",
+   "speaker": "全体",
+   "text": "对他恩重如山的师父。",
+   "approx_time": false
+  },
+  {
+   "group": 91,
+   "start": 1485.79,
+   "end": 1490.11,
+   "role": "student",
+   "speaker": "全体",
+   "text": "在思索自己走过的人生道路。",
+   "approx_time": false
+  },
+  {
+   "group": 92,
+   "start": 1490.11,
+   "end": 1517.2,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "孩子们读着这一段文字，读着乐曲的开头的这段文字，你仿佛听到阿炳在对你说些什么，求生听你说些点连。",
+   "approx_time": false
+  },
+  {
+   "group": 93,
+   "start": 1518.56,
+   "end": 1526.72,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "犹如山泉，从幽谷中蜿蜒而来，缓缓流淌。",
+   "approx_time": false
+  },
+  {
+   "group": 94,
+   "start": 1527.68,
+   "end": 1532.84,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "你仿佛听到阿炳在对你说。",
+   "approx_time": false
+  },
+  {
+   "group": 95,
+   "start": 1538.9,
+   "end": 1543.46,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "我仿佛听到了阿炳在对我他以前那坎坷的经历。",
+   "approx_time": false
+  },
+  {
+   "group": 96,
+   "start": 1543.46,
+   "end": 1548.245,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "你仿佛听到阿炳在对你说。",
+   "approx_time": false
+  },
+  {
+   "group": 97,
+   "start": 1549.07,
+   "end": 1552.37,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "这惠山二泉的景色真美啊。",
+   "approx_time": false
+  },
+  {
+   "group": 98,
+   "start": 1552.37,
+   "end": 1556.27,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "是啊，可惜我再也看不见了。",
+   "approx_time": false
+  },
+  {
+   "group": 99,
+   "start": 1556.27,
+   "end": 1563.349,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "是的，他听到了，你还仿佛听到阿炳在对你说。",
+   "approx_time": false
+  },
+  {
+   "group": 100,
+   "start": 1565.989,
+   "end": 1571.27,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "我多么想过上安稳的生活，求你能帮帮我。",
+   "approx_time": false
+  },
+  {
+   "group": 101,
+   "start": 1571.27,
+   "end": 1578.169,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "好，你也听到了，你仿佛还听到阿炳在对你说。",
+   "approx_time": false
+  },
+  {
+   "group": 102,
+   "start": 1582.699,
+   "end": 1591.16,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "我是多么怀念我对我恩重如山的师傅呀，可是我再也见不到他了。",
+   "approx_time": false
+  },
+  {
+   "group": 103,
+   "start": 1591.16,
+   "end": 1614.02,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "是啊，你们听这蜿蜒而来，缓缓流淌的琴声当中，有阿炳对惠山美景的赞美，有阿炳对他恩重如山的师傅的怀念，也有他对自己人生道路思量",
+   "approx_time": false
+  },
+  {
+   "group": 104,
+   "start": 1614.02,
+   "end": 1615.34,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "的思念。",
+   "approx_time": false
+  },
+  {
+   "group": 105,
+   "start": 1616.12,
+   "end": 1620.83,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "孩子们，这就是阿炳的情怀。",
+   "approx_time": false
+  },
+  {
+   "group": 106,
+   "start": 1622.14,
+   "end": 1627.9,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "这是乐曲的开头，我们再来看，这是乐曲的什么？",
+   "approx_time": false
+  },
+  {
+   "group": 106,
+   "start": 1627.9,
+   "end": 1630.72,
+   "role": "student",
+   "speaker": "全体",
+   "text": "高潮",
+   "approx_time": false
+  },
+  {
+   "group": 108,
+   "start": 1631.08,
+   "end": 1633.84,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "谁来读一读乐曲的高潮？",
+   "approx_time": false
+  },
+  {
+   "group": 109,
+   "start": 1635.76,
+   "end": 1642.78,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "随着旋律的升腾跌宕，步步高昂，乐器进入了高潮",
+   "approx_time": false
+  },
+  {
+   "group": 110,
+   "start": 1642.78,
+   "end": 1647.099,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "他以势不可挡的力量表达当的力量。",
+   "approx_time": false
+  },
+  {
+   "group": 111,
+   "start": 1647.099,
+   "end": 1655.98,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "他以势不可当的力量，表达出对命运的抗争，抒发了对美好未来的无限向往。",
+   "approx_time": false
+  },
+  {
+   "group": 112,
+   "start": 1655.98,
+   "end": 1664.81,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "孩子，请坐，那是高潮啊，你还记得二泉映月那首曲子的高潮吗？",
+   "approx_time": false
+  },
+  {
+   "group": 113,
+   "start": 1665.29,
+   "end": 1671.35,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "来，我们一起来把乐曲高潮的感受，通过你的朗读传递出来。",
+   "approx_time": false
+  },
+  {
+   "group": 114,
+   "start": 1671.35,
+   "end": 1679.329,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "预备随着旋律的升腾跌宕，步步高昂，乐曲进入了高潮。",
+   "approx_time": false
+  },
+  {
+   "group": 115,
+   "start": 1679.69,
+   "end": 1689.349,
+   "role": "student",
+   "speaker": "全体",
+   "text": "起随着旋律的升腾跌宕，步步高昂，乐曲进入了高潮。",
+   "approx_time": false
+  },
+  {
+   "group": 116,
+   "start": 1689.83,
+   "end": 1696.16,
+   "role": "student",
+   "speaker": "全体",
+   "text": "它以势不和他们的力量表达出对命运的抗争。",
+   "approx_time": false
+  },
+  {
+   "group": 117,
+   "start": 1696.559,
+   "end": 1700.82,
+   "role": "student",
+   "speaker": "全体",
+   "text": "抒发了对美好未来的无限向往。",
+   "approx_time": false
+  },
+  {
+   "group": 118,
+   "start": 1700.82,
+   "end": 1710.12,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "孩子们听着这乐曲的高潮，听着这势不可挡，升腾跌宕，步步高昂的音乐。",
+   "approx_time": false
+  },
+  {
+   "group": 119,
+   "start": 1710.419,
+   "end": 1716.69,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "此时此刻，你又仿佛听到阿炳在对你说些什么。",
+   "approx_time": false
+  },
+  {
+   "group": 120,
+   "start": 1722.46,
+   "end": 1736.859,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "说阿炳可能会说，阿炳就在说，阿炳就在说，我爱那音乐，我不我不会因为命运而现而放弃音乐。",
+   "approx_time": false
+  },
+  {
+   "group": 121,
+   "start": 1736.859,
+   "end": 1745.86,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "这就是倔强的阿炳是吗？好，你仿佛还听到在这高潮声中，阿炳在对你说些什么。",
+   "approx_time": false
+  },
+  {
+   "group": 122,
+   "start": 1745.86,
+   "end": 1752.28,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "这爱那惠山的清泉。",
+   "approx_time": false
+  },
+  {
+   "group": 123,
+   "start": 1752.28,
+   "end": 1765.47,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "是管我爱那惠山的清泉，尽管我再也看不到了，尽管这个社会是如此的黑暗。但是他不能泯灭我对爱的向往是吗？",
+   "approx_time": false
+  },
+  {
+   "group": 124,
+   "start": 1766.19,
+   "end": 1773.749,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "在这个乐曲的高潮声中，你还仿佛听到阿炳在对你说些什么。",
+   "approx_time": false
+  },
+  {
+   "group": 125,
+   "start": 1776.869,
+   "end": 1784.85,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "虽然我的生路坎坷，但是我是不会放弃对音乐的热爱和向往的。",
+   "approx_time": false
+  },
+  {
+   "group": 126,
+   "start": 1784.85,
+   "end": 1790.61,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "是的，我不会对黑暗低头，我只会向往我的光明。",
+   "approx_time": false
+  },
+  {
+   "group": 127,
+   "start": 1791.09,
+   "end": 1793.1,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "是啊，孩子们。",
+   "approx_time": false
+  },
+  {
+   "group": 128,
+   "start": 1793.74,
+   "end": 1800.34,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "在这高昂的乐曲声当中，我们分明听到了阿炳对命运的抗争之声。",
+   "approx_time": false
+  },
+  {
+   "group": 129,
+   "start": 1800.34,
+   "end": 1810.48,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "我们分明听到了阿炳对美好生活的无限向往之情，这就是阿炳的情怀。",
+   "approx_time": false
+  },
+  {
+   "group": 130,
+   "start": 1811.86,
+   "end": 1819.329,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "我们再来看，那是乐曲的尾声，谁来读？",
+   "approx_time": false
+  },
+  {
+   "group": 131,
+   "start": 1821.05,
+   "end": 1835.33,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "请月光照水水波映月乐曲，久久的在二泉池畔回响，舒缓而又起伏，恬静而又激荡。",
+   "approx_time": false
+  },
+  {
+   "group": 132,
+   "start": 1835.75,
+   "end": 1836.859,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "发现没有。",
+   "approx_time": false
+  },
+  {
+   "group": 133,
+   "start": 1837.95,
+   "end": 1844.07,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "在这尾声当中，你看到了一个什么符号？",
+   "approx_time": false
+  },
+  {
+   "group": 133,
+   "start": 1848.09,
+   "end": 1849.17,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "省略号",
+   "approx_time": false
+  },
+  {
+   "group": 135,
+   "start": 1849.17,
+   "end": 1866.8,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "省略号，你知道这个地方为什么会放省略号，为什么？你说。",
+   "approx_time": false
+  },
+  {
+   "group": 136,
+   "start": 1867.46,
+   "end": 1870.46,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "省略号，可以让读者有无限的遐想。",
+   "approx_time": false
+  },
+  {
+   "group": 137,
+   "start": 1870.46,
+   "end": 1874.719,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "好，你体会到了那有无限遐想的空间。",
+   "approx_time": false
+  },
+  {
+   "group": 138,
+   "start": 1874.719,
+   "end": 1878.979,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "是的，为什么放省略号呢？",
+   "approx_time": false
+  },
+  {
+   "group": 139,
+   "start": 1880.54,
+   "end": 1886.54,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "因为阿炳对爱那个二泉的爱是无法表达的。",
+   "approx_time": false
+  },
+  {
+   "group": 140,
+   "start": 1886.66,
+   "end": 1893.229,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "这个时候语言的表达似乎显得那样的苍白。是的。",
+   "approx_time": false
+  },
+  {
+   "group": 141,
+   "start": 1894.37,
+   "end": 1896.47,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "为什么放省略号？",
+   "approx_time": false
+  },
+  {
+   "group": 142,
+   "start": 1897.19,
+   "end": 1907.63,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "因为这个省略号就代表了阿炳，不永远不愿意向命运低头。他那倔强的呐喊，永远回荡在我们的耳畔，",
+   "approx_time": false
+  },
+  {
+   "group": 143,
+   "start": 1907.63,
+   "end": 1924.549,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "永远回荡在我们的耳畔，永远回荡在我们耳畔的不仅仅是那二泉映月的曲子，更是阿炳对美好生活对光明无限的下一话。",
+   "approx_time": false
+  },
+  {
+   "group": 144,
+   "start": 1924.97,
+   "end": 1931.21,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "孩子们，这就是阿炳的情怀。",
+   "approx_time": false
+  },
+  {
+   "group": 145,
+   "start": 1950.299,
+   "end": 1970.58,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "来，让我们一起怀着刚才的感受和想象，再一次走进这一首不朽的乐曲，走进这一段让人感动的文字。",
+   "approx_time": false
+  },
+  {
+   "group": 146,
+   "start": 2008.99,
+   "end": 2022.789,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "起初，琴声委婉连绵，犹如山泉，从幽谷中蜿蜒而来，缓缓流淌。",
+   "approx_time": false
+  },
+  {
+   "group": 147,
+   "start": 2025.07,
+   "end": 2043.429,
+   "role": "student",
+   "speaker": "全体",
+   "text": "这似乎是阿炳在赞叹惠山二泉的优美景色，在怀念对他恩重如山的师傅在思叹自己走过的人生道路。",
+   "approx_time": false
+  },
+  {
+   "group": 148,
+   "start": 2043.49,
+   "end": 2054.049,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "是啊，委婉连绵的琴声，蜿蜒而来，缓缓流淌的琴声。",
+   "approx_time": false
+  },
+  {
+   "group": 149,
+   "start": 2054.83,
+   "end": 2056.93,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "这似乎是。",
+   "approx_time": false
+  },
+  {
+   "group": 150,
+   "start": 2058.19,
+   "end": 2065.63,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "是阿炳在赞叹惠山二泉的优美景色。",
+   "approx_time": false
+  },
+  {
+   "group": 151,
+   "start": 2066.17,
+   "end": 2075.709,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "在怀念对他恩重如山的师傅在思索自己走过的人生道路。",
+   "approx_time": false
+  },
+  {
+   "group": 152,
+   "start": 2076.25,
+   "end": 2084.03,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "随着。旋律的升腾跌宕，步步高昂，乐曲进入了高潮。",
+   "approx_time": false
+  },
+  {
+   "group": 153,
+   "start": 2084.509,
+   "end": 2096.509,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "它以势不可挡的力量，表达出对命运的抗争，抒发了对美好未来的无限向往。",
+   "approx_time": false
+  },
+  {
+   "group": 154,
+   "start": 2096.509,
+   "end": 2102.21,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "旋律还在升腾，旋律还在跌宕，他以",
+   "approx_time": false
+  },
+  {
+   "group": 155,
+   "start": 2103.23,
+   "end": 2114.09,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "势不可挡的抗争，表达出对命运的抗争，抒发了对美好未来的无限向往。",
+   "approx_time": false
+  },
+  {
+   "group": 156,
+   "start": 2114.09,
+   "end": 2121.579,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "旋律还在步步高昂，乐曲终于进入了他的最高潮。",
+   "approx_time": false
+  },
+  {
+   "group": 158,
+   "start": 2122.3,
+   "end": 2133.94,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "他以势不可挡的力量，表达出对命运的抗争，抒发了对美好未来的无限向往。",
+   "approx_time": false
+  },
+  {
+   "group": 159,
+   "start": 2145.58,
+   "end": 2170.419,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "月光照射，水波映月，乐曲，久久的在二泉池畔回响而缓而又静静，恬静而又激荡。",
+   "approx_time": false
+  },
+  {
+   "group": 160,
+   "start": 2171.32,
+   "end": 2180.53,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "孩子们，这就是阿炳的二泉音乐。",
+   "approx_time": false
+  },
+  {
+   "group": 161,
+   "start": 2182.339,
+   "end": 2190.139,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "这里有深沉的叹息，这里有伤心的哭泣。",
+   "approx_time": false
+  },
+  {
+   "group": 162,
+   "start": 2190.74,
+   "end": 2194.34,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "这里有悲愤的倾诉。",
+   "approx_time": false
+  },
+  {
+   "group": 163,
+   "start": 2194.94,
+   "end": 2208.08,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "这里有倔强的呐喊，这里更有对光明无限的向往和对美好生活的无限的期爱。",
+   "approx_time": false
+  },
+  {
+   "group": 164,
+   "start": 2208.679,
+   "end": 2211.83,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "这就是阿炳的情怀。",
+   "approx_time": false
+  },
+  {
+   "group": 165,
+   "start": 2215.099,
+   "end": 2224.76,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "但是，这样的情怀，有人懂他吗？",
+   "approx_time": false
+  },
+  {
+   "group": 166,
+   "start": 2229.44,
+   "end": 2232.26,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "阿炳写出这首二泉映月，",
+   "approx_time": false
+  },
+  {
+   "group": 167,
+   "start": 2232.26,
+   "end": 2235.74,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "更多的是对着命运的命运，",
+   "approx_time": false
+  },
+  {
+   "group": 168,
+   "start": 2235.26,
+   "end": 2240.479,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "对命运的不低头，他相信自己能够改变自己的生活。",
+   "approx_time": false
+  },
+  {
+   "group": 169,
+   "start": 2240.479,
+   "end": 2246.91,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "是啊，那个时代，有人懂他吗？",
+   "approx_time": false
+  },
+  {
+   "group": 169,
+   "start": 2247.39,
+   "end": 2248.169,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "没有",
+   "approx_time": false
+  },
+  {
+   "group": 171,
+   "start": 2248.41,
+   "end": 2253.99,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "没有那个社会，有人懂他吗？",
+   "approx_time": false
+  },
+  {
+   "group": 171,
+   "start": 2254.59,
+   "end": 2255.369,
+   "role": "student",
+   "speaker": "全体",
+   "text": "没有",
+   "approx_time": false
+  },
+  {
+   "group": 173,
+   "start": 2255.67,
+   "end": 2259.569,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "那个世道，有人懂他吗？",
+   "approx_time": false
+  },
+  {
+   "group": 173,
+   "start": 2259.69,
+   "end": 2260.47,
+   "role": "student",
+   "speaker": "全体",
+   "text": "没有",
+   "approx_time": false
+  },
+  {
+   "group": 175,
+   "start": 2261.01,
+   "end": 2273.13,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "于是孤独的阿炳，倔强的阿炳，只好把这美好的情怀倾诉给。",
+   "approx_time": false
+  },
+  {
+   "group": 176,
+   "start": 2273.76,
+   "end": 2278.98,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "茫茫茫月夜如银月光",
+   "approx_time": false
+  },
+  {
+   "group": 176,
+   "start": 2279.4,
+   "end": 2284.44,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "只好把这无限的向往倾诉给",
+   "approx_time": false
+  },
+  {
+   "group": 176,
+   "start": 2285.1,
+   "end": 2289.9,
+   "role": "student",
+   "speaker": "全体",
+   "text": "一红清泉蜿蜒而来",
+   "approx_time": false
+  },
+  {
+   "group": 176,
+   "start": 2290.02,
+   "end": 2297.76,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "只好把他对幸福的无比的期待倾诉给",
+   "approx_time": false
+  },
+  {
+   "group": 176,
+   "start": 2298.72,
+   "end": 2303.339,
+   "role": "student",
+   "speaker": "全体",
+   "text": "流水匆匆静影沉碧",
+   "approx_time": false
+  },
+  {
+   "group": 181,
+   "start": 2303.699,
+   "end": 2310.119,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "就这样，阿炳人生的期怀倾诉给了",
+   "approx_time": false
+  },
+  {
+   "group": 181,
+   "start": 2310.96,
+   "end": 2315.81,
+   "role": "student",
+   "speaker": "全体",
+   "text": "月光照水，水波映月",
+   "approx_time": false
+  },
+  {
+   "group": 183,
+   "start": 2316.23,
+   "end": 2326.009,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "是的，那个社会那个时代那个世道没有人懂他。",
+   "approx_time": false
+  },
+  {
+   "group": 184,
+   "start": 2326.009,
+   "end": 2343.709,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "于是虽然是在无边的黑暗之中，但是阿炳的情怀却倾诉给了这二泉映月的美妙景色。",
+   "approx_time": false
+  },
+  {
+   "group": 185,
+   "start": 2343.709,
+   "end": 2347.715,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "而这景色虽然阿炳看不见。",
+   "approx_time": false
+  },
+  {
+   "group": 186,
+   "start": 2348.25,
+   "end": 2360.19,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "却已经永远的装在了他的心上，我们一起再来读一读这一首小诗。",
+   "approx_time": false
+  },
+  {
+   "group": 187,
+   "start": 2361.989,
+   "end": 2376.57,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "茫茫月夜，清来一泓清泉蜿蜒而来，流水淙淙。",
+   "approx_time": false
+  },
+  {
+   "group": 188,
+   "start": 2377.41,
+   "end": 2380.439,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "一吟沉碧月。",
+   "approx_time": false
+  },
+  {
+   "group": 189,
+   "start": 2380.3,
+   "end": 2384.74,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "光照水水波映月月。",
+   "approx_time": false
+  },
+  {
+   "group": 190,
+   "start": 2385.4,
+   "end": 2391.099,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "光照水水波映月月。",
+   "approx_time": false
+  },
+  {
+   "group": 191,
+   "start": 2391.76,
+   "end": 2398.015,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "光照水水波映月。",
+   "approx_time": false
+  },
+  {
+   "group": 192,
+   "start": 2400.639,
+   "end": 2401.419,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "下课",
+   "approx_time": false
+  },
+  {
+   "group": 192,
+   "start": 2401.72,
+   "end": 2402.56,
+   "role": "student",
+   "speaker": "spk2",
+   "text": "起立",
+   "approx_time": false
+  },
+  {
+   "group": 194,
+   "start": 2404.78,
+   "end": 2405.919,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "谢谢孩子们",
+   "approx_time": false
+  },
+  {
+   "group": 194,
+   "start": 2407.12,
+   "end": 2409.04,
+   "role": "student",
+   "speaker": "全体",
+   "text": "谢谢老师",
+   "approx_time": false
+  },
+  {
+   "group": 194,
+   "start": 2409.16,
+   "end": 2410.96,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "孩子们再见",
+   "approx_time": false
+  },
+  {
+   "group": 194,
+   "start": 2411.68,
+   "end": 2413.6,
+   "role": "student",
+   "speaker": "全体",
+   "text": "老师再见",
+   "approx_time": false
+  },
+  {
+   "group": 194,
+   "start": 2413.84,
+   "end": 2414.59,
+   "role": "teacher",
+   "speaker": "spk1",
+   "text": "请坐",
+   "approx_time": false
+  }
+ ],
+ "aligned_to": "outputs/ab_v5_nosplit/L5",
+ "align_hit_ratio": 0.9797
+}

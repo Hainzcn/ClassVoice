@@ -633,3 +633,137 @@ def test_lexicon_bonus_is_relative_not_absolute():
     assert gap > 0.05           # 绝对口径只有 0.006 左右
     assert info["features"]["spk1"]["lexicon_ratio"] == pytest.approx(0.8)
     assert info["features"]["spk2"]["lexicon_ratio"] == pytest.approx(0.2)
+
+
+# --------------------------------------------------------------------------- #
+# 短句合并：只在同一说话人时并回
+# --------------------------------------------------------------------------- #
+def test_short_answer_kept_when_speaker_changes():
+    """学生两字应答不能被并进教师那句话——L5 实测 18 处 123 字就是这样丢的。"""
+    from src.asr.base import ASRSegment
+    from src.metrics.teaching import merge_short_segments
+    from src.speaker.rttm import Turn
+
+    segs = [
+        ASRSegment(0.0, 3.0, "这是乐曲的什么？", speaker="spk1"),
+        ASRSegment(3.2, 3.8, "高潮", speaker="spk2"),
+    ]
+    turns = [Turn(0.0, 3.1, "spk1"), Turn(3.1, 4.0, "spk2")]
+    out, n = merge_short_segments(segs, turns, min_chars=4)
+    assert n == 0 and len(out) == 2
+    assert out[1].text == "高潮"
+
+
+def test_short_fragment_merged_back_for_same_speaker():
+    """同一个人被换气切开时仍要并回去，否则会产出「说d。」这类碎片。"""
+    from src.asr.base import ASRSegment
+    from src.metrics.teaching import merge_short_segments
+    from src.speaker.rttm import Turn
+
+    segs = [
+        ASRSegment(0.0, 2.0, "这个三极管的结构是这样的", speaker="spk1"),
+        ASRSegment(2.3, 2.6, "对吧", speaker="spk1"),
+    ]
+    turns = [Turn(0.0, 5.0, "spk1")]
+    out, n = merge_short_segments(segs, turns, min_chars=4)
+    assert n == 1 and len(out) == 1
+    assert out[0].text == "这个三极管的结构是这样的对吧"
+    assert out[0].end == 2.6
+
+
+def test_short_merge_respects_gap():
+    """间隔太久的不并：教师说完"好"半分钟后又开口，不是同一句。"""
+    from src.asr.base import ASRSegment
+    from src.metrics.teaching import merge_short_segments
+    from src.speaker.rttm import Turn
+
+    segs = [
+        ASRSegment(0.0, 1.0, "好", speaker="spk1"),
+        ASRSegment(20.0, 24.0, "我们来看第三段", speaker="spk1"),
+    ]
+    turns = [Turn(0.0, 30.0, "spk1")]
+    out, n = merge_short_segments(segs, turns, min_chars=4, max_gap_s=1.5)
+    assert n == 0 and len(out) == 2
+
+
+def test_tokens_to_segments_keeps_short_buffer():
+    """切句层不再并回短片段：此时还没有说话人信息，合并必须延后。"""
+    from src.asr.postprocess import tokens_to_segments
+
+    text = "好同学们我们开始上课"
+    stamps = [[i * 500, i * 500 + 400] for i in range(len(text))]
+    # 第 1 字之后停顿 0.6 s -> 触发一次 flush，切出单字片段
+    stamps = [[0, 400]] + [[1000 + i * 400, 1400 + i * 400] for i in range(len(text) - 1)]
+    segs = tokens_to_segments(text, stamps, pause_s=0.55)
+    assert len(segs) == 2
+    assert segs[0].text == "好"
+
+
+def test_self_question_marked_without_dropping():
+    """设问默认只打标不剔除：人工核算证明过滤会删掉 64% 的真提问。"""
+    from src.metrics.teaching import Utterance, suppress_self_questions
+
+    us = [
+        Utterance(0, 10.0, 11.5, "那它的结构什么样呢？", "spk1", is_question=True),
+        Utterance(1, 11.9, 16.0, "我们来看一看这个三极管的结构图", "spk1"),
+    ]
+    n = suppress_self_questions(us, gap_s=1.0, drop=False)
+    assert n == 1
+    assert us[0].is_question is True     # 仍然计入提问
+    assert us[0].self_question is True   # 但留下标记供报告解释
+
+
+def test_align_tokens_punct_is_zero_width():
+    """标点模型后加的标点没有时间戳，不能让它们参与时长分摊。
+
+    否则一块 37 s 的音频里只识别出一个"是"，就会得到
+    `794.15-831.58 "是。"` 这种 37 s 的假语句，把 DER 的 FA 抬起来。
+    """
+    from src.asr.postprocess import align_tokens
+
+    text = "是。"                      # 2 个字符，其中 1 个是后加的标点
+    stamps = [[794150, 794550]]        # 只有发声的"是"有时间戳
+    out = align_tokens(text, stamps)
+    assert len(out) == 2
+    assert out[0][0] == "是" and out[0][1] == 794.15 and out[0][2] == 794.55
+    assert out[1][0] == "。" and out[1][2] == 794.55   # 零宽，紧跟上一个字
+    assert max(e for _, _, e in out) - min(s for _, s, _ in out) < 1.0
+
+
+def test_align_tokens_multiple_punct_keeps_word_times():
+    from src.asr.postprocess import align_tokens
+
+    text = "好，我们开始。"          # 5 个发声字 + 2 个标点
+    stamps = [[1000, 1300], [1400, 1700], [1700, 2000], [2000, 2300], [2300, 2600]]
+    out = align_tokens(text, stamps)
+    assert len(out) == 7
+    by_char = {c: (s, e) for c, s, e in out if c not in "，。"}
+    assert by_char["好"] == (1.0, 1.3)
+    assert by_char["开"] == (2.0, 2.3)
+    assert [s for c, s, e in out if c == "，"] == [1.3]      # 逗号落在前一字结束处
+
+
+def test_pause_threshold_adapts_to_punctuation():
+    """有标点时句界交给标点，只用超长静音兜底；没有标点时才靠停顿硬切。
+
+    同一段 1.2 s 静音：有标点文本不切（句界已由标点给出），无标点文本必须切。
+    如果不分这两种情形，挂上 CT-Punc 后 pause_s=0.55 会切出「看，」「火，」这类碎片。
+    """
+    from src.asr.postprocess import tokens_to_segments
+
+    # 10 个字，第 5、6 字之间 1.2 s 静音
+    stamps = []
+    t = 0.0
+    for i in range(10):
+        if i == 5:
+            t += 1.2
+        stamps.append([t * 1000, (t + 0.3) * 1000])
+        t += 0.3
+
+    plain = "一二三四五六七八九十"           # 无标点：停顿即句界
+    segs = tokens_to_segments(plain, stamps, pause_s=0.55, punct_pause_s=3.0)
+    assert len(segs) == 2
+
+    punctuated = "一二三四五，六七八九十"      # 有标点：1.2 s 静音不构成句界
+    segs2 = tokens_to_segments(punctuated, stamps, pause_s=0.55, punct_pause_s=3.0)
+    assert len(segs2) == 1

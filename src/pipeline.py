@@ -364,11 +364,12 @@ def run_pipeline(
             min_duration=float(cfg.get_path("metrics.min_utterance_s", 0.3)),
             particles=list(cfg.get_path("metrics.question_particles", []) or []),
             prefixes=list(cfg.get_path("metrics.question_prefixes", []) or []),
-            filter_self_questions=bool(cfg.get_path("metrics.self_question_filter", True)),
+            filter_self_questions=bool(cfg.get_path("metrics.self_question_filter", False)),
             self_question_gap_s=float(cfg.get_path("metrics.self_question_gap_s", 1.0)),
             split_at_turn=bool(cfg.get_path("metrics.split_at_turn", True)),
             split_stats=split_info,
             split_verify=split_verify,
+            min_sentence_chars=int(cfg.get_path("metrics.min_sentence_chars", 4)),
         )
         metrics = compute_metrics(utterances, turns, duration, cfg)
         timeline = timeline_matrix(
@@ -397,6 +398,8 @@ def run_pipeline(
                 r.get("enhance_applied") for r in chunk_records) else 0.0, 4
         ),
         "segments_split_at_turn": split_info.get("segments_split", 0),
+        "segments_merged_short": split_info.get("short_merged", 0),
+        "self_question_marked": split_info.get("self_question_marked", 0),
         "seams_stitched": len(seams),
         "seam_dropped": sum(1 for s in seams if s.get("action") == "drop"),
         "seam_trimmed": sum(1 for s in seams if s.get("action") == "trim"),

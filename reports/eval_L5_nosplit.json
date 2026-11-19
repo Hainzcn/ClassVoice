@@ -1,0 +1,171 @@
+{
+ "tag": "L5_nosplit",
+ "label": "关闭拆句",
+ "run": "outputs/ab_v5_nosplit/L5",
+ "ref": "annot/L5_erquan/ref_aligned_nosplit.json",
+ "teacher": "spk1",
+ "n_utt": 173,
+ "n_ref_groups": 179,
+ "comparable": [
+  "cer_all",
+  "cer_role",
+  "question",
+  "der.conf",
+  "turns",
+  "segmentation"
+ ],
+ "caveat": "真源时间来自旧版切句，MISS/FA/时长占比不可跨版本比较",
+ "der": {
+  "der": 19.92,
+  "miss": 6.88,
+  "fa": 0.976,
+  "conf": 12.064,
+  "n_ref_frames": 147226,
+  "ref_duration_s": 1472.26,
+  "n_ref_speakers": 2,
+  "n_hyp_speakers": 2,
+  "overlap_ratio": 0.0001,
+  "mapping": {
+   "ref0": "hyp0",
+   "ref1": "hyp1"
+  },
+  "hop_s": 0.01
+ },
+ "der_collar1s": {
+  "der": 19.097,
+  "miss": 8.085,
+  "fa": 0.196,
+  "conf": 10.816,
+  "n_ref_frames": 120077,
+  "ref_duration_s": 1200.77,
+  "n_ref_speakers": 2,
+  "n_hyp_speakers": 2,
+  "overlap_ratio": 0.0,
+  "mapping": {
+   "ref0": "hyp0",
+   "ref1": "hyp1"
+  },
+  "hop_s": 0.01
+ },
+ "role_label_acc_maxoverlap": 0.9,
+ "ref_speech_s": 1472.3,
+ "role_confusion": {
+  "refteacher_hypteacher": 90,
+  "refstudent_hypstudent": 65,
+  "refteacher_hypstudent": 10,
+  "refstudent_hypteacher": 8
+ },
+ "role_part_acc": 0.8158,
+ "role_part_n": 190,
+ "role_part_confusion": {
+  "refteacher_hypstudent": 15,
+  "refstudent_hypteacher": 20
+ },
+ "role_part_wrong": [
+  {
+   "text": "是啊，你们看这就是阿炳一天的经历。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 596.5
+  },
+  {
+   "text": "就在这个茫茫月夜月光如萤的晚上，读。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 680.1
+  },
+  {
+   "text": "就在这个月光照水水波映月的晚上，读。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 712.2
+  },
+  {
+   "text": "渐渐的颤渐的他似乎听到了深沉的叹息。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 742.5
+  },
+  {
+   "text": "他拿起了那一把破旧的二胡，对着月光，对着",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 772.0
+  },
+  {
+   "text": "为什么你的第一感受是什么？",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1197.8
+  },
+  {
+   "text": "正好你的第一感受是什么？",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1208.8
+  },
+  {
+   "text": "好你的第一感受是什么？",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1214.5
+  },
+  {
+   "text": "好，这是我们的第一个感受。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1232.9
+  },
+  {
+   "text": "他爱那惠山的清泉，",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1374.5
+  },
+  {
+   "text": "他爱那照照耀清泉的月光。",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1377.2
+  },
+  {
+   "text": "在思索自己走过的人生道路。",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1485.8
+  }
+ ],
+ "cer_all": 0.0243,
+ "cer_role": {
+  "teacher": 0.1629,
+  "student": 0.1543
+ },
+ "segmentation": {
+  "n_utt": 173,
+  "n_ref_groups": 179,
+  "cross_role_utt": 31,
+  "cross_role_ratio": 0.1792,
+  "short_utt": 6,
+  "covered_by": {
+   "teacher": 85,
+   "student": 57,
+   "teacher+student": 31
+  }
+ },
+ "question": {
+  "tp": 16,
+  "fp": 13,
+  "fn": 6,
+  "precision": 0.5517,
+  "recall": 0.7273,
+  "n_ref": 22,
+  "n_hyp": 28
+ },
+ "turns": {
+  "system": 53,
+  "ref": 88
+ },
+ "rtf": 0.0311,
+ "gpu_mb": 3384.0,
+ "split_at_turn": 0
+}

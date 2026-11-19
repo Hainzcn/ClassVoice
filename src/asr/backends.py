@@ -186,6 +186,7 @@ class ParaformerASR:
         punctuation: bool = True,
         punc_model: str = "",
         sentence_pause_s: float = 0.35,
+        punct_pause_s: float = 3.0,
         max_sentence_chars: int = 60,
     ) -> None:
         self.model_id = model_id
@@ -195,6 +196,7 @@ class ParaformerASR:
         self.punctuation = punctuation
         self.punc_model = punc_model
         self.sentence_pause_s = sentence_pause_s
+        self.punct_pause_s = punct_pause_s
         self.max_sentence_chars = max_sentence_chars
         self._model = None
 
@@ -292,6 +294,7 @@ class ParaformerASR:
             offset=offset,
             pause_s=self.sentence_pause_s,
             max_chars=self.max_sentence_chars,
+            punct_pause_s=self.punct_pause_s,
         )
         if not segments:
             # 无时间戳（某些导出不带 predictor）时退化为单片段，时长按音频长度
@@ -394,6 +397,7 @@ def get_backend(cfg, script: Sequence[dict] | None = None):
             punctuation=bool(cfg.get_path("asr.punctuation", True)),
             punc_model=cfg.get_path("asr.punc_model", "") or "",
             sentence_pause_s=float(cfg.get_path("asr.sentence_pause_s", 0.35)),
+            punct_pause_s=float(cfg.get_path("asr.punct_pause_s", 3.0)),
             max_sentence_chars=int(cfg.get_path("asr.max_sentence_chars", 60)),
         )
     if backend == "whisper":

@@ -40,6 +40,7 @@ class Utterance:
     is_question: bool = False
     self_question: bool = False   # 设问（自问自答）：形式是疑问，实质不是提问
     speaker_conf: float = 1.0     # 说话人归属可信度：本句时长中属于该说话人的比例
+    words: list[dict] = field(default_factory=list)  # 逐字时间戳（有则在 transcript.json 里导出）
 
     @property
     def duration(self) -> float:
@@ -62,6 +63,7 @@ class Utterance:
             "speaker_conf": round(self.speaker_conf, 4),
             "is_question": self.is_question,
             "self_question": self.self_question,
+            **({"words": self.words} if self.words else {}),
         }
 
 
@@ -98,26 +100,28 @@ def suppress_self_questions(
     utterances: list["Utterance"],
     *,
     gap_s: float = 1.0,
+    drop: bool = True,
 ) -> int:
-    """过滤课堂里的「设问」：自问自答不算提问。
+    """标记课堂里的「设问」（自问自答），可选是否从提问计数中剔除。
 
     真实录课的讲授式设问密度极高（"那么它的结构什么样呢？我们来看一看"），
-    任何标点模型都会给它补问号；把这种句子算进提问次数会让指标彻底失真
-    （实测不过滤时 5~6 次/分，是正常课堂的 3~10 倍）。规则：
+    任何标点模型都会给它补问号。规则：
 
         判为疑问 + 同一说话人在 gap_s 内还有后续语音 -> 标记 self_question，
-        并从 is_question 中剔除。
+        drop=True 时同时从 is_question 中剔除。
 
-    关键点是**不看后续那句是不是疑问句**：课堂设问常常连着两三个短问句
-    （"基区怎么样呢？/ 多子是什么啊？/ 空穴对不对？"）才接陈述，只看紧邻
-    一句会把整串都留下。
+    关键点是**不看后续那句是不是疑问句**：课堂设问常常连着两三个短问句才接
+    陈述，只看紧邻一句会把整串都留下。
 
-    gap_s 的物理含义是「让出话轮的最短停顿」：1 s 略高于人的应答反应时间，
-    教师若在 1 s 内接着说，说明根本没给回答机会，只能是设问。放宽该值会连带
-    吞掉互动课堂里的真提问——实测 12 片素材上 1.0 s 保留 31 次（0.28 次/分），
-    3.0 s 只剩 14 次，过严。
+    **默认改为只打标不剔除（drop=False）**。人工精校 L5 全课 179 句后的核算
+    证明：设问过滤在互动课堂上召回只有 36.4%（22 条真提问只留 10 条），而
+    {提问 ∪ 设问} 覆盖 22/22——即识别没漏，是过滤在删真提问。根因是学生短
+    应答被并进教师句，教师看起来"问完马上接着说"，于是被判定为自问自答。
+    现在把判定结果作为 `self_question` 字段留给下游（报告里可以写"其中 N 次
+    为设问式追问"），而不是替使用者做减法。
 
-    学生作答（换人）与留白提问不受影响。返回被剔除的条数。
+    单向讲授场景仍可显式打开 drop：`metrics.self_question_filter: true`。
+    返回被标记的条数。
     """
     n = 0
     for i, cur in enumerate(utterances):
@@ -128,8 +132,9 @@ def suppress_self_questions(
             continue
         if nxt.start - cur.end > gap_s:
             continue
-        cur.is_question = False
         cur.self_question = True
+        if drop:
+            cur.is_question = False
         n += 1
     return n
 
@@ -325,6 +330,53 @@ def split_segments_by_turns(
     return out, n_split
 
 
+def merge_short_segments(
+    segments: list[ASRSegment],
+    turns: list[Turn],
+    *,
+    min_chars: int = 4,
+    max_gap_s: float = 1.5,
+) -> tuple[list[ASRSegment], int]:
+    """把过短的识别片段并回上一句，**但只在同一说话人时并**。
+
+    这修的是个真实缺陷。`tokens_to_segments` 里"短于 min_chars 就并回上一句"
+    只看字数、看不到说话人（切句发生在日志之前），于是互动课堂里学生两三个字
+    的应答被并进了教师那句话：
+
+        「…这是乐曲的什么？」+ 学生「高潮」   ->  「…这是乐曲的什么高来，谁来读…」
+
+    人工精校 L5 后发现 18 处、123 字被这样吞掉，而且并进去的字落在教师名下，
+    连带把「学生」判成「教师」、把真提问判成设问。现在的规则：
+
+        过短片段 + 与上一句同一说话人 + 间隔 <= max_gap_s  -> 并回（保留旧行为）
+        过短片段 + 换了人                                  -> 独立成句（学生应答要留下）
+
+    不丢任何片段：即使不并，也照样输出，最多是句子里多了"嗯""对"。
+    """
+    if not segments:
+        return segments, 0
+
+    out: list[ASRSegment] = []
+    n_merged = 0
+    for seg in sorted(segments, key=lambda s: s.start):
+        text = (seg.text or "").strip()
+        if not text:
+            continue
+        if out and len(text) < min_chars:
+            prev = out[-1]
+            spk_cur = seg.speaker or assign_speaker(seg, turns)
+            spk_prev = prev.speaker or assign_speaker(prev, turns)
+            gap = seg.start - prev.end
+            if spk_cur == spk_prev and gap <= max_gap_s:
+                prev.text = (prev.text + text).strip()
+                prev.end = round(max(prev.end, seg.end), 3)
+                prev.words.extend(seg.words)
+                n_merged += 1
+                continue
+        out.append(seg)
+    return out, n_merged
+
+
 def build_utterances(
     segments: list[ASRSegment],
     turns: list[Turn],
@@ -332,18 +384,35 @@ def build_utterances(
     min_duration: float = 0.3,
     particles: list[str] | None = None,
     prefixes: list[str] | None = None,
-    filter_self_questions: bool = True,
+    filter_self_questions: bool = False,
     self_question_gap_s: float = 3.0,
     split_at_turn: bool = True,
     split_stats: dict | None = None,
     split_verify=None,
+    min_sentence_chars: int = 0,
 ) -> list[Utterance]:
-    """识别片段 -> Utterance 列表（补说话人、过滤过短、标记提问）。"""
+    """识别片段 -> Utterance 列表（合并短句、补说话人、过滤过短、标记提问）。
+
+    顺序有讲究，三步不能换：
+
+        1. merge_short_segments：先把"同一人被停顿切开"的碎片合回去；
+        2. split_segments_by_turns：再按说话人把"一句横跨两人"的拆开；
+        3. 标提问/设问。
+
+    颠倒 1、2 会让拆句去处理本可以靠合并解决的碎片，产生「嗯/对」这类残句。
+    """
+    merged_stats: dict = {}
+    if min_sentence_chars > 0:
+        segments, n_merged = merge_short_segments(
+            segments, turns, min_chars=min_sentence_chars
+        )
+        merged_stats["short_merged"] = n_merged
     if split_at_turn:
         segments, n_split = split_segments_by_turns(segments, turns, verify_sim=split_verify)
-        if split_stats is not None:
-            split_stats["segments_split"] = n_split
-            split_stats["segments_in"] = len(segments)
+        merged_stats["segments_split"] = n_split
+        merged_stats["segments_in"] = len(segments)
+    if split_stats is not None:
+        split_stats.update(merged_stats)
     out: list[Utterance] = []
     for seg in sorted(segments, key=lambda s: s.start):
         if seg.duration < min_duration or not seg.text.strip():
@@ -359,10 +428,16 @@ def build_utterances(
                 confidence=float(seg.confidence),
                 is_question=is_question(seg.text, particles, prefixes),
                 speaker_conf=_speaker_confidence(seg, speaker, turns),
+                words=list(seg.words),
             )
         )
-    if filter_self_questions:
-        suppress_self_questions(out, gap_s=self_question_gap_s)
+    # 设问永远打标，是否剔除由 filter_self_questions 决定（默认只打标）。
+    if out:
+        n_self = suppress_self_questions(
+            out, gap_s=self_question_gap_s, drop=filter_self_questions
+        )
+        if split_stats is not None:
+            split_stats["self_question_marked"] = n_self
     return out
 
 
@@ -603,6 +678,11 @@ def compute_metrics(
 
     questions_total = sum(1 for u in ordered if u.is_question)
     teacher_questions = sum(1 for u in ordered if u.is_question and u.speaker == teacher)
+    # 设问（自问自答）不再从提问里剔除，而是在旁边给一个"有效提问"口径：
+    # 报告里可以写"提问 26 次，其中 17 次为设问式自问，有效留白提问 9 次"，
+    # 既不丢真提问，又保留原来的可解释性。
+    self_questions = sum(1 for u in ordered if u.self_question)
+    questions_effective = sum(1 for u in ordered if u.is_question and not u.self_question)
 
     # --- 语速曲线 ---
     n_bins = max(1, int(np.ceil(total_s / bins))) if total_s > 0 else 1
@@ -640,6 +720,8 @@ def compute_metrics(
             "student_talk_ratio_of_speech": round(student_ratio, 4),
             "teacher_speaking_rate_cpm": teacher_stats.get("speaking_rate_cpm", 0.0),
             "questions_total": questions_total,
+            "questions_effective": questions_effective,
+            "self_questions": self_questions,
             "teacher_questions": teacher_questions,
             "questions_per_min": round(questions_total / (total_s / 60.0), 2) if total_s > 0 else 0.0,
             "turn_switches": switches,

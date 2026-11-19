@@ -81,6 +81,12 @@ python scripts/run_lecture_test.py --all --chunk-s 600 --chunks-per-file 2 \
     --set asr.backend=paraformer --set asr.device=cuda
 #   -> reports/lecture_test.md 与 reports/lecture_test.json（数值由脚本生成）
 
+# 用人工真源评价任意一次运行（CER / 提问 P-R / 角色正确率 / 断句 / 话轮）
+python scripts/annot_to_ref.py                       # 标注表 -> 真源（一次性）
+python scripts/align_ref.py --run outputs/xxx        # 真源对齐到该次运行的逐字时间戳
+python scripts/eval_vs_ref.py --run outputs/xxx --ref annot/L5_erquan/ref_aligned.json
+python scripts/compare_runs.py reports/eval_A.json reports/eval_B.json --out reports/opt_compare.md
+
 # 网页端（需 pip install gradio）
 python -m src.app.webapp --config configs/base.yaml
 ```
@@ -100,7 +106,7 @@ src/
   app/            M6 Gradio 页面与统一绘图风格
   pipeline.py     六层编排（含耗时、RTF、显存记录）
 scripts/           数据生成、单条流水线、批量实验、制表、跑测与诊断
-tests/             单元/集成测试（pytest，48 条）
+tests/             单元/集成测试（pytest，56 条）
 tools/mdreport/    md → DOCX 排版工具（最终报告交付用）
 docs/              全部文档
   PLAN.md          项目计划书
@@ -110,6 +116,9 @@ docs/              全部文档
   PROGRESS.md      进度记录与待办
   RELATED_WORK.md  相关工作与开源项目调研
   course/          课程原始要求（考核方案、报告模板）
+annot/             人工标注与真源（入库）
+  L5_erquan_标注.xlsx   教师逐句精校的标注表（说话人 / 文本 / 是否提问）
+  L5_erquan/            由标注表生成的评测真源：ref.json / ref.rttm / ref.txt
 data/              数据挂载点（不入库）；lecture/ 存 L1–L6 六份实录素材
 outputs/           流水线产物（不入库）
 reports/           跑测与 A/B 对比结果（入库，文档引用其数值）

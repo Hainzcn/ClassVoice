@@ -79,7 +79,8 @@ def main() -> int:
     print(f"教师讲授占比: {summary.get('teacher_talk_ratio_of_speech', 0) * 100:.1f}%")
     print(f"学生发言占比: {summary.get('student_talk_ratio_of_speech', 0) * 100:.1f}%")
     print(f"语速        : {summary.get('teacher_speaking_rate_cpm', 0):.1f} 字/分")
-    print(f"提问        : {summary.get('teacher_questions')} 次 (合计 {summary.get('questions_total')})")
+    print(f"提问        : 教师 {summary.get('teacher_questions')} 次 / 全体 {summary.get('questions_total')} 次"
+          f"（其中设问 {summary.get('self_questions', 0)}，有效 {summary.get('questions_effective', 0)}）")
     print(f"话轮切换    : {summary.get('turn_switches')} 次")
     print(f"静音        : {result.metrics.get('silence', {}).get('total_s', 0):.1f} s "
           f"({result.metrics.get('silence', {}).get('ratio', 0) * 100:.1f}%)")
