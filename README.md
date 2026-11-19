@@ -99,9 +99,21 @@ src/
   evaluate/       DER、CER、cpCER、边界 F1、实验汇总
   app/            M6 Gradio 页面与统一绘图风格
   pipeline.py     六层编排（含耗时、RTF、显存记录）
-scripts/           数据生成、单条流水线、批量实验、制表
-tests/             25 个单元/集成测试
-docs/              架构说明、模块接口、实验手册、进度记录
+scripts/           数据生成、单条流水线、批量实验、制表、跑测与诊断
+tests/             单元/集成测试（pytest，48 条）
+tools/mdreport/    md → DOCX 排版工具（最终报告交付用）
+docs/              全部文档
+  PLAN.md          项目计划书
+  ARCHITECTURE.md  架构、数据流、算法细节
+  INTERFACES.md    模块接口契约
+  EXPERIMENTS.md   实验矩阵与结果口径
+  PROGRESS.md      进度记录与待办
+  RELATED_WORK.md  相关工作与开源项目调研
+  course/          课程原始要求（考核方案、报告模板）
+data/              数据挂载点（不入库）；lecture/ 存 L1–L6 六份实录素材
+outputs/           流水线产物（不入库）
+reports/           跑测与 A/B 对比结果（入库，文档引用其数值）
+work/              临时调试中间产物（不入库）
 ```
 
 ## 4. 模块状态
@@ -194,8 +206,13 @@ asr:     { backend: paraformer }
 
 ## 8. 文档
 
+全部文档集中在 `docs/`：
+
+- `docs/PLAN.md` — 项目计划书
 - `docs/ARCHITECTURE.md` — 架构、数据流、算法细节、关键取舍与踩坑记录
 - `docs/INTERFACES.md` — 模块接口契约（供 5 人分工并行开发）
 - `docs/EXPERIMENTS.md` — 实验矩阵、运行方式、结果口径与现状
 - `docs/PROGRESS.md` — 进度与待办
-- `PLAN.md`（`docx/`） — 项目计划书
+- `docs/RELATED_WORK.md` — 相关工作检索与开源项目对比
+- `docs/course/` — 课程考核方案与报告模板（原始要求）
+

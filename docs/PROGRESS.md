@@ -3,6 +3,20 @@
 > 按 PLAN 第 6 章"每周一次进度对齐，按已完成 / 进行中 / 阻塞三态更新"维护。
 > 本文件是过程材料，最终随交付物一并提交。
 
+## 2026-11-19 目录整理：文档归一、素材去重
+
+原先仓库里同时存在 `docs/` 与 `docx/`（都是 markdown 文档）、`tests/`（pytest 用例）
+与 `test/`（6 份 mp3 素材），职责重叠导致"新写的文档该放哪"每次都要判断。整理原则：
+**文档只有 `docs/`，测试只有 `tests/`，音频素材属于数据，走 `data/`。**
+
+- `docx/PLAN.md` → `docs/PLAN.md`；两份课程文件 → `docs/course/`
+  （`考核方案.md`、`考核报告模板.md`，原文保留）。`docx/` 目录删除。
+- `test/` 的 6 份 mp3 与 `data/lecture/L1–L6` **逐一 md5 相同**（191 MB 纯重复），
+  校验后删除 `test/`；`scripts/run_lecture_test.py` 早已默认读 `data/lecture`，无需改代码。
+- 同步更新 `README.md` 的目录树与文档索引、`docs/PLAN.md` 7.3 节的目标目录结构。
+- 顺带核对：`tools/mdreport/` 是 md→DOCX 排版工具（保留在 `tools/`）、`reports/` 是
+  入库的跑测结果（`outputs/` 不入库，二者职责不重叠），均无需移动。
+
 ## 2026-11-19 先看别人做到哪一步：相关工作检索 + 两处借用的落地
 
 此前说话人日志的改动一直是"发现问题 → 就地打补丁"，没有先确认同类系统怎么解。
@@ -247,7 +261,8 @@ CT-Punc 会让问句数变多而不是变少（37 → 50），因为课堂设问
   datasets 3.6.0 / gradio 6.32.0，torch 用 constraints 钉住未被升级。原 `k230-yolo-v8` 已删除。
 - **模型缓存迁到项目内** `models/modelscope`（1.98 GB，41 个文件，原 `~/.cache/modelscope` 已删），
   以用户环境变量 `MODELSCOPE_CACHE` 指向，运行脚本无需再下载。
-- `data/lecture` 从 `test/` 重新复制 4 份 mp3 并解码 16 kHz wav；`outputs/` 全量重跑重建。
+- `data/lecture` 存放 4 份 mp3（当时从临时目录复制而来，该临时目录后已合并删除）并解码 16 kHz wav；
+  `outputs/` 全量重跑重建。
 - 重跑结果与切换前一致：12 片 112.1 min，整体 **RTF 0.028**、显存 **998 MB**，说话人全部判为 1 人。
 
 ## 2026-11-18（续）真实录课端到端验证

@@ -243,26 +243,37 @@
 
 ```
 7/
-├── PLAN.md
-├── 数字语音处理课程考核报告.md          # 最终报告（按模板）
 ├── README.md
 ├── requirements.txt                     # 版本锁定
-├── configs/                             # 各组实验配置
+├── configs/                             # base.yaml + E1–E6 实验配置（只写差异项）
 ├── src/
 │   ├── preprocess/                      # M1 解码、重采样、归一化
 │   ├── segment/                         # M2 VAD、自适应分块
 │   ├── speaker/                         # M3 嵌入、分层聚类、RTTM 读写
-│   ├── asr/                             # M4 识别封装、时间戳对齐
+│   ├── enhance/                         # 改进点 C：SNR 估计、门控与回退
+│   ├── asr/                             # M4 识别封装、逐字时间戳、接缝去重
 │   ├── metrics/                         # M5 结构化指标
-│   ├── evaluate/                        # DER、CER、cpWER、边界 F1
+│   ├── evaluate/                        # DER、CER、cpCER、边界 F1
 │   └── app/                             # M6 Gradio 页面
-├── scripts/
-│   ├── run_pipeline.py                  # 端到端入口
-│   ├── run_experiments.py               # 批量跑 E1–E6
-│   └── make_tables.py                   # metrics.json → 图表
+├── scripts/                             # 跑测、实验、制表脚本
+├── tests/                               # 单元/集成测试（pytest）
+├── tools/mdreport/                       # md → DOCX 排版工具（最终交付用）
+├── docs/                                # 全部文档统一放这里
+│   ├── PLAN.md                          # 项目计划（本文件）
+│   ├── ARCHITECTURE.md                  # 架构与算法细节
+│   ├── INTERFACES.md                    # 模块接口契约
+│   ├── EXPERIMENTS.md                   # 实验矩阵与结果口径
+│   ├── PROGRESS.md                      # 进度记录与待办
+│   ├── RELATED_WORK.md                  # 相关工作与开源项目调研
+│   ├── 课程考核报告.md                   # 最终报告（按 course/ 模板撰写）
+│   └── course/                          # 课程原始要求
+│       ├── 考核方案.md
+│       └── 考核报告模板.md
 ├── data/                                # 数据挂载点（不入库）
-├── exp/                                 # E1–E6 实验记录（不入库）
-└── reports/assets/                      # 图表与截图
+│   └── lecture/                         # 六份实录素材 L1–L6
+├── outputs/                             # 流水线产物（不入库）
+├── reports/                             # 跑测与 A/B 结果（入库，供文档引用）
+└── work/                                # 临时调试中间产物（不入库）
 ```
 
 数据与实验产物不纳入版本控制，`.gitignore` 已在仓库中配置。
