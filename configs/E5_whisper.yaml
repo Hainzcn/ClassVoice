@@ -1,5 +1,6 @@
 # E5：Whisper-small（对照）
 # 用法：python scripts/run_pipeline.py --audio <file> --config configs/E5_whisper.yaml
 
-asr:/n  backend: whisper
+asr:
+  backend: whisper
   whisper_model: small

@@ -1,0 +1,28 @@
+# =============================================================================
+# E10 部署优化：batch size / 精度 / 设备
+# -----------------------------------------------------------------------------
+# 只动运行时参数，模型与算法完全不变，因此 CER 与角色正确率必须保持一致
+# （精度变化允许有极小抖动，报告里要给出实际差值）。
+#
+# 变体（脚本生成）：
+#   b1 / b4 / b8      runtime.asr_batch.size
+#   fp16              asr.precision=fp16（CUDA 下 torch.autocast）
+#   int8              asr.precision=int8（Paraformer 无量化权重 -> 直接报错，
+#                     报告里记为 unavailable 并给出原因，不编造数字）
+#   cpu               asr.device=cpu（同时把 VAD/声纹放 CPU）
+#   onnx_vad          vad.backend=silero（ONNX Runtime）
+# 缓存打开后第二次跑应显著降低 RTF；脚本会单独报 cache.hit_rate。
+# =============================================================================
+runtime:
+  cache:
+    enabled: true
+    dir: work/cache_ext
+  asr_batch:
+    enabled: true
+    size: 4
+  speaker_batch:
+    size: 8
+  track_memory: true
+
+asr:
+  precision: fp32

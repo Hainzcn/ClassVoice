@@ -1,7 +1,8 @@
 # E3 改进点 C：按 SNR 门控 + 一致性回退
 # 用法：python scripts/run_pipeline.py --audio <file> --config configs/E3_gated.yaml
 
-enhance:/n  mode: gated
+enhance:
+  mode: gated
   snr_threshold_db: 12.0
   consistency_check: true
   rollback_margin: 0.02

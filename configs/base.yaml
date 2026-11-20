@@ -24,7 +24,7 @@ preprocess:
   trim_tail_s: 0.3            # 首尾各保留的余量，防止裁掉起始辅音
 
 vad:
-  backend: energy             # energy | fsmn
+  backend: energy             # energy | fsmn | silero（backends.vad.name 优先）
   frame_ms: 25
   hop_ms: 10
   # 自适应噪声门限：帧能量高于局部噪声底 thr 判为语音
@@ -37,7 +37,13 @@ vad:
   min_speech_ms: 150
   min_gap_ms: 400            # 短于 400 ms 的停顿视为句内停顿（hangover）
   pad_ms: 80
+  device: auto
   fsmn_model: iic/speech_fsmn_vad_zh-cn-16k-common-pytorch
+  # Silero VAD：本地 ONNX 权重路径（留空则回退 torch.hub / silero-vad 包）
+  silero_model: ""
+  silero_threshold: 0.5
+  silero_min_speech_ms: 250
+  silero_min_silence_ms: 100
 
 chunking:
   strategy: adaptive          # adaptive | fixed
@@ -125,11 +131,17 @@ enhance:
   rollback_margin: 0.02
 
 asr:
-  backend: mock               # mock | paraformer | whisper
+  backend: paraformer         # paraformer | whisper | sensevoice | mock（需 allow_mock）
   paraformer_model: iic/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch
   whisper_model: small
   sensevoice_model: iic/SenseVoiceSmall   # E5 对比模型；不输出词级时间戳，句子粒度=分块粒度
   device: auto
+  # 精度：fp32 | fp16 | int8 | int8_float16
+  #   fp16 走 torch.autocast（CUDA）；faster-whisper 走 compute_type；
+  #   Paraformer 的 int8 需要量化权重，仓库内未提供，显式设置会直接报错。
+  precision: fp32
+  # mock 只允许联调：正式实验必须为 false（NEXT.md 六.7 禁止 mock 数字进报告）
+  allow_mock: false
   hotword: ""                 # Paraformer 热词，逗号分隔
   punctuation: true           # 规则化标点（无标点模型时按问句/陈述补 。/？）
   # CT-Punc：按语义给句界与标点。挂上后 funasr 返回 sentence_info，
@@ -148,6 +160,103 @@ asr:
   seam_dedupe: true           # 相邻块重叠部分若重复，保留更完整的一条
   seam_min_match: 4           # 视为重复的最短公共子串（净字符数）
   seam_max_gap_s: 0.35        # 两条片段间隔超过该值视为真实停顿，不去重（宁漏不误删）
+
+# =============================================================================
+# 统一模型后端（NEXT.md 第三项改进）
+# -----------------------------------------------------------------------------
+# 这里的 name/model 优先于上面各段的旧键；命令行 --set 的优先级最高。
+# 好处：换模型只改这一段，pipeline.py 里没有任何模型分支。
+# =============================================================================
+backends:
+  vad:
+    name: fsmn
+    model: iic/speech_fsmn_vad_zh-cn-16k-common-pytorch
+  speaker:
+    name: campplus
+    model: iic/speech_campplus_sv_zh-cn_16k-common
+  asr:
+    name: paraformer
+    model: iic/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch
+  punctuation:
+    name: ct_punc
+    model: iic/punc_ct-transformer_cn-en-common-vocab471067-large
+  alignment:
+    name: acoustic
+    model: ""
+  overlap:
+    name: disabled
+    model: ""
+
+punctuation:
+  name: ct_punc               # rule | ct_punc（留空则按 asr.punc_model 自动推断）
+  model: iic/punc_ct-transformer_cn-en-common-vocab471067-large
+  device: auto
+
+# =============================================================================
+# 强制对齐（NEXT.md 第二项改进）
+# -----------------------------------------------------------------------------
+# 在 ASR 之后独立跑一层，只改时间范围、不改文本。三种后端：
+#   asr_timestamp  基线：直接用 Paraformer 逐字时间戳（E7 baseline）
+#   acoustic       音频接地：语音活动累积分配 + 能量谷吸附（默认，零权重）
+#   ctc_wav2vec2   真 CTC 强制对齐（需自备字符级 CTC 权重与字表）
+# 失败/低置信自动回退到 Paraformer 时间戳，并在每句每字上留痕。
+# =============================================================================
+alignment:
+  enabled: true
+  backend: acoustic
+  model: ""
+  vocab: ""
+  device: auto
+  min_confidence: 0.25        # 低于该值视为对齐不可用 -> 回退
+  fallback_to_asr_timestamp: true
+  frame_ms: 25
+  hop_ms: 10
+  max_shift_s: 0.8            # 相对 ASR 时间戳的最大位移，保证不脱离全局坐标
+  search_ms: 120              # 边界吸附的搜索半径
+  edge_search_s: 0.35         # 句首/句尾吸附半径
+  activity_threshold_db: 5.0
+  max_word_chars: 4           # 词组级"词"的最大字数（中文无空格）
+
+# =============================================================================
+# 重叠语音检测（NEXT.md 第三项改进）
+# -----------------------------------------------------------------------------
+# disabled  关闭（默认）：所有重叠指标输出 null + 原因，不以 0 代替
+# heuristic 双基频 + 谱平坦度证据，零权重，召回偏低但可作下界
+# pyannote  overlapped-speech-detection 适配器（需 HF 权重与 token）
+# 默认关闭的理由：错误的 overlap 掩码会把正常语音从 DER 分母里挪走，
+# 读数会变好看但结论是错的。E8 的三组对照才是它的验收方式。
+# =============================================================================
+overlap:
+  name: disabled
+  model: pyannote/overlapped-speech-detection
+  device: auto
+  hop_ms: 20
+  win_ms: 40
+  min_peak: 0.30
+  flatness_max: 0.35
+  min_duration_s: 0.25
+  merge_gap_s: 0.20
+  f0_min_hz: 70
+  f0_max_hz: 400
+
+# =============================================================================
+# 运行时优化（NEXT.md 第四项改进）
+# -----------------------------------------------------------------------------
+# 缓存键 = 音频哈希 + 模型名 + 模型版本 + 配置哈希 + 采样率 + 处理区间，
+# 任何一项变化都会 miss（防止"换了模型复用旧缓存"产出错数）。
+# 默认关闭磁盘缓存：第一次跑要的是可复现的干净基线；做重复实验时再打开。
+# =============================================================================
+runtime:
+  cache:
+    enabled: false
+    dir: work/cache
+  asr_batch:
+    enabled: false
+    size: 4                   # E10 扫 1 / 4 / 8
+  speaker_batch:
+    size: 8                   # 声纹批量提取的桶大小
+  offload_after_use: false    # 大模型推理后释放/卸载
+  track_memory: true
 
 metrics:
   # 教师角色推断：auto 走多信号加权打分（见 score_speaker_roles）；

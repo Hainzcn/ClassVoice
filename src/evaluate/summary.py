@@ -49,6 +49,18 @@ def evaluate_result(
         "teacher_talk_ratio": result.metrics.get("summary", {}).get("teacher_talk_ratio_of_speech"),
         "teacher_cpm": result.metrics.get("summary", {}).get("teacher_speaking_rate_cpm"),
         "questions": result.metrics.get("summary", {}).get("questions_total"),
+        # 新增层（对齐 / 重叠 / 运行时）的可追溯字段
+        "alignment_backend": (result.meta.get("alignment") or {}).get("backend"),
+        "alignment_fallback": (result.meta.get("alignment") or {}).get("n_fallback"),
+        "alignment_confidence": (result.meta.get("alignment") or {}).get("mean_confidence"),
+        "overlap_ratio": ((result.metrics.get("overlap") or {}).get("stats") or {}).get("overlap_ratio")
+        if isinstance((result.metrics.get("overlap") or {}).get("stats"), dict) else None,
+        "overlap_det_f1": ((result.metrics.get("overlap") or {}).get("detection") or {}).get("f1")
+        if isinstance((result.metrics.get("overlap") or {}).get("detection"), dict) else None,
+        "cpu_rss_mb": (result.meta.get("resources") or {}).get("cpu_rss_mb"),
+        "gpu_util_mean": (result.meta.get("resources") or {}).get("gpu_util_mean"),
+        "cache_hit_rate": ((result.meta.get("runtime") or {}).get("cache") or {}).get("hit_rate")
+        if isinstance((result.meta.get("runtime") or {}).get("cache"), dict) else None,
     }
 
     if ref_turns:

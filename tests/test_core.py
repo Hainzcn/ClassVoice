@@ -1025,3 +1025,42 @@ def test_resegment_skips_short_and_too_few_words():
                                switch_margin=0.10)
     assert res.n_split == 0
     assert len(utts) == 2
+
+
+# --------------------------------------------------------------------------- #
+# 二分类标注链路（老师/学生，旁白不计入课堂指标）
+# --------------------------------------------------------------------------- #
+def _annot_module():
+    import importlib.util
+
+    path = Path(__file__).resolve().parents[1] / "scripts" / "annot_to_ref.py"
+    spec = importlib.util.spec_from_file_location("annot_to_ref", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_to_role_accepts_two_class_labels():
+    m = _annot_module()
+    assert m.to_role("老师", "老师") == "teacher"
+    assert m.to_role("教师", "spk1") == "teacher"
+    assert m.to_role("学生", "老师") == "student"
+    assert m.to_role("全体", "老师") == "student"
+    assert m.to_role("旁白", "老师") == "other"
+    assert m.to_role("非语音", "老师") == "other"
+
+
+def test_allocate_drops_other_roles():
+    m = _annot_module()
+    groups = [{
+        "row": 2, "index": 1, "start": 0.0, "end": 4.0,
+        "sys_speaker": "spk1", "speaker_conf": 1.0, "sys_text": "x",
+        "is_question": False, "answered": False,
+        "parts": [
+            {"speaker": "老师", "role": "teacher", "text": "同学们好"},
+            {"speaker": "旁白", "role": "other", "text": "课后独白"},
+        ],
+    }]
+    flat = m.allocate(groups)
+    assert [u["role"] for u in flat] == ["teacher"]
+    assert abs((flat[0]["end"] - flat[0]["start"]) - 4.0) < 1e-6

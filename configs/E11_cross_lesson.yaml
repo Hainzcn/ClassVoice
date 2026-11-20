@@ -1,0 +1,51 @@
+# =============================================================================
+# E11 跨课泛化：在 L5 上调参、冻结，再到 L6 验证
+# -----------------------------------------------------------------------------
+# 纪律（NEXT.md 六.E11）：
+#   1. 所有参数在 L5 上定稿后写入本文件；
+#   2. 在 L6 / 新录音上只用本文件，不再改参；
+#   3. 若根据 L6 结果回调过参数，L6 就不能再作为泛化结果 —— 必须另找课堂。
+#
+# 本文件的取值全部来自 L5 的既有结论（reports/*.md），没有一处是按 L6 调的：
+#   - 聚类阈值 0.45 / 短段 0.45：L5 扫描稳定区间
+#   - 重聚 switch_margin 0.08：L5 扫描最优
+#   - 跨角色切句 min_split_s 3.5 / switch_margin 0.30：L5 扫描最优
+#   - 对齐 max_shift_s 0.8 / search_ms 120：与音频时长无关的通用值
+# =============================================================================
+speaker:
+  clustering:
+    distance_threshold: 0.45
+    short_assign_threshold: 0.45
+    hierarchical: true
+    tiny_cluster_s: 8.0
+  recluster:
+    enabled: true
+    margin: 0.05
+    sim_floor: 0.45
+    switch_margin: 0.08
+    guard_isolated: false
+  resegment:
+    enabled: true
+    win_s: 2.0
+    hop_s: 0.4
+    min_split_s: 3.5
+    min_part_s: 0.9
+    switch_margin: 0.30
+
+chunking:
+  strategy: adaptive
+  min_chunk_s: 15.0
+  max_chunk_s: 40.0
+
+alignment:
+  enabled: true
+  backend: acoustic
+  min_confidence: 0.25
+  max_shift_s: 0.8
+  search_ms: 120
+
+metrics:
+  teacher_role: auto
+  split_at_turn: true
+  min_sentence_chars: 4
+  self_question_filter: false

@@ -1,7 +1,12 @@
 # E6：效率验收（默认最优配置）
 # 用法：python scripts/run_pipeline.py --audio <file> --config configs/E6_efficiency.yaml
 
-chunking:/n  strategy: adaptive
-speaker:/n  clustering:/n    hierarchical: true
-enhance:/n  mode: gated
-asr:/n  backend: paraformer
+chunking:
+  strategy: adaptive
+speaker:
+  clustering:
+    hierarchical: true
+enhance:
+  mode: gated
+asr:
+  backend: paraformer

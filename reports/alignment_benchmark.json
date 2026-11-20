@@ -1,0 +1,53 @@
+{
+  "lesson": "L5",
+  "n_items": 24,
+  "n_segments": 15,
+  "spliced_duration_s": 115.03,
+  "gap_s": 1.0,
+  "variants": {
+    "asr_timestamp": {
+      "n_items": 24,
+      "n_matched": 24,
+      "n_items_1to1": 4,
+      "item_start_mae_ms": null,
+      "item_end_mae_ms": null,
+      "item_boundary_mae_ms": null,
+      "boundary_reason": "1:1 配对仅 4 句（<8），边界误差样本不足；ASR 把多句合成一段，任何对齐器都无法同时贴合多个构造边界",
+      "char_mae_ms_approx": 3817.6,
+      "n_chars_scored": 643,
+      "silence_encroach_ratio": 0.0875,
+      "voiced_duration_s": 205.14,
+      "n_segments_aligned": 32,
+      "n_fallback": 0,
+      "timestamp_sources": {
+        "asr_timestamp": 32
+      },
+      "reference": {
+        "item_boundary": "拼接位置（构造真值，严格；只用 1:1 配对句，边界取自对齐后字符跨度）",
+        "char": "片段内均匀语速线性插值（近似口径，报告需注明）"
+      }
+    },
+    "acoustic": {
+      "n_items": 24,
+      "n_matched": 24,
+      "n_items_1to1": 4,
+      "item_start_mae_ms": null,
+      "item_end_mae_ms": null,
+      "item_boundary_mae_ms": null,
+      "boundary_reason": "1:1 配对仅 4 句（<8），边界误差样本不足；ASR 把多句合成一段，任何对齐器都无法同时贴合多个构造边界",
+      "char_mae_ms_approx": 3789.6,
+      "n_chars_scored": 643,
+      "silence_encroach_ratio": 0.204,
+      "voiced_duration_s": 288.48,
+      "n_segments_aligned": 32,
+      "n_fallback": 0,
+      "timestamp_sources": {
+        "acoustic_activity": 32
+      },
+      "reference": {
+        "item_boundary": "拼接位置（构造真值，严格；只用 1:1 配对句，边界取自对齐后字符跨度）",
+        "char": "片段内均匀语速线性插值（近似口径，报告需注明）"
+      }
+    }
+  }
+}

@@ -23,6 +23,11 @@ class ASRSegment:
     confidence: float = 1.0
     speaker: str | None = None
     words: list[dict] = field(default_factory=list)   # [{"text","start","end"}]
+    # 强制对齐层写入的溯源字段（见 src/alignment）
+    word_spans: list[dict] = field(default_factory=list)  # 词组级时间戳
+    timestamp_source: str = ""          # asr_timestamp / acoustic_activity / ctc_wav2vec2
+    alignment_confidence: float | None = None
+    alignment_fallback: bool = False
 
     @property
     def duration(self) -> float:

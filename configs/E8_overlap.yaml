@@ -1,0 +1,25 @@
+# =============================================================================
+# E8 重叠语音：关 / 开 / 开 + 词级时间分配（多说话人归属）
+# -----------------------------------------------------------------------------
+# 默认只开启发式检测器（零权重）。若已安装 pyannote.audio 并接受模型条款，
+# 把 name 改成 pyannote 即可对比"模型 vs 启发式"。
+# 三个变体由脚本覆盖：
+#   off            overlap.name=disabled
+#   heuristic      overlap.name=heuristic
+#   heuristic+word overlap.name=heuristic + alignment.enabled=true，
+#                  并允许一个时间区间挂多个 speaker（transcript 里能看到 spk1|spk2）
+# =============================================================================
+overlap:
+  name: heuristic
+  hop_ms: 20
+  win_ms: 40
+  min_peak: 0.30
+  flatness_max: 0.35
+  min_duration_s: 0.25
+  merge_gap_s: 0.20
+  f0_min_hz: 70
+  f0_max_hz: 400
+
+alignment:
+  enabled: true
+  backend: acoustic

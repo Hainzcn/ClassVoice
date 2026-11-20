@@ -62,3 +62,7 @@ models/
 .cache/
 .pytest_cache/
 
+
+# --- 扩展实验结果（E7–E11 产物，可由 scripts/run_extended_experiments.py 重跑）---
+exp_ext/
+!annot/**/*.rttm

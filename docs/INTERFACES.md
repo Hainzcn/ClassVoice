@@ -131,7 +131,14 @@ normalize_text(text) -> str
 1. 返回时间戳**必须是全局时间轴**（已加 `offset`），单位秒。
 2. 句子按时间升序；`end > start`。
 3. 置信度 ∈ [0,1]；无法给出时填 1.0 并在文档中说明（当前 Paraformer 即如此）。
-4. 后端自报 `name`；`name == "mock"` 会被标记 `simulated=true` 并拦截实验脚本。
+4. 后端自报 `name`；`name == "mock"` 会被标记 `simulated=true` 并拦截实验脚本；
+   `asr.allow_mock=false`（默认）时直接抛 `BackendUnavailable`，不允许静默回退。
+5. `ASRSegment` 除 `start/end/text/confidence` 外还带对齐相关字段：
+   `words: list[Word]`、`word_spans: list[WordSpan]`、`timestamp_source: str`、
+   `alignment_confidence: float|None`、`alignment_fallback: bool`。
+   ASR 后端只需填 `words`；其余由对齐层（§10）写。
+6. 批量入口 `transcribe_batch(audio_list, sample_rate, offsets)` 可选：不实现则
+   `src/runtime/batching.run_batched` 自动退回逐条，且不得改变输出顺序。
 
 ## §6 指标与导出（`src/metrics/`）
 
@@ -156,10 +163,15 @@ compute_cpcer(ref_units: list[TextUnit], hyp_units: list[TextUnit]) -> dict
 boundary_f1(ref_regions, hyp_regions, tolerance_s=0.2) -> dict
 segment_iou(ref_regions, hyp_regions, iou_threshold=0.5) -> dict
 evaluate_result(result, *, ref_turns, script, ref_vad) -> dict
+evaluate_against_ref(result, ref, *, hop_s=0.01, collar_s=0.0, scope="full") -> dict
+load_ref(path) -> dict; slice_ref(ref, t0, t1) -> dict; ref_overlap_regions(ref) -> list
 aggregate(rows) -> dict     # 均值/标准差
 ```
 
 契约：指标为空时返回 `None` 而不是 0，避免"缺失"被误读为"完美"。
+`evaluate_against_ref` 是扩展实验的统一打分入口（E7–E11 共用）：输出 CER / cpCER /
+分段级角色正确率 / CONF / DER（excluding+including）/ MISS / FA / 话轮切换 /
+跨角色句比例 / overlap 指标 / RTF / 峰值显存；不支持的项返回 `None` + `reason`。
 
 ## §8 编排（`src/pipeline.py`）
 
@@ -171,9 +183,122 @@ run_pipeline(audio_path, cfg, out_dir=None, *, script=None, logger=None,
 契约：
 
 1. 必须写出 `metrics.json` / `transcript.*` / `diarization.rttm` / `chunks.json` /
-   `units.json` / `config_used.json` / `run.log`。
+   `units.json` / `config_used.json` / `run.log`（重叠开启时另加 `overlap.json`，
+   对齐开启时另加 `alignment.json`）。
 2. `timings` 至少含 preprocess / vad / speaker / chunking / asr / metrics / total。
 3. 任何一层抛异常都应带上模块名与关键参数，便于定位（当前用日志 + 原始异常栈）。
+4. `meta` 必须包含可追溯信息：`backends`（各后端 name/version/device）、
+   `alignment` / `overlap_detector` / `punctuation` / `resources` / `runtime`
+   （cache、asr_batch）、`environment`（git_commit、torch、cuda、gpu_name）、
+   `audio_hash`；`config_used.json` 额外附 `_resolved_backends` 与 `_overrides`。
+5. `pipeline` **不得**硬编码后端分支：VAD/ASR/声纹/聚类/标点/对齐/重叠全部来自
+   `resolve_backends(cfg)`，新增后端只注册不改 `pipeline`。
+6. 能力不足必须显式下传：无词级时间戳时强制关闭 `metrics.split_at_turn` 与
+   `speaker.resegment`，并写入 `quality.capability_gating` 与 bundle notes。
+
+## §9 后端注册与能力描述（`src/backends/`）
+
+```python
+@dataclass(frozen=True)
+class BackendSpec:
+    name: str; version: str; device: str; kind: str; license: str
+    supported_sample_rates: tuple[int, ...]
+    supports_word_timestamps: bool; supports_streaming: bool; supports_batching: bool
+    notes: str
+    def to_dict() -> dict; def supports(sr: int) -> bool; def require_sample_rate(sr) -> None
+
+class BackendUnavailable(RuntimeError):   # 缺依赖 / 缺权重 / 未授权
+    def __init__(kind, name, reason, hint="") -> None
+class CapabilityError(RuntimeError): ...  # 能力不足，如上 int8 精度
+
+resolve_backends(cfg, script=None, sample_rate=16000) -> BackendBundle
+BackendBundle.records() -> dict[str, dict]      # 写 meta["backends"]
+BackendBundle.describe() -> dict[str, str]
+BackendBundle.capabilities() -> dict            # word_timestamps / streaming / batching / ...
+describe_specs(bundle) -> list[dict]
+```
+
+契约：
+
+1. `BackendSpec.license` 必填（报告需标注许可证），未知填 `"unknown"` 并说明。
+2. 后端缺失**不得**静默替换：`build_*` 抛 `BackendUnavailable(reason, hint)`，
+   `pipeline` 只负责如实记录（`meta.fallbacks`）或向上抛出。
+3. `backends.*` 配置段是唯一后端选择入口；旧的 `vad.backend` / `asr.backend` /
+   `speaker.backend` 仍兼容，命令行 `--set` 优先级最高。
+4. `mock` 后端必须 `asr.allow_mock=true` 才允许构造，否则抛 `BackendUnavailable`。
+
+## §10 强制对齐（`src/alignment/`）
+
+```python
+align(audio, text, language, initial_timestamps) -> AlignmentResult
+# AlignmentResult: characters[CharSpan], words[WordSpan], start, end,
+#                  confidence, source, backend, fallback_reason, meta
+
+align_segments(segments, audio, sample_rate, aligner, *, min_confidence=0.5,
+               fallback_to_asr=True, cache=None) -> dict   # 统计
+build_aligner(cfg) -> Aligner | None
+```
+
+契约：
+
+1. **只给时间戳，不改文本**：字符拼接必须与 `seg.text` 逐字相等（标点允许零宽）。
+2. 字符时间单调不减；`start < end`；越界不得超出 `interval`（给了 `interval` 时）。
+3. 失败必须留痕：回退时 `fallback_reason` 非空、`seg.alignment_fallback=True`、
+   `seg.timestamp_source="asr_timestamp"`，绝不抛异常中断主链路。
+4. `confidence < min_confidence` 视为低置信，按 `fallback_to_asr` 决定是否回退。
+5. `source` 取值：`asr_word` / `acoustic_activity` / `ctc_forced_align` /
+   `asr_timestamp`（回退）。
+
+## §11 重叠语音（`src/speaker/overlap.py` + `src/evaluate/overlap.py`）
+
+```python
+@dataclass(frozen=True)
+class OverlapRegion:
+    start: float; end: float; confidence: float; speakers: tuple[str, ...]
+
+detect(audio, sample_rate, segments=..., turns=...) -> list[OverlapRegion]
+build_overlap(cfg) -> OverlapDetector        # Disabled / Heuristic / Pyannote
+overlap_mask(regions, total_s, hop_s) -> np.ndarray
+exclusive_durations(regions, turns, total_s) -> dict   # 教师/学生/无人归属时长
+
+overlap_stats(regions, total_s) -> dict      # ratio / duration / count / average
+overlap_detection_scores(ref_regions, hyp_regions, total_s) -> dict  # P/R/F1
+compute_der_overlap(ref_turns, hyp_turns, total_s, *, hyp_overlap=None,
+                    collar_s=0.0, hop_s=0.01) -> dict
+```
+
+契约：
+
+1. 重叠区内**不得**强行指定唯一说话人：`Utterance.speakers` 允许多值，
+   `overlap_unresolved=true`，`attribution_confidence` 相应下调。
+2. 关闭检测时所有重叠指标返回 `None` + `reason`，不得填 0。
+3. `compute_der_overlap` 必须同时给出 excluding / including overlap 的 DER，
+   以及与重叠相关的 MISS / FA / CONF 分解。
+4. `evaluate/overlap.py` 不使用 `src/speaker/overlap.py` 之外的检测逻辑（保证评测
+   与被评系统口径一致）。
+
+## §12 运行时优化（`src/runtime/`）
+
+```python
+cache_key(audio_hash, model_name, model_version, config_hash, sample_rate,
+          interval) -> str
+ResultCache(root, enabled=True) -> .get_or_compute(key, fn) / .stats()
+CachedEmbedder(embedder, cache) -> 同接口，切片内容哈希去重
+chunk_batches(items, batch_size) -> list[list]
+run_batched(batched_call, single_call, items, batch_size) -> list   # 保序 + 失败退回逐条
+MemoryTracker() -> .peak() / .summary(); release_models(*models); offload_to_cpu(model)
+```
+
+契约：
+
+1. 缓存键**必须**包含音频哈希 + 模型名 + 模型版本 + 配置哈希 + 采样率 + 音频区间；
+   任一变化必须 miss（有单测）。
+2. 批处理**不得**改变输出顺序与内容；批量失败时逐条重跑，结果与逐条一致。
+3. 缓存默认关闭（`runtime.cache.enabled=false`），保证首次基线可复现；
+   开启后 ASR 走逐块推理以保命中率，`meta.runtime` 记录 hits/misses。
+4. 优化不得破坏全局坐标、接缝去重、句级重聚、跨角色拆分与可追溯性；
+   显存释放/offload 必须在所有推理完成后进行。
+
 
 ---
 

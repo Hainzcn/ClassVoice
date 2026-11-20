@@ -1,0 +1,8810 @@
+{
+ "source": "annot/L6_congcong_标注_二分类.xlsx + configs/L6_role_model.json",
+ "teacher_label": "老师",
+ "n_groups": 279,
+ "n_utterances": 302,
+ "n_excluded_parts": 14,
+ "scope_s": [
+  8.53,
+  2319.27
+ ],
+ "provenance": {
+  "human_groups": 52,
+  "model_groups": 227,
+  "model_low_conf": [
+   54,
+   55,
+   62,
+   79,
+   88,
+   105,
+   118,
+   125,
+   143,
+   147,
+   164,
+   165,
+   171,
+   188,
+   205,
+   220,
+   223,
+   239
+  ],
+  "blank_filled": [
+   [
+    48,
+    "白白"
+   ]
+  ]
+ },
+ "groups": [
+  {
+   "row": 2,
+   "index": 1,
+   "start": 8.53,
+   "end": 11.65,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "上课同学们好，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 2,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "上课同学们好，"
+    },
+    {
+     "row": 3,
+     "speaker": "全体",
+     "role": "student",
+     "text": "老师好"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 4,
+   "index": 2,
+   "start": 15.13,
+   "end": 15.91,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.579,
+   "sys_text": "请坐",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 4,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "请坐"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 5,
+   "index": 3,
+   "start": 17.95,
+   "end": 18.91,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.579,
+   "sys_text": "孩子们。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 5,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "孩子们。"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 6,
+   "index": 4,
+   "start": 19.27,
+   "end": 24.97,
+   "sys_speaker": "spk3",
+   "speaker_conf": 1,
+   "sys_text": "今天我们一起来学习朱自清先生写的一篇散文",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 6,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "今天我们一起来学习朱自清先生写的一篇散文"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 7,
+   "index": 5,
+   "start": 25.63,
+   "end": 26.41,
+   "sys_speaker": "spk4",
+   "speaker_conf": 1,
+   "sys_text": "匆匆",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 7,
+     "speaker": "学生",
+     "role": "student",
+     "text": "匆匆"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 8,
+   "index": 6,
+   "start": 50.83,
+   "end": 52.39,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "老师写对了吗？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 8,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "老师写对了吗？"
+    },
+    {
+     "row": 9,
+     "speaker": "全体",
+     "role": "student",
+     "text": "没有"
+    },
+    {
+     "row": 10,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "请你"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 11,
+   "index": 7,
+   "start": 55.19,
+   "end": 62.27,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.8,
+   "sys_text": "请你匆匆的匆就少了那一点",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 11,
+     "speaker": "学生",
+     "role": "student",
+     "text": "匆匆的匆就少了那一点"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 12,
+   "index": 8,
+   "start": 63.29,
+   "end": 64.43,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.8,
+   "sys_text": "看准了。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 12,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "看准了。"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 13,
+   "index": 9,
+   "start": 64.67,
+   "end": 80.69,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.908,
+   "sys_text": "所以写这两个字的时候，切勿匆忙，记得把这一点贯穿于两撇间，拿起笔，认认真真的把这两个字写在课题旁边，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 13,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "所以写这两个字的时候，切勿匆忙，记得把这一点贯穿于两撇间，拿起笔，认认真真的把这两个字写在课题旁边，"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 14,
+   "index": 10,
+   "start": 106.13,
+   "end": 110.36,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.984,
+   "sys_text": "拿起笔匆什么意思？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 14,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "孩子们，匆什么意思？请你。"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 15,
+   "index": 11,
+   "start": 112.28,
+   "end": 118.28,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.802,
+   "sys_text": "请你嗯就是很匆忙，做什么事嗯都赶着做，",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 15,
+     "speaker": "学生",
+     "role": "student",
+     "text": "嗯就是很匆忙，做什么事嗯都赶着做，"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 16,
+   "index": 12,
+   "start": 118.52000000000001,
+   "end": 129.59,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.802,
+   "sys_text": "嗯，准连起来读一读匆匆再读，感觉有什么不一样？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 16,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "嗯，请连起来读一读。"
+    },
+    {
+     "row": 17,
+     "speaker": "全体",
+     "role": "student",
+     "text": "匆匆"
+    },
+    {
+     "row": 18,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "再读"
+    },
+    {
+     "row": 19,
+     "speaker": "全体",
+     "role": "student",
+     "text": "匆匆"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 20,
+   "index": 13,
+   "start": 131.9,
+   "end": 133.1,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.982,
+   "sys_text": "请你",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 20,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "感觉有什么不一样？请你"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 21,
+   "index": 14,
+   "start": 134.3,
+   "end": 140.12,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.982,
+   "sys_text": "感觉一开始是比较缓慢的，读后面呃变得干净利落了一些哦，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 21,
+     "speaker": "学生",
+     "role": "student",
+     "text": "感觉一开始是比较缓慢的，读后面呃变得干净利落了一些"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 22,
+   "index": 15,
+   "start": 140.12,
+   "end": 142.46,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "读的节奏不一样，意思有什么变化？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 22,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "哦，读的节奏不一样，意思有什么变化？"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 23,
+   "index": 16,
+   "start": 142.46,
+   "end": 151.94,
+   "sys_speaker": "spk3",
+   "speaker_conf": 0.696,
+   "sys_text": "咱来一个匆已经很匆忙了，但是两个葱加在一起让我感觉更加匆忙，哎",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 23,
+     "speaker": "学生",
+     "role": "student",
+     "text": "本来一个匆已经很匆忙了，但是两个葱加在一起让我感觉更加匆忙。"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 24,
+   "index": 17,
+   "start": 151.94,
+   "end": 153.07999999999998,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.696,
+   "sys_text": "，真好意",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 24,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "哎，真好意思有差别，读的节奏也不一样。"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 25,
+   "index": 18,
+   "start": 154.04,
+   "end": 157.16,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "思有差别，读的节奏也不一样。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 25,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": ""
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 26,
+   "index": 19,
+   "start": 157.16,
+   "end": 164.6,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "咱们汉语中有很多像这样的叠词，读起来有节奏、有美感。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 26,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "咱们汉语中有很多像这样的叠词，读起来有节奏、有美感。"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 27,
+   "index": 20,
+   "start": 164.6,
+   "end": 171.16,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "朱自清的这片匆匆里就有很多让我们走进课文去感受。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 27,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "朱自清的这片匆匆里就有很多，让我们走进课文去感受。"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 28,
+   "index": 21,
+   "start": 171.96,
+   "end": 174.0,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "请看初读，要求。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 28,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "请看初读要求。"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 29,
+   "index": 22,
+   "start": 177.06,
+   "end": 178.02,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.979,
+   "sys_text": "你来读，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 29,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "你来读。"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 30,
+   "index": 23,
+   "start": 182.52,
+   "end": 190.68,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "我想朗读课文读准字音，读通句子，思读边圈，画出叠词思考。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 30,
+     "speaker": "学生",
+     "role": "student",
+     "text": "自由朗读课文读准字音，读通句子，边读边圈画出叠词，思考课文主要讲了什么。"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 31,
+   "index": 24,
+   "start": 190.68,
+   "end": 192.54,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "课文主要讲了什么？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 31,
+     "speaker": "学生",
+     "role": "student",
+     "text": ""
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 32,
+   "index": 25,
+   "start": 193.14,
+   "end": 195.24,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "明白吗？开始。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 32,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "明白吗？开始。"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 33,
+   "index": 26,
+   "start": 202.74,
+   "end": 204.75,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.98,
+   "sys_text": "思想，听到你们的声音。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 33,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "我想听到你们的声音。"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 34,
+   "index": 27,
+   "start": 382.21,
+   "end": 385.63,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.994,
+   "sys_text": "好说说，你都圈出了哪些叠词？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 34,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "好说说，你都圈出了哪些叠词？"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 35,
+   "index": 28,
+   "start": 387.61,
+   "end": 388.39,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "请你。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 35,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "请你。"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 36,
+   "index": 29,
+   "start": 391.69,
+   "end": 393.55,
+   "sys_speaker": "spk4",
+   "speaker_conf": 1,
+   "sys_text": "默默呦。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 36,
+     "speaker": "学生",
+     "role": "student",
+     "text": "默默还有惨惨深姗姗青轻悄悄茫茫"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 37,
+   "index": 30,
+   "start": 393.61,
+   "end": 398.40999999999997,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "惨惨深姗姗青轻悄悄茫茫",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 37,
+     "speaker": "学生",
+     "role": "student",
+     "text": ""
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 38,
+   "index": 31,
+   "start": 398.40999999999997,
+   "end": 400.51,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "，茫茫然茫茫然。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 38,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "茫茫然"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 39,
+   "index": 32,
+   "start": 401.64,
+   "end": 404.52,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "匆匆零伶俐俐，还",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 39,
+     "speaker": "学生",
+     "role": "student",
+     "text": "茫茫然，匆匆零伶俐俐，还有"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 40,
+   "index": 33,
+   "start": 404.52,
+   "end": 406.5,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "有有补充吗？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 40,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "有补充吗？"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 41,
+   "index": 34,
+   "start": 407.94,
+   "end": 409.14,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.714,
+   "sys_text": "最后女同学",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 41,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "最后女同学。"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 42,
+   "index": 35,
+   "start": 411.96,
+   "end": 422.22,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.714,
+   "sys_text": "赤裸裸啊，还有白谢哦，是的哦，还吗？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 42,
+     "speaker": "学生",
+     "role": "student",
+     "text": "赤裸裸啊，还有白谢哦，是的哦，还吗？"
+    },
+    {
+     "row": 43,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "好，还有，请你来"
+    },
+    {
+     "row": 44,
+     "speaker": "学生",
+     "role": "student",
+     "text": "渐渐"
+    },
+    {
+     "row": 45,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "还有吗"
+    },
+    {
+     "row": 46,
+     "speaker": "学生",
+     "role": "student",
+     "text": "斜斜"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 47,
+   "index": 36,
+   "start": 423.36,
+   "end": 428.88,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.993,
+   "sys_text": "谢谢哦，找对了，请你渐谢哦，是的",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 47,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "哦，找对了，请你。"
+    },
+    {
+     "row": 48,
+     "speaker": "学生",
+     "role": "student",
+     "text": "白白"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 49,
+   "index": 37,
+   "start": 428.88,
+   "end": 430.35,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.993,
+   "sys_text": "，这位女同学。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 49,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "哦，是的，这位女同学。"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 50,
+   "index": 38,
+   "start": 432.69,
+   "end": 442.71,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "对了，孩子们，我们合作一下，我读单个字，你们读叠词，注意读出节奏感。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 50,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "对了，孩子们，我们合作一下，我读单个字，你们读叠词，注意读出节奏感。"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 51,
+   "index": 39,
+   "start": 444.27,
+   "end": 465.09000000000003,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.901,
+   "sys_text": "贱伶俐茫茫，茫茫，茫立，茫茫，白头层。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 51,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "渐"
+    },
+    {
+     "row": 52,
+     "speaker": "全体",
+     "role": "student",
+     "text": "渐渐"
+    },
+    {
+     "row": 53,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "默"
+    },
+    {
+     "row": 54,
+     "speaker": "全体",
+     "role": "student",
+     "text": "默默"
+    },
+    {
+     "row": 55,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "斜"
+    },
+    {
+     "row": 56,
+     "speaker": "全体",
+     "role": "student",
+     "text": "斜斜"
+    },
+    {
+     "row": 57,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "轻"
+    },
+    {
+     "row": 58,
+     "speaker": "全体",
+     "role": "student",
+     "text": "轻轻"
+    },
+    {
+     "row": 59,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "悄"
+    },
+    {
+     "row": 60,
+     "speaker": "全体",
+     "role": "student",
+     "text": "悄悄"
+    },
+    {
+     "row": 61,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "茫然"
+    },
+    {
+     "row": 62,
+     "speaker": "全体",
+     "role": "student",
+     "text": "茫茫然"
+    },
+    {
+     "row": 63,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "伶俐"
+    },
+    {
+     "row": 64,
+     "speaker": "全体",
+     "role": "student",
+     "text": "伶伶俐俐"
+    },
+    {
+     "row": 65,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "赤裸"
+    },
+    {
+     "row": 66,
+     "speaker": "全体",
+     "role": "student",
+     "text": "赤裸裸"
+    },
+    {
+     "row": 67,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "白"
+    },
+    {
+     "row": 68,
+     "speaker": "全体",
+     "role": "student",
+     "text": "白白"
+    },
+    {
+     "row": 69,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "头涔"
+    },
+    {
+     "row": 70,
+     "speaker": "全体",
+     "role": "student",
+     "text": "头涔涔"
+    },
+    {
+     "row": 71,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "泪潸"
+    },
+    {
+     "row": 72,
+     "speaker": "全体",
+     "role": "student",
+     "text": "泪潸潸"
+    },
+    {
+     "row": 73,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "最后两个词再来读一遍，头涔涔"
+    },
+    {
+     "row": 74,
+     "speaker": "全体",
+     "role": "student",
+     "text": "头涔涔"
+    },
+    {
+     "row": 75,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "泪潸潸"
+    },
+    {
+     "row": 76,
+     "speaker": "全体",
+     "role": "student",
+     "text": "泪潸潸"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 77,
+   "index": 40,
+   "start": 467.35,
+   "end": 481.87,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.922,
+   "sys_text": "泪衫把最后两个词再来读一遍，头层层泪，潸衫曾和山你们猜是什么意思？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 77,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "潸衫曾和山你们猜是什么意思？请你。"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 78,
+   "index": 41,
+   "start": 483.01,
+   "end": 498.43,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.995,
+   "sys_text": "请你我觉得曾应该是摇头的意思哦，看看这两个字都是什么旁三点水，所以它的意思是跟水意思对",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 78,
+     "speaker": "学生",
+     "role": "student",
+     "text": "我觉得曾应该是摇头的意思意思对"
+    },
+    {
+     "row": 79,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "哦，看看这两个字都是什么旁？"
+    },
+    {
+     "row": 80,
+     "speaker": "学生",
+     "role": "student",
+     "text": "三点水"
+    },
+    {
+     "row": 81,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "所以它的意思是跟"
+    },
+    {
+     "row": 82,
+     "speaker": "学生",
+     "role": "student",
+     "text": "水有关"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 83,
+   "index": 42,
+   "start": 498.55,
+   "end": 499.78,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.995,
+   "sys_text": "头层层。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 83,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "对，头涔涔。"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 84,
+   "index": 43,
+   "start": 501.51,
+   "end": 502.29,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.803,
+   "sys_text": "请你",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 84,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "请你"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 85,
+   "index": 44,
+   "start": 504.21,
+   "end": 513.15,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.803,
+   "sys_text": "呃我我猜头层层可能就是说嗯头上面冒汗了，然后呢，泪姗姗应该就是不禁就流泪了。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 85,
+     "speaker": "学生",
+     "role": "student",
+     "text": "呃我我猜头层层可能就是说嗯头上面冒汗了，然后呢，泪姗姗应该就是不禁就流泪了。"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 86,
+   "index": 45,
+   "start": 513.15,
+   "end": 516.45,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "哦，非常好，猜猜准了，听明白了吗？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 86,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "哦，非常好，猜猜准了，听明白了吗？"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 87,
+   "index": 46,
+   "start": 516.45,
+   "end": 517.23,
+   "sys_speaker": "spk3",
+   "speaker_conf": 0.9,
+   "sys_text": "是的，",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 87,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "是的。"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 88,
+   "index": 47,
+   "start": 518.79,
+   "end": 526.05,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.9,
+   "sys_text": "如果我写文章的时候，写头不断的冒汗，眼睛不停的流泪，美吗？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 88,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "如果我写文章的时候，写头不断的冒汗，眼睛不停的流泪，美吗？"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 89,
+   "index": 48,
+   "start": 528.27,
+   "end": 530.13,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "头层层泪。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 89,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "头层层泪姗姗呢？"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 90,
+   "index": 49,
+   "start": 530.13,
+   "end": 531.51,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "姗姗呢？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 90,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "你说"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 91,
+   "index": 50,
+   "start": 533.75,
+   "end": 539.81,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "你说我觉得美因为头层层和泪杉潸，感觉更有文学气息。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 91,
+     "speaker": "学生",
+     "role": "student",
+     "text": "我觉得美因为头层层和泪杉潸，感觉更有文学气息。"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 92,
+   "index": 51,
+   "start": 539.81,
+   "end": 547.73,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.574,
+   "sys_text": "是的，有了节奏，有了画面就有了美感，就更能表达感情了。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 92,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "是的，有了节奏，有了画面就有了美感，就更能表达感情了。"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 93,
+   "index": 52,
+   "start": 547.79,
+   "end": 550.91,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "这么美的一篇课文主要讲了什么？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 93,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "这么美的一篇课文主要讲了什么？"
+    }
+   ],
+   "provenance": "human"
+  },
+  {
+   "row": 94,
+   "index": 53,
+   "start": 557.26,
+   "end": 565.78,
+   "sys_speaker": "spk4",
+   "speaker_conf": 0.804,
+   "sys_text": "主要是讲了他在询问这个时朱自清在询问嗯这些时间去哪儿了，并且解",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 94,
+     "speaker": "学生",
+     "role": "student",
+     "text": "主要是讲了他在询问这个时朱自清在询问嗯这些时间去哪儿了，并且解答"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 95,
+   "index": 54,
+   "start": 566.62,
+   "end": 568.12,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.804,
+   "sys_text": "答请请",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 95,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "请坐，有不同的吗？请你"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": true
+  },
+  {
+   "row": 96,
+   "index": 55,
+   "start": 580.54,
+   "end": 581.26,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "的。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 96,
+     "speaker": "学生",
+     "role": "student",
+     "text": "的。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": true
+  },
+  {
+   "row": 97,
+   "index": 56,
+   "start": 592.24,
+   "end": 593.62,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "内心情感。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 97,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "内心情感。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 98,
+   "index": 57,
+   "start": 595.38,
+   "end": 603.12,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "那么，朱朱自清是如何描述时光匆匆和他内心感受的呢？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 98,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "那么，朱朱自清是如何描述时光匆匆和他内心感受的呢？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 99,
+   "index": 58,
+   "start": 603.36,
+   "end": 611.67,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.992,
+   "sys_text": "让我们再次走进课文，细细品读，谁大声的帮老师读读品读提示。",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 99,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "让我们再次走进课文，细细品读，谁大声的帮老师读读品读提示。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 100,
+   "index": 59,
+   "start": 612.8,
+   "end": 613.58,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.786,
+   "sys_text": "你来",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 100,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "你来"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 101,
+   "index": 60,
+   "start": 615.2,
+   "end": 625.82,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.786,
+   "sys_text": "品读提示，品读提示，一默读课文，却画出描写时光匆匆和作者内心感受的词句。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 101,
+     "speaker": "学生",
+     "role": "student",
+     "text": "品读提示，品读提示，一默读课文，却画出描写时光匆匆和作者内心感受的词句。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 102,
+   "index": 61,
+   "start": 626.0,
+   "end": 627.92,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "二、简单批注，你的发",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 102,
+     "speaker": "学生",
+     "role": "student",
+     "text": "二、简单批注，你的发"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 103,
+   "index": 62,
+   "start": 627.92,
+   "end": 629.78,
+   "sys_speaker": "spk3",
+   "speaker_conf": 1,
+   "sys_text": "现很好，请坐。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 103,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "现很好，请坐。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": true
+  },
+  {
+   "row": 104,
+   "index": 63,
+   "start": 629.78,
+   "end": 635.42,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "这里的发现可以是你品味到的情感，感悟到的道理。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 104,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "这里的发现可以是你品味到的情感，感悟到的道理。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 105,
+   "index": 64,
+   "start": 635.42,
+   "end": 638.9,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "也可以是你发现的表达方法修辞方法。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 105,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "也可以是你发现的表达方法修辞方法。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 106,
+   "index": 65,
+   "start": 639.14,
+   "end": 644.63,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "这个环节段老师给你们五分钟的时间要求真读。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 106,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "这个环节段老师给你们五分钟的时间要求真读。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 107,
+   "index": 66,
+   "start": 644.76,
+   "end": 648.18,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "真相真写不装样子，明白吗？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 107,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "真相真写不装样子，明白吗？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 108,
+   "index": 67,
+   "start": 648.96,
+   "end": 652.92,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "好，带着评价标准，开始你们的学明。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 108,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "好，带着评价标准，开始你们的学明。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 109,
+   "index": 68,
+   "start": 870.96,
+   "end": 872.04,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0,
+   "sys_text": "白，好。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 109,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "白，好。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 110,
+   "index": 69,
+   "start": 892.44,
+   "end": 895.74,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "感感受，咱们一起来交流。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 110,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "感感受，咱们一起来交流。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 111,
+   "index": 70,
+   "start": 895.98,
+   "end": 901.02,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "在第一自然段中，哪些地方写出了时光匆匆？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 111,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "在第一自然段中，哪些地方写出了时光匆匆？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 112,
+   "index": 71,
+   "start": 904.82,
+   "end": 908.24,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.974,
+   "sys_text": "哎呀，好多举起的小手啊，请你来第。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 112,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "哎呀，好多举起的小手啊，请你来第。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 113,
+   "index": 72,
+   "start": 911.66,
+   "end": 925.88,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "一句的燕子去了，有再来的时候，杨柳枯了，有再青的时候，桃花谢了，有再开的时候，但是聪明的你告诉我，我们的日子为什么一去不？返呢？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 113,
+     "speaker": "学生",
+     "role": "student",
+     "text": "一句的燕子去了，有再来的时候，杨柳枯了，有再青的时候，桃花谢了，有再开的时候，但是聪明的你告诉我，我们的日子为什么一去不？返呢？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 114,
+   "index": 73,
+   "start": 926.48,
+   "end": 931.88,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "这一段话用先用排比的手法，然后写出了事物的生命迹象。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 114,
+     "speaker": "学生",
+     "role": "student",
+     "text": "这一段话用先用排比的手法，然后写出了事物的生命迹象。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 115,
+   "index": 74,
+   "start": 931.88,
+   "end": 938.54,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.68,
+   "sys_text": "作者认为是能重复的，也突出了作者内心对日子渐渐消失的惋惜。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 115,
+     "speaker": "学生",
+     "role": "student",
+     "text": "作者认为是能重复的，也突出了作者内心对日子渐渐消失的惋惜。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 116,
+   "index": 75,
+   "start": 938.96,
+   "end": 944.33,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "好，非常好，你能够圈化词语去体会作者的内心。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 116,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "好，非常好，你能够圈化词语去体会作者的内心。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 117,
+   "index": 76,
+   "start": 944.32,
+   "end": 946.06,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "更能自信的表达。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 117,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "更能自信的表达。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 118,
+   "index": 77,
+   "start": 946.06,
+   "end": 965.02,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.969,
+   "sys_text": "邓老师给你满心，这是一个排比句式，先写了燕子再写，接着写，这些事物都可以重来，但。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 118,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "邓老师给你满心，这是一个排比句式，先写了燕子再写，接着写，这些事物都可以重来，但。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 119,
+   "index": 78,
+   "start": 971.09,
+   "end": 976.31,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.986,
+   "sys_text": "但是人的生命是不能重来的，文中用了一个词叫做",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 119,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "但是人的生命是不能重来的，文中用了一个词叫做"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 120,
+   "index": 79,
+   "start": 977.33,
+   "end": 982.07,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.986,
+   "sys_text": "我们的日子，为什么一去不复返呢？是的，",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 120,
+     "speaker": "学生",
+     "role": "student",
+     "text": "我们的日子，为什么一去不复返呢？是的，"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": true
+  },
+  {
+   "row": 121,
+   "index": 80,
+   "start": 985.25,
+   "end": 988.31,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "谁能把这种对比读出来？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 121,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "谁能把这种对比读出来？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 122,
+   "index": 81,
+   "start": 993.59,
+   "end": 995.42,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.962,
+   "sys_text": "孩子请你。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 122,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "孩子请你。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 123,
+   "index": 82,
+   "start": 997.28,
+   "end": 1003.7,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "但是聪明的你告诉我，我们的日子为什么一去不复返呢？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 123,
+     "speaker": "学生",
+     "role": "student",
+     "text": "但是聪明的你告诉我，我们的日子为什么一去不复返呢？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 124,
+   "index": 83,
+   "start": 1007.24,
+   "end": 1022.84,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "燕子去了，有再来的时候，杨柳枯了，有再开的时候，桃花谢了，有再开的时候，但是聪明的你告诉我，我们的日子为什么一去不复返呢？？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 124,
+     "speaker": "学生",
+     "role": "student",
+     "text": "燕子去了，有再来的时候，杨柳枯了，有再开的时候，桃花谢了，有再开的时候，但是聪明的你告诉我，我们的日子为什么一去不复返呢？？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 125,
+   "index": 84,
+   "start": 1023.02,
+   "end": 1026.02,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "好，谢谢咱们合作来读读吧。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 125,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "好，谢谢咱们合作来读读吧。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 126,
+   "index": 85,
+   "start": 1026.02,
+   "end": 1027.4,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "我读前半句。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 126,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "我读前半句。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 127,
+   "index": 86,
+   "start": 1028.12,
+   "end": 1029.62,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "燕子去了。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 127,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "燕子去了。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 128,
+   "index": 87,
+   "start": 1032.15,
+   "end": 1033.65,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.714,
+   "sys_text": "杨柳枯了",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 128,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "杨柳枯了"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 129,
+   "index": 88,
+   "start": 1033.65,
+   "end": 1041.93,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.714,
+   "sys_text": "，桃花谢了，但是聪明的你告诉我。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 129,
+     "speaker": "学生",
+     "role": "student",
+     "text": "，桃花谢了，但是聪明的你告诉我。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": true
+  },
+  {
+   "row": 130,
+   "index": 89,
+   "start": 1063.12,
+   "end": 1071.88,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "有再来的时候，杨柳枯了，有再青的时候，桃花谢了。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 130,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "有再来的时候，杨柳枯了，有再青的时候，桃花谢了。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 131,
+   "index": 90,
+   "start": 1072.6,
+   "end": 1074.58,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "有再开的时候，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 131,
+     "speaker": "学生",
+     "role": "student",
+     "text": "有再开的时候，"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 132,
+   "index": 91,
+   "start": 1075.18,
+   "end": 1082.5,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "它继续看着，不断想着他仿佛又看到小草黄了。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 132,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "它继续看着，不断想着他仿佛又看到小草黄了。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 133,
+   "index": 92,
+   "start": 1085.8,
+   "end": 1098.94,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.898,
+   "sys_text": "他同学有再绿的时候非常棒，太阳落了，请你有再升的时候，小草黄了。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 133,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "他同学有再绿的时候非常棒，太阳落了，请你有再升的时候，小草黄了。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 134,
+   "index": 93,
+   "start": 1101.26,
+   "end": 1110.68,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.908,
+   "sys_text": "请你有灾长的时候，日子去了，请你却没有回来的时候，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 134,
+     "speaker": "学生",
+     "role": "student",
+     "text": "请你有灾长的时候，日子去了，请你却没有回来的时候，"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 135,
+   "index": 94,
+   "start": 1112.3,
+   "end": 1114.22,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.908,
+   "sys_text": "日子去了，哪呢？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 135,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "日子去了，哪呢？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 136,
+   "index": 95,
+   "start": 1115.0,
+   "end": 1119.38,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "学着朱自清发问吧，是有人请？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 136,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "学着朱自清发问吧，是有人请？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 137,
+   "index": 96,
+   "start": 1132.7,
+   "end": 1135.64,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "这三个问句问的。是。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 137,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "这三个问句问的。是。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 138,
+   "index": 97,
+   "start": 1140.55,
+   "end": 1142.71,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "时间去去了哪里？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 138,
+     "speaker": "学生",
+     "role": "student",
+     "text": "时间去去了哪里？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 139,
+   "index": 98,
+   "start": 1142.83,
+   "end": 1145.47,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "兄弟，时间去了哪里啊？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 139,
+     "speaker": "学生",
+     "role": "student",
+     "text": "兄弟，时间去了哪里啊？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 140,
+   "index": 99,
+   "start": 1145.47,
+   "end": 1146.85,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "答的多好啊，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 140,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "答的多好啊，"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 141,
+   "index": 100,
+   "start": 1155.13,
+   "end": 1156.27,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "有答案吗？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 141,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "有答案吗？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 142,
+   "index": 101,
+   "start": 1158.07,
+   "end": 1160.17,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "没有为什么还要问呐，",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 142,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "没有为什么还要问呐，"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 143,
+   "index": 102,
+   "start": 1166.59,
+   "end": 1168.27,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "好多次手再来",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 143,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "好多次手再来"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 144,
+   "index": 103,
+   "start": 1168.93,
+   "end": 1175.14,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "呃，我觉得他应该是明知故问，引发我们的，引发我们读这篇文章。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 144,
+     "speaker": "学生",
+     "role": "student",
+     "text": "呃，我觉得他应该是明知故问，引发我们的，引发我们读这篇文章。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 145,
+   "index": 104,
+   "start": 1174.97,
+   "end": 1176.53,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.874,
+   "sys_text": "然后体会他这个时",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 145,
+     "speaker": "学生",
+     "role": "student",
+     "text": "然后体会他这个时"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 146,
+   "index": 105,
+   "start": 1176.53,
+   "end": 1189.37,
+   "sys_speaker": "spk3",
+   "speaker_conf": 0.874,
+   "sys_text": "间匆匆的情感，你太会表达了，明知就是要表达他对日子一去不复返的无奈啊。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 146,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "间匆匆的情感，你太会表达了，明知就是要表达他对日子一去不复返的无奈啊。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": true
+  },
+  {
+   "row": 147,
+   "index": 106,
+   "start": 1210.19,
+   "end": 1215.11,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "下面我请三位同学各读一个问句，第一句你来",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 147,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "下面我请三位同学各读一个问句，第一句你来"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 148,
+   "index": 107,
+   "start": 1216.01,
+   "end": 1216.91,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "那是谁？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 148,
+     "speaker": "学生",
+     "role": "student",
+     "text": "那是谁？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 149,
+   "index": 108,
+   "start": 1218.52,
+   "end": 1221.04,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "是有人偷了他们吧，那是谁？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 149,
+     "speaker": "学生",
+     "role": "student",
+     "text": "是有人偷了他们吧，那是谁？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 150,
+   "index": 109,
+   "start": 1221.1,
+   "end": 1224.22,
+   "sys_speaker": "spk3",
+   "speaker_conf": 0.211,
+   "sys_text": "第二句又藏",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 150,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "第二句又藏"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 151,
+   "index": 110,
+   "start": 1226.14,
+   "end": 1226.98,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.211,
+   "sys_text": "藏在哪里呢？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 151,
+     "speaker": "学生",
+     "role": "student",
+     "text": "藏在哪里呢？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 152,
+   "index": 111,
+   "start": 1226.98,
+   "end": 1228.06,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.59,
+   "sys_text": "第三",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 152,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "第三"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 153,
+   "index": 112,
+   "start": 1228.06,
+   "end": 1239.37,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.59,
+   "sys_text": "句是他们自己逃走了吧，现在又到了哪里，哪位同学愿意连起来，读一读起立。",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 153,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "句是他们自己逃走了吧，现在又到了哪里，哪位同学愿意连起来，读一读起立。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 154,
+   "index": 113,
+   "start": 1241.22,
+   "end": 1246.2,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "是有人偷了他们吧，那是谁又藏在何处呢？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 154,
+     "speaker": "学生",
+     "role": "student",
+     "text": "是有人偷了他们吧，那是谁又藏在何处呢？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 155,
+   "index": 114,
+   "start": 1246.26,
+   "end": 1250.28,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "是他们自己逃走了吧，现在又到了哪里呢？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 155,
+     "speaker": "学生",
+     "role": "student",
+     "text": "是他们自己逃走了吧，现在又到了哪里呢？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 156,
+   "index": 115,
+   "start": 1250.52,
+   "end": 1252.38,
+   "sys_speaker": "spk3",
+   "speaker_conf": 0.763,
+   "sys_text": "且诉应该有掌声啊，",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 156,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "且诉应该有掌声啊，"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 157,
+   "index": 116,
+   "start": 1254.9,
+   "end": 1259.13,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.763,
+   "sys_text": "哪种读法更舒服，分开问，还是连续问。",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 157,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "哪种读法更舒服，分开问，还是连续问。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 158,
+   "index": 117,
+   "start": 1262.22,
+   "end": 1266.3,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "请你一句一句一句的，为什么？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 158,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "请你一句一句一句的，为什么？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 159,
+   "index": 118,
+   "start": 1266.3,
+   "end": 1268.28,
+   "sys_speaker": "spk3",
+   "speaker_conf": 0.997,
+   "sys_text": "嗯，因为因为一句",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 159,
+     "speaker": "学生",
+     "role": "student",
+     "text": "嗯，因为因为一句"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": true
+  },
+  {
+   "row": 160,
+   "index": 119,
+   "start": 1268.28,
+   "end": 1280.67,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.997,
+   "sys_text": "一句的呃，说是就一句一句的，连起来很快连起来，连起来就一嗯就一就连就一起说的话一起说。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 160,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "一句的呃，说是就一句一句的，连起来很快连起来，连起来就一嗯就一就连就一起说的话一起说。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 161,
+   "index": 120,
+   "start": 1281.75,
+   "end": 1283.73,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.986,
+   "sys_text": "嗯，就连续发问",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 161,
+     "speaker": "学生",
+     "role": "student",
+     "text": "嗯，就连续发问"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 162,
+   "index": 121,
+   "start": 1283.73,
+   "end": 1288.29,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.986,
+   "sys_text": "啊，哦你你不要紧张，他说的是连续发问，你们同意吗？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 162,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "啊，哦你你不要紧张，他说的是连续发问，你们同意吗？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 163,
+   "index": 122,
+   "start": 1288.83,
+   "end": 1289.79,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "为什么？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 163,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "为什么？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 164,
+   "index": 123,
+   "start": 1290.45,
+   "end": 1292.67,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "最后女同学说说你看法。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 164,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "最后女同学说说你看法。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 165,
+   "index": 124,
+   "start": 1296.15,
+   "end": 1305.93,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.857,
+   "sys_text": "呃，因为连续发问可以让我们感受到作者在对时间流逝的无奈，而且他也对时间流逝很快的一",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 165,
+     "speaker": "学生",
+     "role": "student",
+     "text": "呃，因为连续发问可以让我们感受到作者在对时间流逝的无奈，而且他也对时间流逝很快的一"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 166,
+   "index": 125,
+   "start": 1305.93,
+   "end": 1307.07,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.857,
+   "sys_text": "种感慨。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 166,
+     "speaker": "学生",
+     "role": "student",
+     "text": "种感慨。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": true
+  },
+  {
+   "row": 167,
+   "index": 126,
+   "start": 1307.43,
+   "end": 1320.36,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.948,
+   "sys_text": "是啊，作者对时光流逝的惋惜、不舍和感慨，都藏在这连串的问句里，这问句还躲着一个身子找出来。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 167,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "是啊，作者对时光流逝的惋惜、不舍和感慨，都藏在这连串的问句里，这问句还躲着一个身子找出来。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 168,
+   "index": 127,
+   "start": 1322.28,
+   "end": 1323.6,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.989,
+   "sys_text": "呃，我",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 168,
+     "speaker": "学生",
+     "role": "student",
+     "text": "呃，我"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 169,
+   "index": 128,
+   "start": 1324.56,
+   "end": 1330.68,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.989,
+   "sys_text": "我在读这句的时候，我感觉到第一句他是他那是谁又藏在何处？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 169,
+     "speaker": "学生",
+     "role": "student",
+     "text": "我在读这句的时候，我感觉到第一句他是他那是谁又藏在何处？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 170,
+   "index": 129,
+   "start": 1330.68,
+   "end": 1339.44,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "我觉得朱自清他可可能是在表达己己把时间间在好的地方方，他们自自己逃走了吧。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 170,
+     "speaker": "学生",
+     "role": "student",
+     "text": "我觉得朱自清他可可能是在表达己己把时间间在好的地方方，他们自自己逃走了吧。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 171,
+   "index": 130,
+   "start": 1339.44,
+   "end": 1348.02,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "我觉得是朱自清觉得自己把些重要的时间间花在了一些不必要的地方上啊，他",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 171,
+     "speaker": "学生",
+     "role": "student",
+     "text": "我觉得是朱自清觉得自己把些重要的时间间花在了一些不必要的地方上啊，他"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 172,
+   "index": 131,
+   "start": 1348.02,
+   "end": 1350.48,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "还沉浸在这种情感里边。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 172,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "还沉浸在这种情感里边。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 173,
+   "index": 132,
+   "start": 1350.48,
+   "end": 1352.22,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "那这个问句同学们看。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 173,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "那这个问句同学们看。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 174,
+   "index": 133,
+   "start": 1352.73,
+   "end": 1362.45,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "躲着我们本课的一个身字，找出来一起说藏是的藏字。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 174,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "躲着我们本课的一个身字，找出来一起说藏是的藏字。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 175,
+   "index": 134,
+   "start": 1362.99,
+   "end": 1378.05,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "古时候指的是在外叠入侵的时候，把紧要的东西隐匿起来，不让人发现，后来又加上了草字头，误入了草丛，更不容易，让人发现了藏字。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 175,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "古时候指的是在外叠入侵的时候，把紧要的东西隐匿起来，不让人发现，后来又加上了草字头，误入了草丛，更不容易，让人发现了藏字。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 176,
+   "index": 135,
+   "start": 1378.05,
+   "end": 1382.19,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "的笔画比较多，怎样写才能把它写的正确美观呢？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 176,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "的笔画比较多，怎样写才能把它写的正确美观呢？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 177,
+   "index": 136,
+   "start": 1382.19,
+   "end": 1384.32,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.958,
+   "sys_text": "跟着邓老师疏空一下。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 177,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "跟着邓老师疏空一下。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 178,
+   "index": 137,
+   "start": 1391.34,
+   "end": 1399.92,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.715,
+   "sys_text": "草字头扁平注意，第六笔是竖折，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 178,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "草字头扁平注意，第六笔是竖折，"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 179,
+   "index": 138,
+   "start": 1403.46,
+   "end": 1406.58,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "沉字藏在正中，折。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 179,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "沉字藏在正中，折。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 180,
+   "index": 139,
+   "start": 1410.12,
+   "end": 1412.04,
+   "sys_speaker": "spk4",
+   "speaker_conf": 0.99,
+   "sys_text": "斜钩舒展",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 180,
+     "speaker": "学生",
+     "role": "student",
+     "text": "斜钩舒展"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 181,
+   "index": 140,
+   "start": 1413.78,
+   "end": 1419.09,
+   "sys_speaker": "spk3",
+   "speaker_conf": 0.99,
+   "sys_text": "斜后，一笔是点拿起笔在生字后边写一写。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 181,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "斜后，一笔是点拿起笔在生字后边写一写。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 182,
+   "index": 141,
+   "start": 1423.58,
+   "end": 1425.74,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "注意写字的姿势，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 182,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "注意写字的姿势，"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 183,
+   "index": 142,
+   "start": 1441.22,
+   "end": 1449.74,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "孩子们时间是看不见、摸不着的，祝自清却把它写的有模有样。齐读。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 183,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "孩子们时间是看不见、摸不着的，祝自清却把它写的有模有样。齐读。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 184,
+   "index": 143,
+   "start": 1458.02,
+   "end": 1459.16,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "却忽视。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 184,
+     "speaker": "学生",
+     "role": "student",
+     "text": "却忽视。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": true
+  },
+  {
+   "row": 185,
+   "index": 144,
+   "start": 1482.0,
+   "end": 1486.32,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.968,
+   "sys_text": "头沉岑而泪潸潸的在读。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 185,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "头沉岑而泪潸潸的在读。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 186,
+   "index": 145,
+   "start": 1489.74,
+   "end": 1495.26,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "作者是如何把他八千多日子写的，匆匆而过的。",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 186,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "作者是如何把他八千多日子写的，匆匆而过的。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 187,
+   "index": 146,
+   "start": 1495.26,
+   "end": 1500.06,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.785,
+   "sys_text": "说说你的发现，请你他",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 187,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "说说你的发现，请你他"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 188,
+   "index": 147,
+   "start": 1500.42,
+   "end": 1512.42,
+   "sys_speaker": "spk4",
+   "speaker_conf": 0.785,
+   "sys_text": "是把时间写的就是啊针尖上的一滴水滴在大影里，请你他他的日子滴在时间的流里，没有声音，也没有影子。好。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 188,
+     "speaker": "学生",
+     "role": "student",
+     "text": "是把时间写的就是啊针尖上的一滴水滴在大影里，请你他他的日子滴在时间的流里，没有声音，也没有影子。好。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": true
+  },
+  {
+   "row": 189,
+   "index": 148,
+   "start": 1515.33,
+   "end": 1519.05,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "这句话中，把八千多日子比作了。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 189,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "这句话中，把八千多日子比作了。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 190,
+   "index": 149,
+   "start": 1534.77,
+   "end": 1535.73,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "孩子们。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 190,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "孩子们。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 191,
+   "index": 150,
+   "start": 1536.09,
+   "end": 1541.43,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "八千多日子大约是二四年，是漫长还是短暂",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 191,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "八千多日子大约是二四年，是漫长还是短暂"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 192,
+   "index": 151,
+   "start": 1542.57,
+   "end": 1543.35,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "漫长？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 192,
+     "speaker": "学生",
+     "role": "student",
+     "text": "漫长？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 193,
+   "index": 152,
+   "start": 1544.43,
+   "end": 1547.37,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.896,
+   "sys_text": "如此漫长的时间比作了",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 193,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "如此漫长的时间比作了"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 194,
+   "index": 153,
+   "start": 1549.17,
+   "end": 1554.06,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.896,
+   "sys_text": "呃一滴水，这时间是多还是少，很少。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 194,
+     "speaker": "学生",
+     "role": "student",
+     "text": "呃一滴水，这时间是多还是少，很少。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 195,
+   "index": 154,
+   "start": 1556.24,
+   "end": 1558.04,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "这滴水留得住吗？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 195,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "这滴水留得住吗？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 196,
+   "index": 155,
+   "start": 1560.26,
+   "end": 1566.68,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "滴进了浩瀚的大海里，还看得见那一滴水吗？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 196,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "滴进了浩瀚的大海里，还看得见那一滴水吗？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 197,
+   "index": 156,
+   "start": 1566.92,
+   "end": 1570.88,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "看不见，还听得见那一滴水的声音吗？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 197,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "看不见，还听得见那一滴水的声音吗？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 198,
+   "index": 157,
+   "start": 1570.88,
+   "end": 1571.84,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.939,
+   "sys_text": "听不见",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 198,
+     "speaker": "学生",
+     "role": "student",
+     "text": "听不见"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 199,
+   "index": 158,
+   "start": 1572.68,
+   "end": 1577.72,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.939,
+   "sys_text": "孩子们二十四年，滴答一下就过去了。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 199,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "孩子们二十四年，滴答一下就过去了。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 200,
+   "index": 159,
+   "start": 1578.2,
+   "end": 1583.0,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "再滴答一下，又一个二十四年过去了。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 200,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "再滴答一下，又一个二十四年过去了。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 201,
+   "index": 160,
+   "start": 1584.26,
+   "end": 1587.5,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "再滴答一下，可能人的一声就要",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 201,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "再滴答一下，可能人的一声就要"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 202,
+   "index": 161,
+   "start": 1587.68,
+   "end": 1588.76,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "过去了。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 202,
+     "speaker": "学生",
+     "role": "student",
+     "text": "过去了。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 203,
+   "index": 162,
+   "start": 1589.0,
+   "end": 1593.77,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "是的，此刻你感受到什么了？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 203,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "是的，此刻你感受到什么了？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 204,
+   "index": 163,
+   "start": 1594.25,
+   "end": 1596.53,
+   "sys_speaker": "spk4",
+   "speaker_conf": 1,
+   "sys_text": "人生的短暂，而不是漫长。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 204,
+     "speaker": "学生",
+     "role": "student",
+     "text": "人生的短暂，而不是漫长。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 205,
+   "index": 164,
+   "start": 1596.53,
+   "end": 1601.57,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "你说一个人的生命和时间都是有限的，都都是",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 205,
+     "speaker": "学生",
+     "role": "student",
+     "text": "你说一个人的生命和时间都是有限的，都都是"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": true
+  },
+  {
+   "row": 206,
+   "index": 165,
+   "start": 1601.57,
+   "end": 1603.31,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "限限的，太会感悟了。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 206,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "限限的，太会感悟了。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": true
+  },
+  {
+   "row": 207,
+   "index": 166,
+   "start": 1603.31,
+   "end": 1604.09,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.901,
+   "sys_text": "你说",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 207,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "你说"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 208,
+   "index": 167,
+   "start": 1605.35,
+   "end": 1610.81,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.901,
+   "sys_text": "我们应该珍这惜些间，谁是是限限的。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 208,
+     "speaker": "学生",
+     "role": "student",
+     "text": "我们应该珍这惜些间，谁是是限限的。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 209,
+   "index": 168,
+   "start": 1611.35,
+   "end": 1613.51,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "所以坐着禁不住。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 209,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "所以坐着禁不住。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 210,
+   "index": 169,
+   "start": 1619.21,
+   "end": 1625.06,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.988,
+   "sys_text": "把感情融进去，谁再读最后一句，女同学请你来。",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 210,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "把感情融进去，谁再读最后一句，女同学请你来。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 211,
+   "index": 170,
+   "start": 1627.52,
+   "end": 1631.6,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "我禁不住头，层层而泪潸潸了。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 211,
+     "speaker": "学生",
+     "role": "student",
+     "text": "我禁不住头，层层而泪潸潸了。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 212,
+   "index": 171,
+   "start": 1631.72,
+   "end": 1632.98,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "他读的怎么样？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 212,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "他读的怎么样？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": true
+  },
+  {
+   "row": 213,
+   "index": 172,
+   "start": 1634.12,
+   "end": 1636.64,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.837,
+   "sys_text": "很有感情，你听出了什么？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 213,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "很有感情，你听出了什么？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 214,
+   "index": 173,
+   "start": 1636.64,
+   "end": 1641.14,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.56,
+   "sys_text": "听出了什么感情？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 214,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "听出了什么感情？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 215,
+   "index": 174,
+   "start": 1642.94,
+   "end": 1649.72,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "呃，我听出了作者，他感非常的无奈，奈感感。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 215,
+     "speaker": "学生",
+     "role": "student",
+     "text": "呃，我听出了作者，他感非常的无奈，奈感感。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 216,
+   "index": 175,
+   "start": 1652.84,
+   "end": 1657.43,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.992,
+   "sys_text": "把作者的感慨和惆怅读出来吧。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 216,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "把作者的感慨和惆怅读出来吧。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 217,
+   "index": 176,
+   "start": 1657.95,
+   "end": 1670.61,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.993,
+   "sys_text": "我不知道他们给了我多少日子，但我的手却乎是渐渐空虚了。八。",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 217,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "我不知道他们给了我多少日子，但我的手却乎是渐渐空虚了。八。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 218,
+   "index": 177,
+   "start": 1702.53,
+   "end": 1708.53,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "千多日子像一滴水消失的无影无踪。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 218,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "千多日子像一滴水消失的无影无踪。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 219,
+   "index": 178,
+   "start": 1708.53,
+   "end": 1711.75,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "那一个日子呢？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 219,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "那一个日子呢？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 220,
+   "index": 179,
+   "start": 1712.25,
+   "end": 1720.47,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "让我们聚焦第三自然段，看看朱自清的一天是怎么匆匆而过的。",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 220,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "让我们聚焦第三自然段，看看朱自清的一天是怎么匆匆而过的。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 221,
+   "index": 180,
+   "start": 1721.49,
+   "end": 1723.29,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "说说你的发现，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 221,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "说说你的发现，"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 222,
+   "index": 181,
+   "start": 1731.87,
+   "end": 1736.64,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.715,
+   "sys_text": "给点机会，其他的同学啊请你来。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 222,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "给点机会，其他的同学啊请你来。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 223,
+   "index": 182,
+   "start": 1739.03,
+   "end": 1754.21,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "呃，作者早上起来的时候，看见小屋里射进两三方斜斜的太阳，然后呢他迷茫的跟着旋转他，然后用手洗手的过去。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 223,
+     "speaker": "学生",
+     "role": "student",
+     "text": "呃，作者早上起来的时候，看见小屋里射进两三方斜斜的太阳，然后呢他迷茫的跟着旋转他，然后用手洗手的过去。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 224,
+   "index": 183,
+   "start": 1754.21,
+   "end": 1757.33,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "他他的日子从水盆里过去。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 224,
+     "speaker": "学生",
+     "role": "student",
+     "text": "他他的日子从水盆里过去。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 225,
+   "index": 184,
+   "start": 1757.45,
+   "end": 1766.33,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "吃饭的时候，他的日子从饭碗里过去，默默时便从凝然凝然的双眼前过去。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 225,
+     "speaker": "学生",
+     "role": "student",
+     "text": "吃饭的时候，他的日子从饭碗里过去，默默时便从凝然凝然的双眼前过去。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 226,
+   "index": 185,
+   "start": 1768.67,
+   "end": 1771.19,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.716,
+   "sys_text": "有不同的，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 226,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "有不同的，"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 227,
+   "index": 186,
+   "start": 1772.93,
+   "end": 1773.71,
+   "sys_speaker": "spk3",
+   "speaker_conf": 0.716,
+   "sys_text": "请你",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 227,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "请你"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 228,
+   "index": 187,
+   "start": 1775.45,
+   "end": 1780.97,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "作者，朱自清做的每一件小事，都是时间在匆匆的流逝。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 228,
+     "speaker": "学生",
+     "role": "student",
+     "text": "作者，朱自清做的每一件小事，都是时间在匆匆的流逝。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 229,
+   "index": 188,
+   "start": 1780.97,
+   "end": 1782.29,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "他做了哪些事情？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 229,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "他做了哪些事情？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": true
+  },
+  {
+   "row": 230,
+   "index": 189,
+   "start": 1782.29,
+   "end": 1794.17,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.963,
+   "sys_text": "早上起来的时候，小屋里射进两三方斜斜的太阳洗手时，洗手的时候，日子从水盆里过去。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 230,
+     "speaker": "学生",
+     "role": "student",
+     "text": "早上起来的时候，小屋里射进两三方斜斜的太阳洗手时，洗手的时候，日子从水盆里过去。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 231,
+   "index": 190,
+   "start": 1794.17,
+   "end": 1806.99,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "吃饭的时候，日子从饭碗里过去，默默时便从凝然的双眼前过去，又伸出手遮碗时，他又从遮碗的手边过去。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 231,
+     "speaker": "学生",
+     "role": "student",
+     "text": "吃饭的时候，日子从饭碗里过去，默默时便从凝然的双眼前过去，又伸出手遮碗时，他又从遮碗的手边过去。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 232,
+   "index": 191,
+   "start": 1810.65,
+   "end": 1812.33,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "一天过去了吗？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 232,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "一天过去了吗？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 233,
+   "index": 192,
+   "start": 1812.63,
+   "end": 1814.55,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.65,
+   "sys_text": "找了大半天，还有呢",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 233,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "找了大半天，还有呢"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 234,
+   "index": 193,
+   "start": 1816.71,
+   "end": 1817.49,
+   "sys_speaker": "spk3",
+   "speaker_conf": 0.65,
+   "sys_text": "请你",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 234,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "请你"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 235,
+   "index": 194,
+   "start": 1818.99,
+   "end": 1827.93,
+   "sys_speaker": "spk4",
+   "speaker_conf": 0.988,
+   "sys_text": "他他躺在床上，他他他便伶伶俐俐的从他身上跨过，从他脚边飞走了。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 235,
+     "speaker": "学生",
+     "role": "student",
+     "text": "他他躺在床上，他他他便伶伶俐俐的从他身上跨过，从他脚边飞走了。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 236,
+   "index": 195,
+   "start": 1828.41,
+   "end": 1830.36,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.965,
+   "sys_text": "睡觉的时候，还有呢？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 236,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "睡觉的时候，还有呢？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 237,
+   "index": 196,
+   "start": 1831.87,
+   "end": 1836.67,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.953,
+   "sys_text": "从日子的影子里闪过了，做什么的时候",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 237,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "从日子的影子里闪过了，做什么的时候"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 238,
+   "index": 197,
+   "start": 1837.33,
+   "end": 1851.31,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.953,
+   "sys_text": "嗯，做叹息的时候，在叹息里，在叹息里日子的影子呃，日子的影儿又开始在叹息里闪过了很好。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 238,
+     "speaker": "学生",
+     "role": "student",
+     "text": "嗯，做叹息的时候，在叹息里，在叹息里日子的影子呃，日子的影儿又开始在叹息里闪过了很好。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 239,
+   "index": 198,
+   "start": 1852.39,
+   "end": 1869.28,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.962,
+   "sys_text": "原来朱痴青的日子啊，就从吃饭、洗手、吃饭、睡觉这些平常小事中，在她的叹息和留恋中一闪而过的。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 239,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "原来朱痴青的日子啊，就从吃饭、洗手、吃饭、睡觉这些平常小事中，在她的叹息和留恋中一闪而过的。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 240,
+   "index": 199,
+   "start": 1876.45,
+   "end": 1881.37,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.72,
+   "sys_text": "咱们再看看这一组词语，读起，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 240,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "咱们再看看这一组词语，读起，"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 241,
+   "index": 200,
+   "start": 1892.11,
+   "end": 1893.43,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "你发现了什么？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 241,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "你发现了什么？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 242,
+   "index": 201,
+   "start": 1894.75,
+   "end": 1895.53,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "请你",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 242,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "请你"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 243,
+   "index": 202,
+   "start": 1896.49,
+   "end": 1899.19,
+   "sys_speaker": "spk4",
+   "speaker_conf": 1,
+   "sys_text": "呃他们都有一个过程都有过。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 243,
+     "speaker": "学生",
+     "role": "student",
+     "text": "呃他们都有一个过程都有过。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 244,
+   "index": 203,
+   "start": 1899.19,
+   "end": 1902.49,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "这是描写时光脚步的声林，还发现什么？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 244,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "这是描写时光脚步的声林，还发现什么？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 245,
+   "index": 204,
+   "start": 1903.81,
+   "end": 1905.19,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "男同学请你",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 245,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "男同学请你"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 246,
+   "index": 205,
+   "start": 1905.97,
+   "end": 1910.11,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "时间越来越溜走的，越快了，哎，非常好。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 246,
+     "speaker": "学生",
+     "role": "student",
+     "text": "时间越来越溜走的，越快了，哎，非常好。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": true
+  },
+  {
+   "row": 247,
+   "index": 206,
+   "start": 1912.57,
+   "end": 1926.49,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.838,
+   "sys_text": "朱自清的日日在这一幅幅的生活画面里飞快而过，了让我们用朗读来展示这一幅幅生活画面吧。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 247,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "朱自清的日日在这一幅幅的生活画面里飞快而过，了让我们用朗读来展示这一幅幅生活画面吧。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 248,
+   "index": 207,
+   "start": 1926.61,
+   "end": 1929.37,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "于是洗手的时候，接。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 248,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "于是洗手的时候，接。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 249,
+   "index": 208,
+   "start": 1933.09,
+   "end": 1934.59,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.579,
+   "sys_text": "吃饭的时候，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 249,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "吃饭的时候，"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 250,
+   "index": 209,
+   "start": 1937.23,
+   "end": 1938.31,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.579,
+   "sys_text": "默默时",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 250,
+     "speaker": "学生",
+     "role": "student",
+     "text": "默默时"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 251,
+   "index": 210,
+   "start": 1941.79,
+   "end": 1946.41,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "我觉察的去的匆匆啊，伸出手遮挽时。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 251,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "我觉察的去的匆匆啊，伸出手遮挽时。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 252,
+   "index": 211,
+   "start": 1950.15,
+   "end": 1952.43,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "天黑时，我躺在床上，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 252,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "天黑时，我躺在床上，"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 253,
+   "index": 212,
+   "start": 1958.85,
+   "end": 1961.31,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "等我睁开眼和太阳再见。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 253,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "等我睁开眼和太阳再见。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 254,
+   "index": 213,
+   "start": 1964.25,
+   "end": 1965.81,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "我掩面叹息，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 254,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "我掩面叹息，"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 255,
+   "index": 214,
+   "start": 1972.11,
+   "end": 1981.2,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "孩子们描写时间的流逝，可写的事情很多，比如流行出街、游行、演讲，还有朗读。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 255,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "孩子们描写时间的流逝，可写的事情很多，比如流行出街、游行、演讲，还有朗读。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 256,
+   "index": 215,
+   "start": 1981.11,
+   "end": 1987.47,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "可是为什么朱自清偏偏就写吃饭、洗手这些平常的事情呢？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 256,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "可是为什么朱自清偏偏就写吃饭、洗手这些平常的事情呢？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 257,
+   "index": 216,
+   "start": 1988.07,
+   "end": 1994.55,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "因为他们都是一些生活里的小事，在小事里时间就过得很快啊，非",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 257,
+     "speaker": "学生",
+     "role": "student",
+     "text": "因为他们都是一些生活里的小事，在小事里时间就过得很快啊，非"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 258,
+   "index": 217,
+   "start": 1994.73,
+   "end": 1996.95,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "非常好孩子们。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 258,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "非常好孩子们。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 259,
+   "index": 218,
+   "start": 1996.95,
+   "end": 2004.09,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "朱自清的日子是这样，过去的那我们的日子又是怎样过去的呢？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 259,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "朱自清的日子是这样，过去的那我们的日子又是怎样过去的呢？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 260,
+   "index": 219,
+   "start": 2004.57,
+   "end": 2007.96,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.982,
+   "sys_text": "看书的时候日子是。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 260,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "看书的时候日子是。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 261,
+   "index": 220,
+   "start": 2009.72,
+   "end": 2019.98,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.893,
+   "sys_text": "请你随着书叶翻去，随着随日子随着书叶的翻动而流去啊",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 261,
+     "speaker": "学生",
+     "role": "student",
+     "text": "请你随着书叶翻去，随着随日子随着书叶的翻动而流去啊"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": true
+  },
+  {
+   "row": 262,
+   "index": 221,
+   "start": 2019.98,
+   "end": 2021.12,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.893,
+   "sys_text": "，太灵动了。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 262,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "，太灵动了。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 263,
+   "index": 222,
+   "start": 2021.12,
+   "end": 2022.98,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "弹琴的挑战吗？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 263,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "弹琴的挑战吗？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 264,
+   "index": 223,
+   "start": 2025.62,
+   "end": 2030.78,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "你日子从琴声中流去，嗯，你",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 264,
+     "speaker": "学生",
+     "role": "student",
+     "text": "你日子从琴声中流去，嗯，你"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": true
+  },
+  {
+   "row": 265,
+   "index": 224,
+   "start": 2030.96,
+   "end": 2034.56,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "看这样一来，日子就看得见摸得着了。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 265,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "看这样一来，日子就看得见摸得着了。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 266,
+   "index": 225,
+   "start": 2034.56,
+   "end": 2038.04,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "好，下面增加一点难度，你们敢挑战吗？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 266,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "好，下面增加一点难度，你们敢挑战吗？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 267,
+   "index": 226,
+   "start": 2039.0,
+   "end": 2046.88,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "好学着朱自己爷爷的表达，用上排比的句式，把你对时间流逝的感说出来，想想把语言说的。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 267,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "好学着朱自己爷爷的表达，用上排比的句式，把你对时间流逝的感说出来，想想把语言说的。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 268,
+   "index": 227,
+   "start": 2047.26,
+   "end": 2051.04,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.992,
+   "sys_text": "美美的邓老师给一分钟的时间，大家整理自己语言，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 268,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "美美的邓老师给一分钟的时间，大家整理自己语言，"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 269,
+   "index": 228,
+   "start": 2106.78,
+   "end": 2110.17,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.98,
+   "sys_text": "时间到咱们一起来交流。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 269,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "时间到咱们一起来交流。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 270,
+   "index": 229,
+   "start": 2113.68,
+   "end": 2114.46,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0,
+   "sys_text": "请你。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 270,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "请你。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 271,
+   "index": 230,
+   "start": 2118.0,
+   "end": 2122.14,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "读书的时候，日子从书声中流逝。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 271,
+     "speaker": "学生",
+     "role": "student",
+     "text": "读书的时候，日子从书声中流逝。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 272,
+   "index": 231,
+   "start": 2122.98,
+   "end": 2138.34,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.877,
+   "sys_text": "写作业的时候，日子从书本中的字迹呃中流去看书的时候，日子从翻动书页。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 272,
+     "speaker": "学生",
+     "role": "student",
+     "text": "写作业的时候，日子从书本中的字迹呃中流去看书的时候，日子从翻动书页。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 273,
+   "index": 232,
+   "start": 2142.87,
+   "end": 2145.87,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "日子从翻动的书页中溜去，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 273,
+     "speaker": "学生",
+     "role": "student",
+     "text": "日子从翻动的书页中溜去，"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 274,
+   "index": 233,
+   "start": 2146.77,
+   "end": 2147.55,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "谢谢。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 274,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "谢谢。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 275,
+   "index": 234,
+   "start": 2147.67,
+   "end": 2151.21,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "谁能根据评价标准评价一下他的发言，",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 275,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "谁能根据评价标准评价一下他的发言，"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 276,
+   "index": 235,
+   "start": 2154.57,
+   "end": 2155.35,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "请你",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 276,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "请你"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 277,
+   "index": 236,
+   "start": 2155.95,
+   "end": 2164.17,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "他可以选择生活中很平常的事情，比如说读书和写作业这种事情，所以我可以给他满心。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 277,
+     "speaker": "学生",
+     "role": "student",
+     "text": "他可以选择生活中很平常的事情，比如说读书和写作业这种事情，所以我可以给他满心。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 278,
+   "index": 237,
+   "start": 2164.59,
+   "end": 2174.73,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "然后根据句式的要求，仿写句子也是他用了什么什么的时候，日子从怎样的过去也用了，也可以给满心。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 278,
+     "speaker": "学生",
+     "role": "student",
+     "text": "然后根据句式的要求，仿写句子也是他用了什么什么的时候，日子从怎样的过去也用了，也可以给满心。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 279,
+   "index": 238,
+   "start": 2175.02,
+   "end": 2179.94,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "然后写出对时间流逝的感受，我觉得还能再加一点。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 279,
+     "speaker": "学生",
+     "role": "student",
+     "text": "然后写出对时间流逝的感受，我觉得还能再加一点。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 280,
+   "index": 239,
+   "start": 2179.94,
+   "end": 2187.92,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.536,
+   "sys_text": "比如说写作业的时候，我可以我想这样改写作业的时候，日子从滑动的笔尖中闪过，你听到了吗？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 280,
+     "speaker": "学生",
+     "role": "student",
+     "text": "比如说写作业的时候，我可以我想这样改写作业的时候，日子从滑动的笔尖中闪过，你听到了吗？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": true
+  },
+  {
+   "row": 281,
+   "index": 240,
+   "start": 2187.92,
+   "end": 2189.3,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "这样就灵动多了。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 281,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "这样就灵动多了。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 282,
+   "index": 241,
+   "start": 2189.3,
+   "end": 2190.56,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "美多了对不对？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 282,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "美多了对不对？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 283,
+   "index": 242,
+   "start": 2190.68,
+   "end": 2192.66,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "好，还有不同的表达吗？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 283,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "好，还有不同的表达吗？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 284,
+   "index": 243,
+   "start": 2194.88,
+   "end": 2197.94,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.971,
+   "sys_text": "啊，这个女同学你终于很勇敢的举手了。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 284,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "啊，这个女同学你终于很勇敢的举手了。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 285,
+   "index": 244,
+   "start": 2197.94,
+   "end": 2204.36,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "浇花的时候，日子从浇水的水壶里缓缓流去。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 285,
+     "speaker": "学生",
+     "role": "student",
+     "text": "浇花的时候，日子从浇水的水壶里缓缓流去。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 286,
+   "index": 245,
+   "start": 2204.36,
+   "end": 2211.92,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "吹奏乐器的时候，日子从婉转动听的歌声中慢慢飞去。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 286,
+     "speaker": "学生",
+     "role": "student",
+     "text": "吹奏乐器的时候，日子从婉转动听的歌声中慢慢飞去。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 287,
+   "index": 246,
+   "start": 2211.92,
+   "end": 2218.82,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.857,
+   "sys_text": "写作业的时候，日子从飞跃的笔尖中缓缓度过，多",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 287,
+     "speaker": "学生",
+     "role": "student",
+     "text": "写作业的时候，日子从飞跃的笔尖中缓缓度过，多"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 288,
+   "index": 247,
+   "start": 2220.14,
+   "end": 2223.09,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.857,
+   "sys_text": "有美感呐，还有不同的表达吗？",
+   "is_question": true,
+   "answered": false,
+   "parts": [
+    {
+     "row": 288,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "有美感呐，还有不同的表达吗？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 289,
+   "index": 248,
+   "start": 2226.76,
+   "end": 2227.66,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "请你来",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 289,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "请你来"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 290,
+   "index": 249,
+   "start": 2228.68,
+   "end": 2231.98,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "发呆的时候，日子从眼前闪过。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 290,
+     "speaker": "学生",
+     "role": "student",
+     "text": "发呆的时候，日子从眼前闪过。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 291,
+   "index": 250,
+   "start": 2232.22,
+   "end": 2235.4,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "散步的时候，日子从脚尖流去。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 291,
+     "speaker": "学生",
+     "role": "student",
+     "text": "散步的时候，日子从脚尖流去。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 292,
+   "index": 251,
+   "start": 2240.38,
+   "end": 2245.18,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.997,
+   "sys_text": "玩耍的时候，日子从欢声笑语中慢慢过去了，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 292,
+     "speaker": "学生",
+     "role": "student",
+     "text": "玩耍的时候，日子从欢声笑语中慢慢过去了，"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 293,
+   "index": 252,
+   "start": 2245.48,
+   "end": 2248.06,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.997,
+   "sys_text": "日子匆匆而过呀。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 293,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "日子匆匆而过呀。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 294,
+   "index": 253,
+   "start": 2248.06,
+   "end": 2252.56,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "面对匆匆流逝的时光，我们能做的就只有。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 294,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "面对匆匆流逝的时光，我们能做的就只有。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 295,
+   "index": 254,
+   "start": 2256.34,
+   "end": 2257.27,
+   "sys_speaker": "spk1",
+   "speaker_conf": 0.925,
+   "sys_text": "女同学。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 295,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "女同学。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 296,
+   "index": 255,
+   "start": 2258.59,
+   "end": 2267.77,
+   "sys_speaker": "spk2",
+   "speaker_conf": 0.99,
+   "sys_text": "呃，我我们能做的就只有呃把每一天过好，然后呢就过了这一天我们也只能叹息，昨天然",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 296,
+     "speaker": "学生",
+     "role": "student",
+     "text": "呃，我我们能做的就只有呃把每一天过好，然后呢就过了这一天我们也只能叹息，昨天然"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 297,
+   "index": 256,
+   "start": 2268.13,
+   "end": 2269.27,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "后迎接新的一天",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 297,
+     "speaker": "学生",
+     "role": "student",
+     "text": "后迎接新的一天"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 298,
+   "index": 257,
+   "start": 2269.27,
+   "end": 2272.03,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "哦，你的每一分每一秒都很有意",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 298,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "哦，你的每一分每一秒都很有意"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 299,
+   "index": 258,
+   "start": 2272.03,
+   "end": 2273.57,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "义，请你说。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 299,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "义，请你说。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 300,
+   "index": 259,
+   "start": 2274.8,
+   "end": 2280.86,
+   "sys_speaker": "spk2",
+   "speaker_conf": 1,
+   "sys_text": "呃，我们要就是珍惜每一天，然后珍惜自己做的每一件事情，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 300,
+     "speaker": "学生",
+     "role": "student",
+     "text": "呃，我们要就是珍惜每一天，然后珍惜自己做的每一件事情，"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 301,
+   "index": 260,
+   "start": 2281.64,
+   "end": 2283.14,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "感悟的太好了，",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 301,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "感悟的太好了，"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 302,
+   "index": 261,
+   "start": 2300.9,
+   "end": 2303.54,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "孩子们时间匆匆而过。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 302,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "孩子们时间匆匆而过。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 303,
+   "index": 262,
+   "start": 2303.54,
+   "end": 2309.63,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "这节课就因为你们专注的阅读，入情的朗读，积极的思考。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 303,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "这节课就因为你们专注的阅读，入情的朗读，积极的思考。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 304,
+   "index": 263,
+   "start": 2309.67,
+   "end": 2314.77,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "大胆的回答，让这匆匆的时光变得更加有意义。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 304,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "大胆的回答，让这匆匆的时光变得更加有意义。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 305,
+   "index": 264,
+   "start": 2315.07,
+   "end": 2316.21,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "有价值。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 305,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "有价值。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 306,
+   "index": 265,
+   "start": 2316.27,
+   "end": 2319.27,
+   "sys_speaker": "spk1",
+   "speaker_conf": 1,
+   "sys_text": "请看课后作业下课。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 306,
+     "speaker": "老师",
+     "role": "teacher",
+     "text": "请看课后作业下课。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 307,
+   "index": 266,
+   "start": 2342.29,
+   "end": 2350.99,
+   "sys_speaker": "spk3",
+   "speaker_conf": 1,
+   "sys_text": "可是即使你逃过了一学期，只要你想要晋级，你就需要优质课，而且还要获得一等奖，你就需要讲公开课。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 307,
+     "speaker": "旁白",
+     "role": "other",
+     "text": "可是即使你逃过了一学期，只要你想要晋级，你就需要优质课，而且还要获得一等奖，你就需要讲公开课。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 308,
+   "index": 267,
+   "start": 2350.99,
+   "end": 2351.65,
+   "sys_speaker": "spk3",
+   "speaker_conf": 1,
+   "sys_text": "一所学校。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 308,
+     "speaker": "旁白",
+     "role": "other",
+     "text": "一所学校。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 309,
+   "index": 268,
+   "start": 2351.65,
+   "end": 2358.43,
+   "sys_speaker": "spk3",
+   "speaker_conf": 1,
+   "sys_text": "那么多教师给领导和同事们留下深刻印象的，基本上都是教学成绩突出的和公开课。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 309,
+     "speaker": "旁白",
+     "role": "other",
+     "text": "那么多教师给领导和同事们留下深刻印象的，基本上都是教学成绩突出的和公开课。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 310,
+   "index": 269,
+   "start": 2358.43,
+   "end": 2365.03,
+   "sys_speaker": "spk3",
+   "speaker_conf": 1,
+   "sys_text": "讲的出色的能给领导留下印象，让他们认为你非常值得栽培资源就会向你倾斜。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 310,
+     "speaker": "旁白",
+     "role": "other",
+     "text": "讲的出色的能给领导留下印象，让他们认为你非常值得栽培资源就会向你倾斜。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 311,
+   "index": 270,
+   "start": 2365.03,
+   "end": 2370.61,
+   "sys_speaker": "spk3",
+   "speaker_conf": 1,
+   "sys_text": "什么去名校参观培训，参加名师评选、省市教师基本功大赛。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 311,
+     "speaker": "旁白",
+     "role": "other",
+     "text": "什么去名校参观培训，参加名师评选、省市教师基本功大赛。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 312,
+   "index": 271,
+   "start": 2370.61,
+   "end": 2376.94,
+   "sys_speaker": "spk3",
+   "speaker_conf": 1,
+   "sys_text": "什么都会先想到你有了这些，别人连门票都拿不到的机会，慢慢你就会参颖培出。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 312,
+     "speaker": "旁白",
+     "role": "other",
+     "text": "什么都会先想到你有了这些，别人连门票都拿不到的机会，慢慢你就会参颖培出。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 313,
+   "index": 272,
+   "start": 2377.09,
+   "end": 2383.69,
+   "sys_speaker": "spk3",
+   "speaker_conf": 1,
+   "sys_text": "和同事们拉开距离，优秀的你自然会收获更大的平台，你的职业生命就进入了快车道。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 313,
+     "speaker": "旁白",
+     "role": "other",
+     "text": "和同事们拉开距离，优秀的你自然会收获更大的平台，你的职业生命就进入了快车道。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 314,
+   "index": 273,
+   "start": 2383.69,
+   "end": 2389.09,
+   "sys_speaker": "spk3",
+   "speaker_conf": 1,
+   "sys_text": "任何教师都不应该排斥讲公开课，反而应该把它看成成长的敲门砖。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 314,
+     "speaker": "旁白",
+     "role": "other",
+     "text": "任何教师都不应该排斥讲公开课，反而应该把它看成成长的敲门砖。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 315,
+   "index": 274,
+   "start": 2389.09,
+   "end": 2396.23,
+   "sys_speaker": "spk3",
+   "speaker_conf": 1,
+   "sys_text": "有的教师会说，这句话说出来容易做出来难，我的课讲什么样，我自己知道根本就拿不出手。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 315,
+     "speaker": "旁白",
+     "role": "other",
+     "text": "有的教师会说，这句话说出来容易做出来难，我的课讲什么样，我自己知道根本就拿不出手。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 316,
+   "index": 275,
+   "start": 2396.23,
+   "end": 2400.43,
+   "sys_speaker": "spk3",
+   "speaker_conf": 1,
+   "sys_text": "硬要讲公开课的话，非都愁不可，还不如不讲安全。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 316,
+     "speaker": "旁白",
+     "role": "other",
+     "text": "硬要讲公开课的话，非都愁不可，还不如不讲安全。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 317,
+   "index": 276,
+   "start": 2400.43,
+   "end": 2408.59,
+   "sys_speaker": "spk3",
+   "speaker_conf": 1,
+   "sys_text": "我们常常告诉学生要勤学好问，我们不知道如何讲好公开课，其实也可以向有经验的人学习和借鉴。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 317,
+     "speaker": "旁白",
+     "role": "other",
+     "text": "我们常常告诉学生要勤学好问，我们不知道如何讲好公开课，其实也可以向有经验的人学习和借鉴。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 318,
+   "index": 277,
+   "start": 2408.59,
+   "end": 2412.97,
+   "sys_speaker": "spk3",
+   "speaker_conf": 1,
+   "sys_text": "虽然很多老师们心里比较抗拒公开课，但是现实就这样。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 318,
+     "speaker": "旁白",
+     "role": "other",
+     "text": "虽然很多老师们心里比较抗拒公开课，但是现实就这样。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 319,
+   "index": 278,
+   "start": 2412.97,
+   "end": 2415.07,
+   "sys_speaker": "spk3",
+   "speaker_conf": 1,
+   "sys_text": "对此，你有不同的见解吗？",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 319,
+     "speaker": "旁白",
+     "role": "other",
+     "text": "对此，你有不同的见解吗？"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  },
+  {
+   "row": 320,
+   "index": 279,
+   "start": 2415.07,
+   "end": 2416.84,
+   "sys_speaker": "spk3",
+   "speaker_conf": 0.958,
+   "sys_text": "请在评论区留言。",
+   "is_question": false,
+   "answered": false,
+   "parts": [
+    {
+     "row": 320,
+     "speaker": "旁白",
+     "role": "other",
+     "text": "请在评论区留言。"
+    }
+   ],
+   "provenance": "model",
+   "model_low_conf": false
+  }
+ ],
+ "utterances": [
+  {
+   "group": 2,
+   "start": 8.53,
+   "end": 10.714,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "上课同学们好，",
+   "approx_time": true
+  },
+  {
+   "group": 2,
+   "start": 10.714,
+   "end": 11.65,
+   "role": "student",
+   "speaker": "全体",
+   "text": "老师好",
+   "approx_time": true
+  },
+  {
+   "group": 4,
+   "start": 15.13,
+   "end": 15.91,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "请坐",
+   "approx_time": false
+  },
+  {
+   "group": 5,
+   "start": 17.95,
+   "end": 18.91,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "孩子们。",
+   "approx_time": false
+  },
+  {
+   "group": 6,
+   "start": 19.27,
+   "end": 24.97,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "今天我们一起来学习朱自清先生写的一篇散文",
+   "approx_time": false
+  },
+  {
+   "group": 7,
+   "start": 25.63,
+   "end": 26.41,
+   "role": "student",
+   "speaker": "学生",
+   "text": "匆匆",
+   "approx_time": false
+  },
+  {
+   "group": 8,
+   "start": 50.83,
+   "end": 51.823,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "老师写对了吗？",
+   "approx_time": true
+  },
+  {
+   "group": 8,
+   "start": 51.823,
+   "end": 52.106,
+   "role": "student",
+   "speaker": "全体",
+   "text": "没有",
+   "approx_time": true
+  },
+  {
+   "group": 8,
+   "start": 52.106,
+   "end": 52.39,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "请你",
+   "approx_time": true
+  },
+  {
+   "group": 11,
+   "start": 55.19,
+   "end": 62.27,
+   "role": "student",
+   "speaker": "学生",
+   "text": "匆匆的匆就少了那一点",
+   "approx_time": false
+  },
+  {
+   "group": 12,
+   "start": 63.29,
+   "end": 64.43,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "看准了。",
+   "approx_time": false
+  },
+  {
+   "group": 13,
+   "start": 64.67,
+   "end": 80.69,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "所以写这两个字的时候，切勿匆忙，记得把这一点贯穿于两撇间，拿起笔，认认真真的把这两个字写在课题旁边，",
+   "approx_time": false
+  },
+  {
+   "group": 14,
+   "start": 106.13,
+   "end": 110.36,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "孩子们，匆什么意思？请你。",
+   "approx_time": false
+  },
+  {
+   "group": 15,
+   "start": 112.28,
+   "end": 118.28,
+   "role": "student",
+   "speaker": "学生",
+   "text": "嗯就是很匆忙，做什么事嗯都赶着做，",
+   "approx_time": false
+  },
+  {
+   "group": 16,
+   "start": 118.52,
+   "end": 125.439,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "嗯，请连起来读一读。",
+   "approx_time": true
+  },
+  {
+   "group": 16,
+   "start": 125.439,
+   "end": 126.822,
+   "role": "student",
+   "speaker": "全体",
+   "text": "匆匆",
+   "approx_time": true
+  },
+  {
+   "group": 16,
+   "start": 126.822,
+   "end": 128.206,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "再读",
+   "approx_time": true
+  },
+  {
+   "group": 16,
+   "start": 128.206,
+   "end": 129.59,
+   "role": "student",
+   "speaker": "全体",
+   "text": "匆匆",
+   "approx_time": true
+  },
+  {
+   "group": 20,
+   "start": 131.9,
+   "end": 133.1,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "感觉有什么不一样？请你",
+   "approx_time": false
+  },
+  {
+   "group": 21,
+   "start": 134.3,
+   "end": 140.12,
+   "role": "student",
+   "speaker": "学生",
+   "text": "感觉一开始是比较缓慢的，读后面呃变得干净利落了一些",
+   "approx_time": false
+  },
+  {
+   "group": 22,
+   "start": 140.12,
+   "end": 142.46,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "哦，读的节奏不一样，意思有什么变化？",
+   "approx_time": false
+  },
+  {
+   "group": 23,
+   "start": 142.46,
+   "end": 151.94,
+   "role": "student",
+   "speaker": "学生",
+   "text": "本来一个匆已经很匆忙了，但是两个葱加在一起让我感觉更加匆忙。",
+   "approx_time": false
+  },
+  {
+   "group": 24,
+   "start": 151.94,
+   "end": 153.08,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "哎，真好意思有差别，读的节奏也不一样。",
+   "approx_time": false
+  },
+  {
+   "group": 26,
+   "start": 157.16,
+   "end": 164.6,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "咱们汉语中有很多像这样的叠词，读起来有节奏、有美感。",
+   "approx_time": false
+  },
+  {
+   "group": 27,
+   "start": 164.6,
+   "end": 171.16,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "朱自清的这片匆匆里就有很多，让我们走进课文去感受。",
+   "approx_time": false
+  },
+  {
+   "group": 28,
+   "start": 171.96,
+   "end": 174.0,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "请看初读要求。",
+   "approx_time": false
+  },
+  {
+   "group": 29,
+   "start": 177.06,
+   "end": 178.02,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "你来读。",
+   "approx_time": false
+  },
+  {
+   "group": 30,
+   "start": 182.52,
+   "end": 190.68,
+   "role": "student",
+   "speaker": "学生",
+   "text": "自由朗读课文读准字音，读通句子，边读边圈画出叠词，思考课文主要讲了什么。",
+   "approx_time": false
+  },
+  {
+   "group": 32,
+   "start": 193.14,
+   "end": 195.24,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "明白吗？开始。",
+   "approx_time": false
+  },
+  {
+   "group": 33,
+   "start": 202.74,
+   "end": 204.75,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "我想听到你们的声音。",
+   "approx_time": false
+  },
+  {
+   "group": 34,
+   "start": 382.21,
+   "end": 385.63,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "好说说，你都圈出了哪些叠词？",
+   "approx_time": false
+  },
+  {
+   "group": 35,
+   "start": 387.61,
+   "end": 388.39,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "请你。",
+   "approx_time": false
+  },
+  {
+   "group": 36,
+   "start": 391.69,
+   "end": 393.55,
+   "role": "student",
+   "speaker": "学生",
+   "text": "默默还有惨惨深姗姗青轻悄悄茫茫",
+   "approx_time": false
+  },
+  {
+   "group": 38,
+   "start": 398.41,
+   "end": 400.51,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "茫茫然",
+   "approx_time": false
+  },
+  {
+   "group": 39,
+   "start": 401.64,
+   "end": 404.52,
+   "role": "student",
+   "speaker": "学生",
+   "text": "茫茫然，匆匆零伶俐俐，还有",
+   "approx_time": false
+  },
+  {
+   "group": 40,
+   "start": 404.52,
+   "end": 406.5,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "有补充吗？",
+   "approx_time": false
+  },
+  {
+   "group": 41,
+   "start": 407.94,
+   "end": 409.14,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "最后女同学。",
+   "approx_time": false
+  },
+  {
+   "group": 42,
+   "start": 411.96,
+   "end": 417.556,
+   "role": "student",
+   "speaker": "学生",
+   "text": "赤裸裸啊，还有白谢哦，是的哦，还吗？",
+   "approx_time": true
+  },
+  {
+   "group": 42,
+   "start": 417.556,
+   "end": 420.044,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "好，还有，请你来",
+   "approx_time": true
+  },
+  {
+   "group": 42,
+   "start": 420.044,
+   "end": 420.665,
+   "role": "student",
+   "speaker": "学生",
+   "text": "渐渐",
+   "approx_time": true
+  },
+  {
+   "group": 42,
+   "start": 420.665,
+   "end": 421.598,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "还有吗",
+   "approx_time": true
+  },
+  {
+   "group": 42,
+   "start": 421.598,
+   "end": 422.22,
+   "role": "student",
+   "speaker": "学生",
+   "text": "斜斜",
+   "approx_time": true
+  },
+  {
+   "group": 47,
+   "start": 423.36,
+   "end": 427.876,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "哦，找对了，请你。",
+   "approx_time": true
+  },
+  {
+   "group": 47,
+   "start": 427.876,
+   "end": 428.88,
+   "role": "student",
+   "speaker": "学生",
+   "text": "白白",
+   "approx_time": true
+  },
+  {
+   "group": 49,
+   "start": 428.88,
+   "end": 430.35,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "哦，是的，这位女同学。",
+   "approx_time": false
+  },
+  {
+   "group": 50,
+   "start": 432.69,
+   "end": 442.71,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "对了，孩子们，我们合作一下，我读单个字，你们读叠词，注意读出节奏感。",
+   "approx_time": false
+  },
+  {
+   "group": 51,
+   "start": 444.27,
+   "end": 444.581,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "渐",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 444.581,
+   "end": 445.202,
+   "role": "student",
+   "speaker": "全体",
+   "text": "渐渐",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 445.202,
+   "end": 445.513,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "默",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 445.513,
+   "end": 446.134,
+   "role": "student",
+   "speaker": "全体",
+   "text": "默默",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 446.134,
+   "end": 446.445,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "斜",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 446.445,
+   "end": 447.067,
+   "role": "student",
+   "speaker": "全体",
+   "text": "斜斜",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 447.067,
+   "end": 447.377,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "轻",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 447.377,
+   "end": 447.999,
+   "role": "student",
+   "speaker": "全体",
+   "text": "轻轻",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 447.999,
+   "end": 448.31,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "悄",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 448.31,
+   "end": 448.931,
+   "role": "student",
+   "speaker": "全体",
+   "text": "悄悄",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 448.931,
+   "end": 449.553,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "茫然",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 449.553,
+   "end": 450.485,
+   "role": "student",
+   "speaker": "全体",
+   "text": "茫茫然",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 450.485,
+   "end": 451.106,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "伶俐",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 451.106,
+   "end": 452.349,
+   "role": "student",
+   "speaker": "全体",
+   "text": "伶伶俐俐",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 452.349,
+   "end": 452.971,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "赤裸",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 452.971,
+   "end": 453.903,
+   "role": "student",
+   "speaker": "全体",
+   "text": "赤裸裸",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 453.903,
+   "end": 454.214,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "白",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 454.214,
+   "end": 454.835,
+   "role": "student",
+   "speaker": "全体",
+   "text": "白白",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 454.835,
+   "end": 455.457,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "头涔",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 455.457,
+   "end": 456.389,
+   "role": "student",
+   "speaker": "全体",
+   "text": "头涔涔",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 456.389,
+   "end": 457.011,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "泪潸",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 457.011,
+   "end": 457.943,
+   "role": "student",
+   "speaker": "全体",
+   "text": "泪潸潸",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 457.943,
+   "end": 462.293,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "最后两个词再来读一遍，头涔涔",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 462.293,
+   "end": 463.226,
+   "role": "student",
+   "speaker": "全体",
+   "text": "头涔涔",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 463.226,
+   "end": 464.158,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "泪潸潸",
+   "approx_time": true
+  },
+  {
+   "group": 51,
+   "start": 464.158,
+   "end": 465.09,
+   "role": "student",
+   "speaker": "全体",
+   "text": "泪潸潸",
+   "approx_time": true
+  },
+  {
+   "group": 77,
+   "start": 467.35,
+   "end": 481.87,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "潸衫曾和山你们猜是什么意思？请你。",
+   "approx_time": false
+  },
+  {
+   "group": 78,
+   "start": 483.01,
+   "end": 488.389,
+   "role": "student",
+   "speaker": "学生",
+   "text": "我觉得曾应该是摇头的意思意思对",
+   "approx_time": true
+  },
+  {
+   "group": 78,
+   "start": 488.389,
+   "end": 493.41,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "哦，看看这两个字都是什么旁？",
+   "approx_time": true
+  },
+  {
+   "group": 78,
+   "start": 493.41,
+   "end": 494.485,
+   "role": "student",
+   "speaker": "学生",
+   "text": "三点水",
+   "approx_time": true
+  },
+  {
+   "group": 78,
+   "start": 494.485,
+   "end": 497.354,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "所以它的意思是跟",
+   "approx_time": true
+  },
+  {
+   "group": 78,
+   "start": 497.354,
+   "end": 498.43,
+   "role": "student",
+   "speaker": "学生",
+   "text": "水有关",
+   "approx_time": true
+  },
+  {
+   "group": 83,
+   "start": 498.55,
+   "end": 499.78,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "对，头涔涔。",
+   "approx_time": false
+  },
+  {
+   "group": 84,
+   "start": 501.51,
+   "end": 502.29,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "请你",
+   "approx_time": false
+  },
+  {
+   "group": 85,
+   "start": 504.21,
+   "end": 513.15,
+   "role": "student",
+   "speaker": "学生",
+   "text": "呃我我猜头层层可能就是说嗯头上面冒汗了，然后呢，泪姗姗应该就是不禁就流泪了。",
+   "approx_time": false
+  },
+  {
+   "group": 86,
+   "start": 513.15,
+   "end": 516.45,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "哦，非常好，猜猜准了，听明白了吗？",
+   "approx_time": false
+  },
+  {
+   "group": 87,
+   "start": 516.45,
+   "end": 517.23,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "是的。",
+   "approx_time": false
+  },
+  {
+   "group": 88,
+   "start": 518.79,
+   "end": 526.05,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "如果我写文章的时候，写头不断的冒汗，眼睛不停的流泪，美吗？",
+   "approx_time": false
+  },
+  {
+   "group": 89,
+   "start": 528.27,
+   "end": 530.13,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "头层层泪姗姗呢？",
+   "approx_time": false
+  },
+  {
+   "group": 90,
+   "start": 530.13,
+   "end": 531.51,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "你说",
+   "approx_time": false
+  },
+  {
+   "group": 91,
+   "start": 533.75,
+   "end": 539.81,
+   "role": "student",
+   "speaker": "学生",
+   "text": "我觉得美因为头层层和泪杉潸，感觉更有文学气息。",
+   "approx_time": false
+  },
+  {
+   "group": 92,
+   "start": 539.81,
+   "end": 547.73,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "是的，有了节奏，有了画面就有了美感，就更能表达感情了。",
+   "approx_time": false
+  },
+  {
+   "group": 93,
+   "start": 547.79,
+   "end": 550.91,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "这么美的一篇课文主要讲了什么？",
+   "approx_time": false
+  },
+  {
+   "group": 94,
+   "start": 557.26,
+   "end": 565.78,
+   "role": "student",
+   "speaker": "学生",
+   "text": "主要是讲了他在询问这个时朱自清在询问嗯这些时间去哪儿了，并且解答",
+   "approx_time": false
+  },
+  {
+   "group": 95,
+   "start": 566.62,
+   "end": 568.12,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "请坐，有不同的吗？请你",
+   "approx_time": false
+  },
+  {
+   "group": 96,
+   "start": 580.54,
+   "end": 581.26,
+   "role": "student",
+   "speaker": "学生",
+   "text": "的。",
+   "approx_time": false
+  },
+  {
+   "group": 97,
+   "start": 592.24,
+   "end": 593.62,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "内心情感。",
+   "approx_time": false
+  },
+  {
+   "group": 98,
+   "start": 595.38,
+   "end": 603.12,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "那么，朱朱自清是如何描述时光匆匆和他内心感受的呢？",
+   "approx_time": false
+  },
+  {
+   "group": 99,
+   "start": 603.36,
+   "end": 611.67,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "让我们再次走进课文，细细品读，谁大声的帮老师读读品读提示。",
+   "approx_time": false
+  },
+  {
+   "group": 100,
+   "start": 612.8,
+   "end": 613.58,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "你来",
+   "approx_time": false
+  },
+  {
+   "group": 101,
+   "start": 615.2,
+   "end": 625.82,
+   "role": "student",
+   "speaker": "学生",
+   "text": "品读提示，品读提示，一默读课文，却画出描写时光匆匆和作者内心感受的词句。",
+   "approx_time": false
+  },
+  {
+   "group": 102,
+   "start": 626.0,
+   "end": 627.92,
+   "role": "student",
+   "speaker": "学生",
+   "text": "二、简单批注，你的发",
+   "approx_time": false
+  },
+  {
+   "group": 103,
+   "start": 627.92,
+   "end": 629.78,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "现很好，请坐。",
+   "approx_time": false
+  },
+  {
+   "group": 104,
+   "start": 629.78,
+   "end": 635.42,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "这里的发现可以是你品味到的情感，感悟到的道理。",
+   "approx_time": false
+  },
+  {
+   "group": 105,
+   "start": 635.42,
+   "end": 638.9,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "也可以是你发现的表达方法修辞方法。",
+   "approx_time": false
+  },
+  {
+   "group": 106,
+   "start": 639.14,
+   "end": 644.63,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "这个环节段老师给你们五分钟的时间要求真读。",
+   "approx_time": false
+  },
+  {
+   "group": 107,
+   "start": 644.76,
+   "end": 648.18,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "真相真写不装样子，明白吗？",
+   "approx_time": false
+  },
+  {
+   "group": 108,
+   "start": 648.96,
+   "end": 652.92,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "好，带着评价标准，开始你们的学明。",
+   "approx_time": false
+  },
+  {
+   "group": 109,
+   "start": 870.96,
+   "end": 872.04,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "白，好。",
+   "approx_time": false
+  },
+  {
+   "group": 110,
+   "start": 892.44,
+   "end": 895.74,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "感感受，咱们一起来交流。",
+   "approx_time": false
+  },
+  {
+   "group": 111,
+   "start": 895.98,
+   "end": 901.02,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "在第一自然段中，哪些地方写出了时光匆匆？",
+   "approx_time": false
+  },
+  {
+   "group": 112,
+   "start": 904.82,
+   "end": 908.24,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "哎呀，好多举起的小手啊，请你来第。",
+   "approx_time": false
+  },
+  {
+   "group": 113,
+   "start": 911.66,
+   "end": 925.88,
+   "role": "student",
+   "speaker": "学生",
+   "text": "一句的燕子去了，有再来的时候，杨柳枯了，有再青的时候，桃花谢了，有再开的时候，但是聪明的你告诉我，我们的日子为什么一去不？返呢？",
+   "approx_time": false
+  },
+  {
+   "group": 114,
+   "start": 926.48,
+   "end": 931.88,
+   "role": "student",
+   "speaker": "学生",
+   "text": "这一段话用先用排比的手法，然后写出了事物的生命迹象。",
+   "approx_time": false
+  },
+  {
+   "group": 115,
+   "start": 931.88,
+   "end": 938.54,
+   "role": "student",
+   "speaker": "学生",
+   "text": "作者认为是能重复的，也突出了作者内心对日子渐渐消失的惋惜。",
+   "approx_time": false
+  },
+  {
+   "group": 116,
+   "start": 938.96,
+   "end": 944.33,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "好，非常好，你能够圈化词语去体会作者的内心。",
+   "approx_time": false
+  },
+  {
+   "group": 117,
+   "start": 944.32,
+   "end": 946.06,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "更能自信的表达。",
+   "approx_time": false
+  },
+  {
+   "group": 118,
+   "start": 946.06,
+   "end": 965.02,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "邓老师给你满心，这是一个排比句式，先写了燕子再写，接着写，这些事物都可以重来，但。",
+   "approx_time": false
+  },
+  {
+   "group": 119,
+   "start": 971.09,
+   "end": 976.31,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "但是人的生命是不能重来的，文中用了一个词叫做",
+   "approx_time": false
+  },
+  {
+   "group": 120,
+   "start": 977.33,
+   "end": 982.07,
+   "role": "student",
+   "speaker": "学生",
+   "text": "我们的日子，为什么一去不复返呢？是的，",
+   "approx_time": false
+  },
+  {
+   "group": 121,
+   "start": 985.25,
+   "end": 988.31,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "谁能把这种对比读出来？",
+   "approx_time": false
+  },
+  {
+   "group": 122,
+   "start": 993.59,
+   "end": 995.42,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "孩子请你。",
+   "approx_time": false
+  },
+  {
+   "group": 123,
+   "start": 997.28,
+   "end": 1003.7,
+   "role": "student",
+   "speaker": "学生",
+   "text": "但是聪明的你告诉我，我们的日子为什么一去不复返呢？",
+   "approx_time": false
+  },
+  {
+   "group": 124,
+   "start": 1007.24,
+   "end": 1022.84,
+   "role": "student",
+   "speaker": "学生",
+   "text": "燕子去了，有再来的时候，杨柳枯了，有再开的时候，桃花谢了，有再开的时候，但是聪明的你告诉我，我们的日子为什么一去不复返呢？？",
+   "approx_time": false
+  },
+  {
+   "group": 125,
+   "start": 1023.02,
+   "end": 1026.02,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "好，谢谢咱们合作来读读吧。",
+   "approx_time": false
+  },
+  {
+   "group": 126,
+   "start": 1026.02,
+   "end": 1027.4,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "我读前半句。",
+   "approx_time": false
+  },
+  {
+   "group": 127,
+   "start": 1028.12,
+   "end": 1029.62,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "燕子去了。",
+   "approx_time": false
+  },
+  {
+   "group": 128,
+   "start": 1032.15,
+   "end": 1033.65,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "杨柳枯了",
+   "approx_time": false
+  },
+  {
+   "group": 129,
+   "start": 1033.65,
+   "end": 1041.93,
+   "role": "student",
+   "speaker": "学生",
+   "text": "，桃花谢了，但是聪明的你告诉我。",
+   "approx_time": false
+  },
+  {
+   "group": 130,
+   "start": 1063.12,
+   "end": 1071.88,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "有再来的时候，杨柳枯了，有再青的时候，桃花谢了。",
+   "approx_time": false
+  },
+  {
+   "group": 131,
+   "start": 1072.6,
+   "end": 1074.58,
+   "role": "student",
+   "speaker": "学生",
+   "text": "有再开的时候，",
+   "approx_time": false
+  },
+  {
+   "group": 132,
+   "start": 1075.18,
+   "end": 1082.5,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "它继续看着，不断想着他仿佛又看到小草黄了。",
+   "approx_time": false
+  },
+  {
+   "group": 133,
+   "start": 1085.8,
+   "end": 1098.94,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "他同学有再绿的时候非常棒，太阳落了，请你有再升的时候，小草黄了。",
+   "approx_time": false
+  },
+  {
+   "group": 134,
+   "start": 1101.26,
+   "end": 1110.68,
+   "role": "student",
+   "speaker": "学生",
+   "text": "请你有灾长的时候，日子去了，请你却没有回来的时候，",
+   "approx_time": false
+  },
+  {
+   "group": 135,
+   "start": 1112.3,
+   "end": 1114.22,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "日子去了，哪呢？",
+   "approx_time": false
+  },
+  {
+   "group": 136,
+   "start": 1115.0,
+   "end": 1119.38,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "学着朱自清发问吧，是有人请？",
+   "approx_time": false
+  },
+  {
+   "group": 137,
+   "start": 1132.7,
+   "end": 1135.64,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "这三个问句问的。是。",
+   "approx_time": false
+  },
+  {
+   "group": 138,
+   "start": 1140.55,
+   "end": 1142.71,
+   "role": "student",
+   "speaker": "学生",
+   "text": "时间去去了哪里？",
+   "approx_time": false
+  },
+  {
+   "group": 139,
+   "start": 1142.83,
+   "end": 1145.47,
+   "role": "student",
+   "speaker": "学生",
+   "text": "兄弟，时间去了哪里啊？",
+   "approx_time": false
+  },
+  {
+   "group": 140,
+   "start": 1145.47,
+   "end": 1146.85,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "答的多好啊，",
+   "approx_time": false
+  },
+  {
+   "group": 141,
+   "start": 1155.13,
+   "end": 1156.27,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "有答案吗？",
+   "approx_time": false
+  },
+  {
+   "group": 142,
+   "start": 1158.07,
+   "end": 1160.17,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "没有为什么还要问呐，",
+   "approx_time": false
+  },
+  {
+   "group": 143,
+   "start": 1166.59,
+   "end": 1168.27,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "好多次手再来",
+   "approx_time": false
+  },
+  {
+   "group": 144,
+   "start": 1168.93,
+   "end": 1175.14,
+   "role": "student",
+   "speaker": "学生",
+   "text": "呃，我觉得他应该是明知故问，引发我们的，引发我们读这篇文章。",
+   "approx_time": false
+  },
+  {
+   "group": 145,
+   "start": 1174.97,
+   "end": 1176.53,
+   "role": "student",
+   "speaker": "学生",
+   "text": "然后体会他这个时",
+   "approx_time": false
+  },
+  {
+   "group": 146,
+   "start": 1176.53,
+   "end": 1189.37,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "间匆匆的情感，你太会表达了，明知就是要表达他对日子一去不复返的无奈啊。",
+   "approx_time": false
+  },
+  {
+   "group": 147,
+   "start": 1210.19,
+   "end": 1215.11,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "下面我请三位同学各读一个问句，第一句你来",
+   "approx_time": false
+  },
+  {
+   "group": 148,
+   "start": 1216.01,
+   "end": 1216.91,
+   "role": "student",
+   "speaker": "学生",
+   "text": "那是谁？",
+   "approx_time": false
+  },
+  {
+   "group": 149,
+   "start": 1218.52,
+   "end": 1221.04,
+   "role": "student",
+   "speaker": "学生",
+   "text": "是有人偷了他们吧，那是谁？",
+   "approx_time": false
+  },
+  {
+   "group": 150,
+   "start": 1221.1,
+   "end": 1224.22,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "第二句又藏",
+   "approx_time": false
+  },
+  {
+   "group": 151,
+   "start": 1226.14,
+   "end": 1226.98,
+   "role": "student",
+   "speaker": "学生",
+   "text": "藏在哪里呢？",
+   "approx_time": false
+  },
+  {
+   "group": 152,
+   "start": 1226.98,
+   "end": 1228.06,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "第三",
+   "approx_time": false
+  },
+  {
+   "group": 153,
+   "start": 1228.06,
+   "end": 1239.37,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "句是他们自己逃走了吧，现在又到了哪里，哪位同学愿意连起来，读一读起立。",
+   "approx_time": false
+  },
+  {
+   "group": 154,
+   "start": 1241.22,
+   "end": 1246.2,
+   "role": "student",
+   "speaker": "学生",
+   "text": "是有人偷了他们吧，那是谁又藏在何处呢？",
+   "approx_time": false
+  },
+  {
+   "group": 155,
+   "start": 1246.26,
+   "end": 1250.28,
+   "role": "student",
+   "speaker": "学生",
+   "text": "是他们自己逃走了吧，现在又到了哪里呢？",
+   "approx_time": false
+  },
+  {
+   "group": 156,
+   "start": 1250.52,
+   "end": 1252.38,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "且诉应该有掌声啊，",
+   "approx_time": false
+  },
+  {
+   "group": 157,
+   "start": 1254.9,
+   "end": 1259.13,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "哪种读法更舒服，分开问，还是连续问。",
+   "approx_time": false
+  },
+  {
+   "group": 158,
+   "start": 1262.22,
+   "end": 1266.3,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "请你一句一句一句的，为什么？",
+   "approx_time": false
+  },
+  {
+   "group": 159,
+   "start": 1266.3,
+   "end": 1268.28,
+   "role": "student",
+   "speaker": "学生",
+   "text": "嗯，因为因为一句",
+   "approx_time": false
+  },
+  {
+   "group": 160,
+   "start": 1268.28,
+   "end": 1280.67,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "一句的呃，说是就一句一句的，连起来很快连起来，连起来就一嗯就一就连就一起说的话一起说。",
+   "approx_time": false
+  },
+  {
+   "group": 161,
+   "start": 1281.75,
+   "end": 1283.73,
+   "role": "student",
+   "speaker": "学生",
+   "text": "嗯，就连续发问",
+   "approx_time": false
+  },
+  {
+   "group": 162,
+   "start": 1283.73,
+   "end": 1288.29,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "啊，哦你你不要紧张，他说的是连续发问，你们同意吗？",
+   "approx_time": false
+  },
+  {
+   "group": 163,
+   "start": 1288.83,
+   "end": 1289.79,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "为什么？",
+   "approx_time": false
+  },
+  {
+   "group": 164,
+   "start": 1290.45,
+   "end": 1292.67,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "最后女同学说说你看法。",
+   "approx_time": false
+  },
+  {
+   "group": 165,
+   "start": 1296.15,
+   "end": 1305.93,
+   "role": "student",
+   "speaker": "学生",
+   "text": "呃，因为连续发问可以让我们感受到作者在对时间流逝的无奈，而且他也对时间流逝很快的一",
+   "approx_time": false
+  },
+  {
+   "group": 166,
+   "start": 1305.93,
+   "end": 1307.07,
+   "role": "student",
+   "speaker": "学生",
+   "text": "种感慨。",
+   "approx_time": false
+  },
+  {
+   "group": 167,
+   "start": 1307.43,
+   "end": 1320.36,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "是啊，作者对时光流逝的惋惜、不舍和感慨，都藏在这连串的问句里，这问句还躲着一个身子找出来。",
+   "approx_time": false
+  },
+  {
+   "group": 168,
+   "start": 1322.28,
+   "end": 1323.6,
+   "role": "student",
+   "speaker": "学生",
+   "text": "呃，我",
+   "approx_time": false
+  },
+  {
+   "group": 169,
+   "start": 1324.56,
+   "end": 1330.68,
+   "role": "student",
+   "speaker": "学生",
+   "text": "我在读这句的时候，我感觉到第一句他是他那是谁又藏在何处？",
+   "approx_time": false
+  },
+  {
+   "group": 170,
+   "start": 1330.68,
+   "end": 1339.44,
+   "role": "student",
+   "speaker": "学生",
+   "text": "我觉得朱自清他可可能是在表达己己把时间间在好的地方方，他们自自己逃走了吧。",
+   "approx_time": false
+  },
+  {
+   "group": 171,
+   "start": 1339.44,
+   "end": 1348.02,
+   "role": "student",
+   "speaker": "学生",
+   "text": "我觉得是朱自清觉得自己把些重要的时间间花在了一些不必要的地方上啊，他",
+   "approx_time": false
+  },
+  {
+   "group": 172,
+   "start": 1348.02,
+   "end": 1350.48,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "还沉浸在这种情感里边。",
+   "approx_time": false
+  },
+  {
+   "group": 173,
+   "start": 1350.48,
+   "end": 1352.22,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "那这个问句同学们看。",
+   "approx_time": false
+  },
+  {
+   "group": 174,
+   "start": 1352.73,
+   "end": 1362.45,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "躲着我们本课的一个身字，找出来一起说藏是的藏字。",
+   "approx_time": false
+  },
+  {
+   "group": 175,
+   "start": 1362.99,
+   "end": 1378.05,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "古时候指的是在外叠入侵的时候，把紧要的东西隐匿起来，不让人发现，后来又加上了草字头，误入了草丛，更不容易，让人发现了藏字。",
+   "approx_time": false
+  },
+  {
+   "group": 176,
+   "start": 1378.05,
+   "end": 1382.19,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "的笔画比较多，怎样写才能把它写的正确美观呢？",
+   "approx_time": false
+  },
+  {
+   "group": 177,
+   "start": 1382.19,
+   "end": 1384.32,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "跟着邓老师疏空一下。",
+   "approx_time": false
+  },
+  {
+   "group": 178,
+   "start": 1391.34,
+   "end": 1399.92,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "草字头扁平注意，第六笔是竖折，",
+   "approx_time": false
+  },
+  {
+   "group": 179,
+   "start": 1403.46,
+   "end": 1406.58,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "沉字藏在正中，折。",
+   "approx_time": false
+  },
+  {
+   "group": 180,
+   "start": 1410.12,
+   "end": 1412.04,
+   "role": "student",
+   "speaker": "学生",
+   "text": "斜钩舒展",
+   "approx_time": false
+  },
+  {
+   "group": 181,
+   "start": 1413.78,
+   "end": 1419.09,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "斜后，一笔是点拿起笔在生字后边写一写。",
+   "approx_time": false
+  },
+  {
+   "group": 182,
+   "start": 1423.58,
+   "end": 1425.74,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "注意写字的姿势，",
+   "approx_time": false
+  },
+  {
+   "group": 183,
+   "start": 1441.22,
+   "end": 1449.74,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "孩子们时间是看不见、摸不着的，祝自清却把它写的有模有样。齐读。",
+   "approx_time": false
+  },
+  {
+   "group": 184,
+   "start": 1458.02,
+   "end": 1459.16,
+   "role": "student",
+   "speaker": "学生",
+   "text": "却忽视。",
+   "approx_time": false
+  },
+  {
+   "group": 185,
+   "start": 1482.0,
+   "end": 1486.32,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "头沉岑而泪潸潸的在读。",
+   "approx_time": false
+  },
+  {
+   "group": 186,
+   "start": 1489.74,
+   "end": 1495.26,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "作者是如何把他八千多日子写的，匆匆而过的。",
+   "approx_time": false
+  },
+  {
+   "group": 187,
+   "start": 1495.26,
+   "end": 1500.06,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "说说你的发现，请你他",
+   "approx_time": false
+  },
+  {
+   "group": 188,
+   "start": 1500.42,
+   "end": 1512.42,
+   "role": "student",
+   "speaker": "学生",
+   "text": "是把时间写的就是啊针尖上的一滴水滴在大影里，请你他他的日子滴在时间的流里，没有声音，也没有影子。好。",
+   "approx_time": false
+  },
+  {
+   "group": 189,
+   "start": 1515.33,
+   "end": 1519.05,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "这句话中，把八千多日子比作了。",
+   "approx_time": false
+  },
+  {
+   "group": 190,
+   "start": 1534.77,
+   "end": 1535.73,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "孩子们。",
+   "approx_time": false
+  },
+  {
+   "group": 191,
+   "start": 1536.09,
+   "end": 1541.43,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "八千多日子大约是二四年，是漫长还是短暂",
+   "approx_time": false
+  },
+  {
+   "group": 192,
+   "start": 1542.57,
+   "end": 1543.35,
+   "role": "student",
+   "speaker": "学生",
+   "text": "漫长？",
+   "approx_time": false
+  },
+  {
+   "group": 193,
+   "start": 1544.43,
+   "end": 1547.37,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "如此漫长的时间比作了",
+   "approx_time": false
+  },
+  {
+   "group": 194,
+   "start": 1549.17,
+   "end": 1554.06,
+   "role": "student",
+   "speaker": "学生",
+   "text": "呃一滴水，这时间是多还是少，很少。",
+   "approx_time": false
+  },
+  {
+   "group": 195,
+   "start": 1556.24,
+   "end": 1558.04,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "这滴水留得住吗？",
+   "approx_time": false
+  },
+  {
+   "group": 196,
+   "start": 1560.26,
+   "end": 1566.68,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "滴进了浩瀚的大海里，还看得见那一滴水吗？",
+   "approx_time": false
+  },
+  {
+   "group": 197,
+   "start": 1566.92,
+   "end": 1570.88,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "看不见，还听得见那一滴水的声音吗？",
+   "approx_time": false
+  },
+  {
+   "group": 198,
+   "start": 1570.88,
+   "end": 1571.84,
+   "role": "student",
+   "speaker": "学生",
+   "text": "听不见",
+   "approx_time": false
+  },
+  {
+   "group": 199,
+   "start": 1572.68,
+   "end": 1577.72,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "孩子们二十四年，滴答一下就过去了。",
+   "approx_time": false
+  },
+  {
+   "group": 200,
+   "start": 1578.2,
+   "end": 1583.0,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "再滴答一下，又一个二十四年过去了。",
+   "approx_time": false
+  },
+  {
+   "group": 201,
+   "start": 1584.26,
+   "end": 1587.5,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "再滴答一下，可能人的一声就要",
+   "approx_time": false
+  },
+  {
+   "group": 202,
+   "start": 1587.68,
+   "end": 1588.76,
+   "role": "student",
+   "speaker": "学生",
+   "text": "过去了。",
+   "approx_time": false
+  },
+  {
+   "group": 203,
+   "start": 1589.0,
+   "end": 1593.77,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "是的，此刻你感受到什么了？",
+   "approx_time": false
+  },
+  {
+   "group": 204,
+   "start": 1594.25,
+   "end": 1596.53,
+   "role": "student",
+   "speaker": "学生",
+   "text": "人生的短暂，而不是漫长。",
+   "approx_time": false
+  },
+  {
+   "group": 205,
+   "start": 1596.53,
+   "end": 1601.57,
+   "role": "student",
+   "speaker": "学生",
+   "text": "你说一个人的生命和时间都是有限的，都都是",
+   "approx_time": false
+  },
+  {
+   "group": 206,
+   "start": 1601.57,
+   "end": 1603.31,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "限限的，太会感悟了。",
+   "approx_time": false
+  },
+  {
+   "group": 207,
+   "start": 1603.31,
+   "end": 1604.09,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "你说",
+   "approx_time": false
+  },
+  {
+   "group": 208,
+   "start": 1605.35,
+   "end": 1610.81,
+   "role": "student",
+   "speaker": "学生",
+   "text": "我们应该珍这惜些间，谁是是限限的。",
+   "approx_time": false
+  },
+  {
+   "group": 209,
+   "start": 1611.35,
+   "end": 1613.51,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "所以坐着禁不住。",
+   "approx_time": false
+  },
+  {
+   "group": 210,
+   "start": 1619.21,
+   "end": 1625.06,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "把感情融进去，谁再读最后一句，女同学请你来。",
+   "approx_time": false
+  },
+  {
+   "group": 211,
+   "start": 1627.52,
+   "end": 1631.6,
+   "role": "student",
+   "speaker": "学生",
+   "text": "我禁不住头，层层而泪潸潸了。",
+   "approx_time": false
+  },
+  {
+   "group": 212,
+   "start": 1631.72,
+   "end": 1632.98,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "他读的怎么样？",
+   "approx_time": false
+  },
+  {
+   "group": 213,
+   "start": 1634.12,
+   "end": 1636.64,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "很有感情，你听出了什么？",
+   "approx_time": false
+  },
+  {
+   "group": 214,
+   "start": 1636.64,
+   "end": 1641.14,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "听出了什么感情？",
+   "approx_time": false
+  },
+  {
+   "group": 215,
+   "start": 1642.94,
+   "end": 1649.72,
+   "role": "student",
+   "speaker": "学生",
+   "text": "呃，我听出了作者，他感非常的无奈，奈感感。",
+   "approx_time": false
+  },
+  {
+   "group": 216,
+   "start": 1652.84,
+   "end": 1657.43,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "把作者的感慨和惆怅读出来吧。",
+   "approx_time": false
+  },
+  {
+   "group": 217,
+   "start": 1657.95,
+   "end": 1670.61,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "我不知道他们给了我多少日子，但我的手却乎是渐渐空虚了。八。",
+   "approx_time": false
+  },
+  {
+   "group": 218,
+   "start": 1702.53,
+   "end": 1708.53,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "千多日子像一滴水消失的无影无踪。",
+   "approx_time": false
+  },
+  {
+   "group": 219,
+   "start": 1708.53,
+   "end": 1711.75,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "那一个日子呢？",
+   "approx_time": false
+  },
+  {
+   "group": 220,
+   "start": 1712.25,
+   "end": 1720.47,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "让我们聚焦第三自然段，看看朱自清的一天是怎么匆匆而过的。",
+   "approx_time": false
+  },
+  {
+   "group": 221,
+   "start": 1721.49,
+   "end": 1723.29,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "说说你的发现，",
+   "approx_time": false
+  },
+  {
+   "group": 222,
+   "start": 1731.87,
+   "end": 1736.64,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "给点机会，其他的同学啊请你来。",
+   "approx_time": false
+  },
+  {
+   "group": 223,
+   "start": 1739.03,
+   "end": 1754.21,
+   "role": "student",
+   "speaker": "学生",
+   "text": "呃，作者早上起来的时候，看见小屋里射进两三方斜斜的太阳，然后呢他迷茫的跟着旋转他，然后用手洗手的过去。",
+   "approx_time": false
+  },
+  {
+   "group": 224,
+   "start": 1754.21,
+   "end": 1757.33,
+   "role": "student",
+   "speaker": "学生",
+   "text": "他他的日子从水盆里过去。",
+   "approx_time": false
+  },
+  {
+   "group": 225,
+   "start": 1757.45,
+   "end": 1766.33,
+   "role": "student",
+   "speaker": "学生",
+   "text": "吃饭的时候，他的日子从饭碗里过去，默默时便从凝然凝然的双眼前过去。",
+   "approx_time": false
+  },
+  {
+   "group": 226,
+   "start": 1768.67,
+   "end": 1771.19,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "有不同的，",
+   "approx_time": false
+  },
+  {
+   "group": 227,
+   "start": 1772.93,
+   "end": 1773.71,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "请你",
+   "approx_time": false
+  },
+  {
+   "group": 228,
+   "start": 1775.45,
+   "end": 1780.97,
+   "role": "student",
+   "speaker": "学生",
+   "text": "作者，朱自清做的每一件小事，都是时间在匆匆的流逝。",
+   "approx_time": false
+  },
+  {
+   "group": 229,
+   "start": 1780.97,
+   "end": 1782.29,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "他做了哪些事情？",
+   "approx_time": false
+  },
+  {
+   "group": 230,
+   "start": 1782.29,
+   "end": 1794.17,
+   "role": "student",
+   "speaker": "学生",
+   "text": "早上起来的时候，小屋里射进两三方斜斜的太阳洗手时，洗手的时候，日子从水盆里过去。",
+   "approx_time": false
+  },
+  {
+   "group": 231,
+   "start": 1794.17,
+   "end": 1806.99,
+   "role": "student",
+   "speaker": "学生",
+   "text": "吃饭的时候，日子从饭碗里过去，默默时便从凝然的双眼前过去，又伸出手遮碗时，他又从遮碗的手边过去。",
+   "approx_time": false
+  },
+  {
+   "group": 232,
+   "start": 1810.65,
+   "end": 1812.33,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "一天过去了吗？",
+   "approx_time": false
+  },
+  {
+   "group": 233,
+   "start": 1812.63,
+   "end": 1814.55,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "找了大半天，还有呢",
+   "approx_time": false
+  },
+  {
+   "group": 234,
+   "start": 1816.71,
+   "end": 1817.49,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "请你",
+   "approx_time": false
+  },
+  {
+   "group": 235,
+   "start": 1818.99,
+   "end": 1827.93,
+   "role": "student",
+   "speaker": "学生",
+   "text": "他他躺在床上，他他他便伶伶俐俐的从他身上跨过，从他脚边飞走了。",
+   "approx_time": false
+  },
+  {
+   "group": 236,
+   "start": 1828.41,
+   "end": 1830.36,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "睡觉的时候，还有呢？",
+   "approx_time": false
+  },
+  {
+   "group": 237,
+   "start": 1831.87,
+   "end": 1836.67,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "从日子的影子里闪过了，做什么的时候",
+   "approx_time": false
+  },
+  {
+   "group": 238,
+   "start": 1837.33,
+   "end": 1851.31,
+   "role": "student",
+   "speaker": "学生",
+   "text": "嗯，做叹息的时候，在叹息里，在叹息里日子的影子呃，日子的影儿又开始在叹息里闪过了很好。",
+   "approx_time": false
+  },
+  {
+   "group": 239,
+   "start": 1852.39,
+   "end": 1869.28,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "原来朱痴青的日子啊，就从吃饭、洗手、吃饭、睡觉这些平常小事中，在她的叹息和留恋中一闪而过的。",
+   "approx_time": false
+  },
+  {
+   "group": 240,
+   "start": 1876.45,
+   "end": 1881.37,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "咱们再看看这一组词语，读起，",
+   "approx_time": false
+  },
+  {
+   "group": 241,
+   "start": 1892.11,
+   "end": 1893.43,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "你发现了什么？",
+   "approx_time": false
+  },
+  {
+   "group": 242,
+   "start": 1894.75,
+   "end": 1895.53,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "请你",
+   "approx_time": false
+  },
+  {
+   "group": 243,
+   "start": 1896.49,
+   "end": 1899.19,
+   "role": "student",
+   "speaker": "学生",
+   "text": "呃他们都有一个过程都有过。",
+   "approx_time": false
+  },
+  {
+   "group": 244,
+   "start": 1899.19,
+   "end": 1902.49,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "这是描写时光脚步的声林，还发现什么？",
+   "approx_time": false
+  },
+  {
+   "group": 245,
+   "start": 1903.81,
+   "end": 1905.19,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "男同学请你",
+   "approx_time": false
+  },
+  {
+   "group": 246,
+   "start": 1905.97,
+   "end": 1910.11,
+   "role": "student",
+   "speaker": "学生",
+   "text": "时间越来越溜走的，越快了，哎，非常好。",
+   "approx_time": false
+  },
+  {
+   "group": 247,
+   "start": 1912.57,
+   "end": 1926.49,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "朱自清的日日在这一幅幅的生活画面里飞快而过，了让我们用朗读来展示这一幅幅生活画面吧。",
+   "approx_time": false
+  },
+  {
+   "group": 248,
+   "start": 1926.61,
+   "end": 1929.37,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "于是洗手的时候，接。",
+   "approx_time": false
+  },
+  {
+   "group": 249,
+   "start": 1933.09,
+   "end": 1934.59,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "吃饭的时候，",
+   "approx_time": false
+  },
+  {
+   "group": 250,
+   "start": 1937.23,
+   "end": 1938.31,
+   "role": "student",
+   "speaker": "学生",
+   "text": "默默时",
+   "approx_time": false
+  },
+  {
+   "group": 251,
+   "start": 1941.79,
+   "end": 1946.41,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "我觉察的去的匆匆啊，伸出手遮挽时。",
+   "approx_time": false
+  },
+  {
+   "group": 252,
+   "start": 1950.15,
+   "end": 1952.43,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "天黑时，我躺在床上，",
+   "approx_time": false
+  },
+  {
+   "group": 253,
+   "start": 1958.85,
+   "end": 1961.31,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "等我睁开眼和太阳再见。",
+   "approx_time": false
+  },
+  {
+   "group": 254,
+   "start": 1964.25,
+   "end": 1965.81,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "我掩面叹息，",
+   "approx_time": false
+  },
+  {
+   "group": 255,
+   "start": 1972.11,
+   "end": 1981.2,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "孩子们描写时间的流逝，可写的事情很多，比如流行出街、游行、演讲，还有朗读。",
+   "approx_time": false
+  },
+  {
+   "group": 256,
+   "start": 1981.11,
+   "end": 1987.47,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "可是为什么朱自清偏偏就写吃饭、洗手这些平常的事情呢？",
+   "approx_time": false
+  },
+  {
+   "group": 257,
+   "start": 1988.07,
+   "end": 1994.55,
+   "role": "student",
+   "speaker": "学生",
+   "text": "因为他们都是一些生活里的小事，在小事里时间就过得很快啊，非",
+   "approx_time": false
+  },
+  {
+   "group": 258,
+   "start": 1994.73,
+   "end": 1996.95,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "非常好孩子们。",
+   "approx_time": false
+  },
+  {
+   "group": 259,
+   "start": 1996.95,
+   "end": 2004.09,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "朱自清的日子是这样，过去的那我们的日子又是怎样过去的呢？",
+   "approx_time": false
+  },
+  {
+   "group": 260,
+   "start": 2004.57,
+   "end": 2007.96,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "看书的时候日子是。",
+   "approx_time": false
+  },
+  {
+   "group": 261,
+   "start": 2009.72,
+   "end": 2019.98,
+   "role": "student",
+   "speaker": "学生",
+   "text": "请你随着书叶翻去，随着随日子随着书叶的翻动而流去啊",
+   "approx_time": false
+  },
+  {
+   "group": 262,
+   "start": 2019.98,
+   "end": 2021.12,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "，太灵动了。",
+   "approx_time": false
+  },
+  {
+   "group": 263,
+   "start": 2021.12,
+   "end": 2022.98,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "弹琴的挑战吗？",
+   "approx_time": false
+  },
+  {
+   "group": 264,
+   "start": 2025.62,
+   "end": 2030.78,
+   "role": "student",
+   "speaker": "学生",
+   "text": "你日子从琴声中流去，嗯，你",
+   "approx_time": false
+  },
+  {
+   "group": 265,
+   "start": 2030.96,
+   "end": 2034.56,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "看这样一来，日子就看得见摸得着了。",
+   "approx_time": false
+  },
+  {
+   "group": 266,
+   "start": 2034.56,
+   "end": 2038.04,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "好，下面增加一点难度，你们敢挑战吗？",
+   "approx_time": false
+  },
+  {
+   "group": 267,
+   "start": 2039.0,
+   "end": 2046.88,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "好学着朱自己爷爷的表达，用上排比的句式，把你对时间流逝的感说出来，想想把语言说的。",
+   "approx_time": false
+  },
+  {
+   "group": 268,
+   "start": 2047.26,
+   "end": 2051.04,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "美美的邓老师给一分钟的时间，大家整理自己语言，",
+   "approx_time": false
+  },
+  {
+   "group": 269,
+   "start": 2106.78,
+   "end": 2110.17,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "时间到咱们一起来交流。",
+   "approx_time": false
+  },
+  {
+   "group": 270,
+   "start": 2113.68,
+   "end": 2114.46,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "请你。",
+   "approx_time": false
+  },
+  {
+   "group": 271,
+   "start": 2118.0,
+   "end": 2122.14,
+   "role": "student",
+   "speaker": "学生",
+   "text": "读书的时候，日子从书声中流逝。",
+   "approx_time": false
+  },
+  {
+   "group": 272,
+   "start": 2122.98,
+   "end": 2138.34,
+   "role": "student",
+   "speaker": "学生",
+   "text": "写作业的时候，日子从书本中的字迹呃中流去看书的时候，日子从翻动书页。",
+   "approx_time": false
+  },
+  {
+   "group": 273,
+   "start": 2142.87,
+   "end": 2145.87,
+   "role": "student",
+   "speaker": "学生",
+   "text": "日子从翻动的书页中溜去，",
+   "approx_time": false
+  },
+  {
+   "group": 274,
+   "start": 2146.77,
+   "end": 2147.55,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "谢谢。",
+   "approx_time": false
+  },
+  {
+   "group": 275,
+   "start": 2147.67,
+   "end": 2151.21,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "谁能根据评价标准评价一下他的发言，",
+   "approx_time": false
+  },
+  {
+   "group": 276,
+   "start": 2154.57,
+   "end": 2155.35,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "请你",
+   "approx_time": false
+  },
+  {
+   "group": 277,
+   "start": 2155.95,
+   "end": 2164.17,
+   "role": "student",
+   "speaker": "学生",
+   "text": "他可以选择生活中很平常的事情，比如说读书和写作业这种事情，所以我可以给他满心。",
+   "approx_time": false
+  },
+  {
+   "group": 278,
+   "start": 2164.59,
+   "end": 2174.73,
+   "role": "student",
+   "speaker": "学生",
+   "text": "然后根据句式的要求，仿写句子也是他用了什么什么的时候，日子从怎样的过去也用了，也可以给满心。",
+   "approx_time": false
+  },
+  {
+   "group": 279,
+   "start": 2175.02,
+   "end": 2179.94,
+   "role": "student",
+   "speaker": "学生",
+   "text": "然后写出对时间流逝的感受，我觉得还能再加一点。",
+   "approx_time": false
+  },
+  {
+   "group": 280,
+   "start": 2179.94,
+   "end": 2187.92,
+   "role": "student",
+   "speaker": "学生",
+   "text": "比如说写作业的时候，我可以我想这样改写作业的时候，日子从滑动的笔尖中闪过，你听到了吗？",
+   "approx_time": false
+  },
+  {
+   "group": 281,
+   "start": 2187.92,
+   "end": 2189.3,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "这样就灵动多了。",
+   "approx_time": false
+  },
+  {
+   "group": 282,
+   "start": 2189.3,
+   "end": 2190.56,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "美多了对不对？",
+   "approx_time": false
+  },
+  {
+   "group": 283,
+   "start": 2190.68,
+   "end": 2192.66,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "好，还有不同的表达吗？",
+   "approx_time": false
+  },
+  {
+   "group": 284,
+   "start": 2194.88,
+   "end": 2197.94,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "啊，这个女同学你终于很勇敢的举手了。",
+   "approx_time": false
+  },
+  {
+   "group": 285,
+   "start": 2197.94,
+   "end": 2204.36,
+   "role": "student",
+   "speaker": "学生",
+   "text": "浇花的时候，日子从浇水的水壶里缓缓流去。",
+   "approx_time": false
+  },
+  {
+   "group": 286,
+   "start": 2204.36,
+   "end": 2211.92,
+   "role": "student",
+   "speaker": "学生",
+   "text": "吹奏乐器的时候，日子从婉转动听的歌声中慢慢飞去。",
+   "approx_time": false
+  },
+  {
+   "group": 287,
+   "start": 2211.92,
+   "end": 2218.82,
+   "role": "student",
+   "speaker": "学生",
+   "text": "写作业的时候，日子从飞跃的笔尖中缓缓度过，多",
+   "approx_time": false
+  },
+  {
+   "group": 288,
+   "start": 2220.14,
+   "end": 2223.09,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "有美感呐，还有不同的表达吗？",
+   "approx_time": false
+  },
+  {
+   "group": 289,
+   "start": 2226.76,
+   "end": 2227.66,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "请你来",
+   "approx_time": false
+  },
+  {
+   "group": 290,
+   "start": 2228.68,
+   "end": 2231.98,
+   "role": "student",
+   "speaker": "学生",
+   "text": "发呆的时候，日子从眼前闪过。",
+   "approx_time": false
+  },
+  {
+   "group": 291,
+   "start": 2232.22,
+   "end": 2235.4,
+   "role": "student",
+   "speaker": "学生",
+   "text": "散步的时候，日子从脚尖流去。",
+   "approx_time": false
+  },
+  {
+   "group": 292,
+   "start": 2240.38,
+   "end": 2245.18,
+   "role": "student",
+   "speaker": "学生",
+   "text": "玩耍的时候，日子从欢声笑语中慢慢过去了，",
+   "approx_time": false
+  },
+  {
+   "group": 293,
+   "start": 2245.48,
+   "end": 2248.06,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "日子匆匆而过呀。",
+   "approx_time": false
+  },
+  {
+   "group": 294,
+   "start": 2248.06,
+   "end": 2252.56,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "面对匆匆流逝的时光，我们能做的就只有。",
+   "approx_time": false
+  },
+  {
+   "group": 295,
+   "start": 2256.34,
+   "end": 2257.27,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "女同学。",
+   "approx_time": false
+  },
+  {
+   "group": 296,
+   "start": 2258.59,
+   "end": 2267.77,
+   "role": "student",
+   "speaker": "学生",
+   "text": "呃，我我们能做的就只有呃把每一天过好，然后呢就过了这一天我们也只能叹息，昨天然",
+   "approx_time": false
+  },
+  {
+   "group": 297,
+   "start": 2268.13,
+   "end": 2269.27,
+   "role": "student",
+   "speaker": "学生",
+   "text": "后迎接新的一天",
+   "approx_time": false
+  },
+  {
+   "group": 298,
+   "start": 2269.27,
+   "end": 2272.03,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "哦，你的每一分每一秒都很有意",
+   "approx_time": false
+  },
+  {
+   "group": 299,
+   "start": 2272.03,
+   "end": 2273.57,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "义，请你说。",
+   "approx_time": false
+  },
+  {
+   "group": 300,
+   "start": 2274.8,
+   "end": 2280.86,
+   "role": "student",
+   "speaker": "学生",
+   "text": "呃，我们要就是珍惜每一天，然后珍惜自己做的每一件事情，",
+   "approx_time": false
+  },
+  {
+   "group": 301,
+   "start": 2281.64,
+   "end": 2283.14,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "感悟的太好了，",
+   "approx_time": false
+  },
+  {
+   "group": 302,
+   "start": 2300.9,
+   "end": 2303.54,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "孩子们时间匆匆而过。",
+   "approx_time": false
+  },
+  {
+   "group": 303,
+   "start": 2303.54,
+   "end": 2309.63,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "这节课就因为你们专注的阅读，入情的朗读，积极的思考。",
+   "approx_time": false
+  },
+  {
+   "group": 304,
+   "start": 2309.67,
+   "end": 2314.77,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "大胆的回答，让这匆匆的时光变得更加有意义。",
+   "approx_time": false
+  },
+  {
+   "group": 305,
+   "start": 2315.07,
+   "end": 2316.21,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "有价值。",
+   "approx_time": false
+  },
+  {
+   "group": 306,
+   "start": 2316.27,
+   "end": 2319.27,
+   "role": "teacher",
+   "speaker": "老师",
+   "text": "请看课后作业下课。",
+   "approx_time": false
+  }
+ ]
+}

@@ -69,6 +69,13 @@ def main() -> None:
     ref_utts = ref["utterances"]
     ref_groups = ref["groups"]
 
+    # 真源声明了"课堂范围"（如 L6 课末有与课堂无关的旁白）时，把范围外的系统句剔掉，
+    # 否则那段话会同时抬高 CER 和角色错误率——它本来就不该被评。
+    scope = ref.get("scope_s")
+    if scope:
+        lo, hi = float(scope[0]), float(scope[1])
+        utts = [u for u in utts if u["end"] > lo and u["start"] < hi]
+
     teacher = (metrics.get("summary") or {}).get("teacher")
     total_s = max(
         [u["end"] for u in utts] + [u["end"] for u in ref_utts] + [0.0]
@@ -101,13 +108,20 @@ def main() -> None:
 
     # ---------- 3. 文本：整篇 CER + 分角色 CER ----------
     hyp_all = normalize_text("".join(u["text"] for u in utts))
-    ref_all = normalize_text("".join(p["text"] for g in ref_groups for p in g["parts"]))
+    ref_all = normalize_text("".join(p["text"] for g in ref_groups
+                                     for p in g["parts"] if p["role"] != "other"))
     d_all, *_ = edit_distance(ref_all, hyp_all)
     cer_all = d_all / max(1, len(ref_all))
 
     # 分角色：把系统句按"覆盖最多的参考角色"分组后拼接
     by_role: dict[str, list[str]] = {"teacher": [], "student": []}
     ref_by_role: dict[str, list[str]] = {"teacher": [], "student": []}
+    bad = [r for r in ref_utts if r["role"] not in ref_by_role]
+    if bad:
+        raise SystemExit(
+            f"[中止] 参考里有 {len(bad)} 条不是 teacher/student 的分段（角色 = "
+            f"{sorted({r['role'] for r in bad})}），常见原因是标注表有空的“标注说话人”。"
+            f"先回 annot_to_ref 补齐。")
     for r in ref_utts:
         ref_by_role[r["role"]].append(r["text"])
     for u in utts:
@@ -151,6 +165,23 @@ def main() -> None:
             part_conf[(r["role"], hyp_role)] += 1
             part_miss.append({"text": r["text"][:20], "ref": r["role"], "hyp": hyp_role,
                               "at": round(r["start"], 1)})
+
+    # 分段级还有一版"剔除拆分组"（approx_time）的口径：人工把一句话拆给两个人后，
+    # 系统一句必然只能对上一半，这部分不公平，单列出来便于跨课比较。
+    solid_ok = solid_all = 0
+    for r in ref_utts:
+        if r.get("approx_time"):
+            continue
+        best, best_ov = None, 0.0
+        for u in utts:
+            ov = overlap(u["start"], u["end"], r["start"], r["end"])
+            if ov > best_ov:
+                best, best_ov = u, ov
+        if best is None or best_ov <= 0:
+            solid_all += 1
+            continue
+        solid_all += 1
+        solid_ok += role_of(best["speaker"], teacher) == r["role"]
 
     # ---------- 4. 断句 ----------
     # 真源的分组边界来自被评测的那次分段，所以"并句/切句"在 baseline 上恒为 0，
@@ -222,6 +253,8 @@ def main() -> None:
         "role_confusion": {f"ref{k[0]}_hyp{k[1]}": v for k, v in role_conf.items()},
         "role_part_acc": round(part_ok / max(1, part_all), 4),
         "role_part_n": part_all,
+        "role_part_acc_solid": round(solid_ok / max(1, solid_all), 4),
+        "role_part_n_solid": solid_all,
         "role_part_confusion": {f"ref{k[0]}_hyp{k[1]}": v for k, v in part_conf.items()},
         "role_part_wrong": part_miss[:12],
         "cer_all": round(cer_all, 4),
@@ -256,6 +289,8 @@ def main() -> None:
     print(f"  DER 合计 {der_.get('der', 0):.2f}% (collar .25) / {der_wide.get('der', 0):.2f}% (collar 1.0) | "
           f"最大重叠匹配一致率 {result['role_label_acc_maxoverlap']:.1%}")
     print(f"  分段级角色正确率 {result['role_part_acc']:.1%}（{part_ok}/{part_all}，可比）"
+          f" | 剔除人工拆分组后 {result['role_part_acc_solid']:.1%}"
+          f"（{solid_ok}/{solid_all}）"
           f" | 混淆 {result['role_part_confusion']}")
     print(f"  CER 整篇 {result['cer_all']:.2%} | 教师侧 {cer_role['teacher']:.2%} | 学生侧 {cer_role['student']:.2%}")
     print(f"  断句 跨角色句 {cross_role}/{len(utts)} ({cross_role/max(1,len(utts)):.1%})"

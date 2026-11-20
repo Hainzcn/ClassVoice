@@ -1,0 +1,174 @@
+{
+ "tag": "L6_congcong",
+ "label": "",
+ "run": "outputs/L6_reseg",
+ "ref": "annot/L6_congcong/ref.json",
+ "teacher": "spk1",
+ "n_utt": 265,
+ "n_ref_groups": 279,
+ "comparable": [
+  "cer_all",
+  "cer_role",
+  "question",
+  "der.conf",
+  "turns",
+  "segmentation"
+ ],
+ "caveat": "真源时间来自旧版切句，MISS/FA/时长占比不可跨版本比较",
+ "der": {
+  "der": 5.915,
+  "miss": 0.0,
+  "fa": 0.812,
+  "conf": 5.104,
+  "n_ref_frames": 108630,
+  "ref_duration_s": 1086.3,
+  "n_ref_speakers": 2,
+  "n_hyp_speakers": 2,
+  "overlap_ratio": 0.0,
+  "mapping": {
+   "ref0": "hyp0",
+   "ref1": "hyp1"
+  },
+  "hop_s": 0.01
+ },
+ "der_collar1s": {
+  "der": 4.301,
+  "miss": 0.0,
+  "fa": 0.729,
+  "conf": 3.572,
+  "n_ref_frames": 73628,
+  "ref_duration_s": 736.28,
+  "n_ref_speakers": 2,
+  "n_hyp_speakers": 2,
+  "overlap_ratio": 0.0,
+  "mapping": {
+   "ref0": "hyp0",
+   "ref1": "hyp1"
+  },
+  "hop_s": 0.01
+ },
+ "role_label_acc_maxoverlap": 0.9586,
+ "ref_speech_s": 1086.3,
+ "role_confusion": {
+  "refteacher_hypteacher": 161,
+  "refteacher_hypstudent": 17,
+  "refstudent_hypstudent": 81,
+  "refstudent_hypteacher": 3
+ },
+ "role_part_acc": 0.8642,
+ "role_part_n": 302,
+ "role_part_acc_solid": 0.9255,
+ "role_part_n_solid": 255,
+ "role_part_confusion": {
+  "refstudent_hypteacher": 20,
+  "refteacher_hypstudent": 21
+ },
+ "role_part_wrong": [
+  {
+   "text": "老师好",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 10.7
+  },
+  {
+   "text": "请坐",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 15.1
+  },
+  {
+   "text": "今天我们一起来学习朱自清先生写的一篇散文",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 19.3
+  },
+  {
+   "text": "没有",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 51.8
+  },
+  {
+   "text": "匆匆",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 125.4
+  },
+  {
+   "text": "匆匆",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 128.2
+  },
+  {
+   "text": "好，还有，请你来",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 417.6
+  },
+  {
+   "text": "还有吗",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 420.7
+  },
+  {
+   "text": "哦，找对了，请你。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 423.4
+  },
+  {
+   "text": "渐渐",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 444.6
+  },
+  {
+   "text": "默默",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 445.5
+  },
+  {
+   "text": "斜斜",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 446.4
+  }
+ ],
+ "cer_all": 0.0239,
+ "cer_role": {
+  "teacher": 0.0405,
+  "student": 0.0601
+ },
+ "segmentation": {
+  "n_utt": 265,
+  "n_ref_groups": 279,
+  "cross_role_utt": 6,
+  "cross_role_ratio": 0.0226,
+  "short_utt": 38,
+  "covered_by": {
+   "teacher+student": 6,
+   "teacher": 174,
+   "student": 82,
+   "none": 3
+  }
+ },
+ "question": {
+  "tp": 54,
+  "fp": 35,
+  "fn": 0,
+  "precision": 0.6067,
+  "recall": 1.0,
+  "n_ref": 54,
+  "n_hyp": 89
+ },
+ "turns": {
+  "system": 116,
+  "ref": 160
+ },
+ "rtf": 0.0705,
+ "gpu_mb": 3168.5,
+ "split_at_turn": 5
+}

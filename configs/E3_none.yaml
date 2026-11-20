@@ -1,4 +1,5 @@
 # E3 基线：不做增强
 # 用法：python scripts/run_pipeline.py --audio <file> --config configs/E3_none.yaml
 
-enhance:/n  mode: none
+enhance:
+  mode: none

@@ -7,12 +7,16 @@
       每层可单独替换与评测；
     - 改进点 A 的分块依赖 M3 的说话人标签，因此执行顺序为 VAD -> 聚类 -> 分块；
     - 改进点 C 的门控增强只作用于送入识别层的音频，不改变时间轴与说话人结果；
-    - 全过程记录耗时，用于 RTF 与显存验收（R5/R6）。
+    - 模型选择全部交给 ``src/backends`` 的配置解析，本文件不出现模型分支；
+    - 新增加的三层（强制对齐 / 重叠语音 / 运行时优化）都可单独关闭，
+      关掉后与改造前逐位一致（见 configs/base.yaml 的开关说明）。
+    - 全过程记录耗时、峰值显存与缓存命中率，用于 RTF 与显存验收（R5/R6）。
 """
 
 from __future__ import annotations
 
 import platform
+import subprocess
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -20,24 +24,29 @@ from typing import Any, Sequence
 
 import numpy as np
 
-from .asr.backends import get_backend
+from .alignment import align_segments
 from .asr.base import ASRSegment
 from .asr.seam import stitch_seam
+from .backends.registry import resolve_backends
 from .config import Cfg, describe
 from .enhance.gate import apply_gating, estimate_snr_db
 from .evaluate.boundary import boundary_f1
+from .evaluate.overlap import overlap_stats
 from .metrics.export import export_all
 from .metrics.teaching import (
     Utterance,
     build_utterances,
     compute_metrics,
+    overlap as overlap_s,
     timeline_matrix,
 )
 from .preprocess import audio as audio_ops
-from .segment.chunker import Chunk, Unit, build_units, chunk_quality, make_chunks
-from .segment.vad import detect_speech, speech_coverage
-from .speaker.cluster import cluster_speakers, smooth_labels_by_time
-from .speaker.embed import get_embedder
+from .runtime.batching import MemoryTracker, run_batched
+from .runtime.cache import CachedEmbedder, cache_key, hash_array
+from .segment.chunker import Chunk, build_units, chunk_quality, make_chunks
+from .segment.vad import SpeechRegion, speech_coverage
+from .speaker.cluster import smooth_labels_by_time
+from .speaker.overlap import OverlapRegion, exclusive_durations
 from .speaker.recluster import relabel_by_centroid, turns_from_utterances
 from .speaker.resegment import resegment_by_speaker, speaker_centroids
 from .speaker.rttm import Turn, speaker_summary, units_to_turns, write_rttm
@@ -61,6 +70,9 @@ class PipelineResult:
     meta: dict = field(default_factory=dict)
     paths: dict = field(default_factory=dict)
     out_dir: str = ""
+    segments: list[ASRSegment] = field(default_factory=list)
+    overlap_regions: list[OverlapRegion] = field(default_factory=list)
+    alignment: dict = field(default_factory=dict)
 
     @property
     def rtf(self) -> float:
@@ -100,38 +112,19 @@ def load_script(path: str | Path | None) -> list[dict] | None:
     return data if isinstance(data, list) else None
 
 
-def _make_split_verifier(audio, sample_rate: int, cfg):
+def _make_split_verifier(audio, sample_rate: int, embedder):
     """给 metrics 层的句内拆句做声纹复核：返回 (l0, l1, r0, r1) -> 余弦相似度。
 
     只对"拟拆"的位置各算一次嵌入，候选量 = 每小时约 70 个，代价可忽略；
-    缓存按时间戳取整，避免同一段重复前向。
+    嵌入器已被 :class:`CachedEmbedder` 包了一层，跨阶段（重聚/重分段/拆句）
+    的相同切片不会重复前向。
     """
-    try:
-        from .speaker.embed import get_embedder
-
-        embedder = get_embedder(cfg, sample_rate)
-    except Exception:  # pragma: no cover - 缺依赖时退化为不拆
+    if embedder is None:
         return None
 
-    cache: dict[tuple[int, int], Any] = {}
-
-    def _emb(lo: float, hi: float):
-        key = (int(lo * 10), int(hi * 10))
-        if key in cache:
-            return cache[key]
-        seg = audio[max(0, int(lo * sample_rate)):min(len(audio), int(hi * sample_rate))]
-        if len(seg) < int(0.4 * sample_rate):
-            vec = None
-        else:
-            try:
-                vec = np.asarray(embedder.embed_segment(seg, sample_rate), dtype=np.float64).reshape(-1)
-            except Exception:
-                vec = None
-        cache[key] = vec
-        return vec
-
     def verify(l0: float, l1: float, r0: float, r1: float) -> float:
-        a, b = _emb(l0, min(l1, l0 + 8.0)), _emb(r0, min(r1, r0 + 8.0))
+        a = _safe_embed(embedder, audio, sample_rate, l0, min(l1, l0 + 8.0))
+        b = _safe_embed(embedder, audio, sample_rate, r0, min(r1, r0 + 8.0))
         if a is None or b is None or a.size == 0 or b.size == 0:
             return 1.0
         na, nb = np.linalg.norm(a), np.linalg.norm(b)
@@ -140,6 +133,16 @@ def _make_split_verifier(audio, sample_rate: int, cfg):
         return float(a @ b / (na * nb))
 
     return verify
+
+
+def _safe_embed(embedder, audio, sample_rate, lo: float, hi: float):
+    seg = audio[max(0, int(lo * sample_rate)):min(len(audio), int(hi * sample_rate))]
+    if len(seg) < int(0.4 * sample_rate):
+        return None
+    try:
+        return np.asarray(embedder.embed_segment(seg, sample_rate), dtype=np.float64).reshape(-1)
+    except Exception:
+        return None
 
 
 def _mean_confidence(segments: list[ASRSegment]) -> float:
@@ -162,6 +165,38 @@ def _gpu_peak_mb() -> float | None:
     return None
 
 
+def _git_commit() -> str:
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=Path(__file__).resolve().parent.parent,
+            capture_output=True, text=True, timeout=5,
+        )
+        return out.stdout.strip() or "unknown"
+    except Exception:
+        return "unknown"
+
+
+def _env_info() -> dict:
+    info = {
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+        "git_commit": _git_commit(),
+    }
+    try:
+        import torch
+
+        info["torch"] = torch.__version__
+        info["cuda"] = str(torch.version.cuda) if torch.cuda.is_available() else "unavailable"
+        info["cuda_available"] = bool(torch.cuda.is_available())
+        info["gpu_name"] = torch.cuda.get_device_name(0) if torch.cuda.is_available() else ""
+    except Exception:
+        info["torch"] = "unavailable"
+        info["cuda"] = "unavailable"
+        info["cuda_available"] = False
+    return info
+
+
 # --------------------------------------------------------------------------- #
 # 主流程
 # --------------------------------------------------------------------------- #
@@ -174,6 +209,7 @@ def run_pipeline(
     logger=None,
     save_intermediate: bool = True,
     ref_vad: list | None = None,
+    ref_overlap: list[OverlapRegion] | None = None,
 ) -> PipelineResult:
     """跑通一次端到端处理。"""
     set_seed(int(cfg.get_path("project.seed", 0)))
@@ -188,6 +224,15 @@ def run_pipeline(
     log.info("=" * 68)
     log.info("开始处理: %s", audio_path)
     log.info("配置摘要: %s", describe(cfg))
+
+    # ---------------- 后端解析（配置驱动） ---------------- #
+    bundle = resolve_backends(cfg, script=script, sample_rate=sr_cfg)
+    caps = bundle.capabilities()
+    cache = bundle.cache
+    if caps["reasons"]:
+        for key, reason in caps["reasons"].items():
+            log.info("能力下传: %s -> %s", key, reason)
+    log.info("后端: %s", {r.kind: r.spec.name for r in bundle.records()})
 
     # ---------------- M1 预处理 ---------------- #
     with timer() as t:
@@ -205,19 +250,33 @@ def run_pipeline(
         )
     audio = prep["audio"]
     duration = audio_ops.duration_s(audio, sr_cfg)
+    audio_hash = hash_array(audio)
     timings["preprocess_s"] = round(t["elapsed"], 3)
     log.info("M1 预处理完成: 时长 %.1f s (%s), RMS %.1f dB", duration, fmt_dur(duration), prep["stats"]["rms_db"])
 
     if duration < 0.5:
         log.warning("音频过短，跳过后续处理")
 
-    # ---------------- M2 端点检测 ---------------- #
+    tracker = MemoryTracker()
+    tracker.start()
+
+    # ---------------- M2 端点检测（含缓存） ---------------- #
+    vad_key = cache_key(
+        audio_hash=audio_hash, model=bundle.vad.spec.name,
+        model_version=bundle.vad.spec.version, config_hash=bundle.config_hash,
+        sample_rate=sr_cfg, interval=(0.0, round(duration, 3)),
+    )
     with timer() as t:
-        regions = detect_speech(audio, sr_cfg, cfg)
+        cached = cache.get("vad", vad_key)
+        if cached:
+            regions = [SpeechRegion(**r) for r in cached["regions"]]
+        else:
+            regions = bundle.vad.detect(audio, sr_cfg)
+            cache.put("vad", vad_key, {"regions": [r.to_dict() for r in regions]})
     timings["vad_s"] = round(t["elapsed"], 3)
     log.info(
-        "M2 VAD: %d 个语音区间, 语音占比 %.1f%%",
-        len(regions), 100 * speech_coverage(regions, duration),
+        "M2 VAD(%s): %d 个语音区间, 语音占比 %.1f%%",
+        bundle.vad.spec.name, len(regions), 100 * speech_coverage(regions, duration),
     )
 
     # ---------------- 分块单元 ---------------- #
@@ -234,30 +293,16 @@ def run_pipeline(
     embedder = None
     if units:
         with timer() as t:
-            embedder = get_embedder(cfg, sr_cfg)
+            embedder = CachedEmbedder(bundle.speaker, cache=cache)
             emb = embedder.embed(audio, sr_cfg, [(u.start, u.end) for u in units])
             emb_dim = int(emb.shape[1])
             durations = np.array([u.duration for u in units], dtype=np.float64)
-            result = cluster_speakers(
-                emb,
-                durations,
-                distance_threshold=float(cfg.get_path("speaker.clustering.distance_threshold", 0.45)),
-                max_speakers=int(cfg.get_path("speaker.clustering.max_speakers", 6)),
-                linkage_method=cfg.get_path("speaker.clustering.linkage", "average"),
-                hierarchical=bool(cfg.get_path("speaker.clustering.hierarchical", True)),
-                long_seg_s=float(cfg.get_path("speaker.clustering.long_seg_s", 3.0)),
-                short_assign_threshold=float(cfg.get_path("speaker.clustering.short_assign_threshold", 0.45)),
-                merge_threshold=float(cfg.get_path("speaker.clustering.merge_threshold", 0.30)),
-                min_speaker_ratio=float(cfg.get_path("speaker.clustering.min_speaker_ratio", 0.03)),
-                min_speaker_s=float(cfg.get_path("speaker.clustering.min_speaker_s", 15.0)),
-                absorb_sim=float(cfg.get_path("speaker.clustering.absorb_sim", 0.60)),
-                tiny_cluster_s=float(cfg.get_path("speaker.clustering.tiny_cluster_s", 8.0)),
-            )
+            result = bundle.clustering.cluster(emb, durations)
             labels = result.labels
             starts = np.array([u.start for u in units])
             ends = np.array([u.end for u in units])
             labels = smooth_labels_by_time(labels, starts, ends)
-            cluster_info = {"n_speakers": int(result.n_speakers), "embedder": embedder.name,
+            cluster_info = {"n_speakers": int(result.n_speakers), "embedder": bundle.speaker.spec.name,
                             "embedding_dim": emb_dim, **result.info}
             for unit, label in zip(units, labels):
                 unit.speaker = int(label)
@@ -281,19 +326,37 @@ def run_pipeline(
     # ---------------- 说话人时间轴 ---------------- #
     turns = units_to_turns(units, labels) if units else []
 
-    # ---------------- M4 识别（含改进点 C） ---------------- #
-    backend = get_backend(cfg, script=script)
+    # ---------------- 标点后端（识别后处理） ---------------- #
     asr_cfg_max_chars = int(cfg.get_path("asr.max_chars_per_cue", 32))
     gating_enabled = cfg.get_path("enhance.mode", "gated") != "none"
 
+    # ---------------- M4 识别（门控 + 批处理 + 缓存） ---------------- #
+    batch_cfg = cfg.get_path("runtime.asr_batch", {}) or {}
+    batch_enabled = bool(batch_cfg.get("enabled", False)) and caps["batching"]
+    batch_size = max(1, int(batch_cfg.get("size", 4))) if batch_enabled else 1
+
     chunk_records: list[dict] = []
-    all_segments: list[ASRSegment] = []
-    seam_dedupe = bool(cfg.get_path("asr.seam_dedupe", True))
-    seam_min_match = int(cfg.get_path("asr.seam_min_match", 4))
-    seam_max_gap = float(cfg.get_path("asr.seam_max_gap_s", 0.35))
-    prev_tail: ASRSegment | None = None
+    prepared: list[dict] = []
     seams: list[dict] = []
+    asr_stats: dict = {"batch": {}, "cache_hits": 0}
+
+    def _asr_call(audio_slice: np.ndarray, offset: float, interval: tuple[float, float],
+                  tag: str) -> list[ASRSegment]:
+        key = cache_key(
+            audio_hash=audio_hash, model=bundle.asr.spec.name,
+            model_version=bundle.asr.spec.version, config_hash=bundle.config_hash,
+            sample_rate=sr_cfg, interval=interval, extra=tag,
+        )
+        hit = cache.get("asr", key)
+        if hit is not None:
+            asr_stats["cache_hits"] += 1
+            return [ASRSegment(**s) for s in hit["segments"]]
+        segs = bundle.asr.transcribe(audio_slice, sr_cfg, offset=offset)
+        cache.put("asr", key, {"segments": [s.to_dict() for s in segs]})
+        return segs
+
     with timer() as t:
+        # --- 1) 逐块准备：SNR 与门控决策（CPU 侧，不阻塞 GPU） ---
         for chunk in chunks:
             lo = max(0, int(round(chunk.audio_start * sr_cfg)))
             hi = min(len(audio), int(round(chunk.end * sr_cfg)))
@@ -309,32 +372,84 @@ def run_pipeline(
                 "speakers": sorted({int(s) for s in chunk.speakers if s >= 0}),
                 "snr_db": round(estimate_snr_db(chunk_audio, sr_cfg), 2),
             }
-
             gated = apply_gating(chunk_audio, sr_cfg, cfg, record["snr_db"]) if gating_enabled else {
-                "audio": chunk_audio, "mode": "none", "applied": False, "reason": "disabled", "snr_db": record["snr_db"]
+                "audio": chunk_audio, "mode": "none", "applied": False,
+                "reason": "disabled", "snr_db": record["snr_db"],
             }
             record.update({"enhance_applied": gated["applied"], "enhance_reason": gated.get("reason", "")})
+            prepared.append({
+                "chunk": chunk, "record": record, "audio": chunk_audio,
+                "enhanced": gated["audio"] if gated["applied"] else None,
+            })
 
-            segments = backend.transcribe(chunk_audio, sr_cfg, offset=chunk.audio_start)
+        # --- 2) 主识别：可批处理 ---
+        items = [(p["audio"], p["chunk"].audio_start) for p in prepared]
+        batched = None
+        if batch_enabled:
+            batched = lambda batch: bundle.asr.transcribe_batch(  # noqa: E731
+                [(a, off) for a, off in batch], sr_cfg
+            )
+        if cache.enabled:
+            # 缓存开启时逐块走（每块一个缓存键），保证第二次运行能命中；
+            # 批处理与缓存不同时生效——批量会把多块压进一次调用，缓存键就对不上了。
+            primary = [_asr_call(a, off, (p["chunk"].audio_start, p["chunk"].end), "orig")
+                       for (a, off), p in zip(items, prepared)]
+            asr_stats["batch"] = {"enabled": False, "batch_size": 1, "n_items": len(items),
+                                  "n_batches": 0, "n_single": len(items), "fallbacks": 0,
+                                  "cache_path": True}
+        else:
+            primary, asr_stats["batch"] = run_batched(
+                batched,
+                lambda item: bundle.asr.transcribe(item[0], sr_cfg, offset=item[1]),
+                items, batch_size=batch_size,
+            )
+
+        # --- 3) 增强一致性复核：只对已增强的块再跑一次 ---
+        enhanced_idx = [i for i, p in enumerate(prepared) if p["enhanced"] is not None]
+        enhanced_results: dict[int, list[ASRSegment]] = {}
+        if enhanced_idx:
+            enh_items = [(prepared[i]["enhanced"], prepared[i]["chunk"].audio_start) for i in enhanced_idx]
+            if batch_enabled and not cache.enabled:
+                enh_out, _ = run_batched(
+                    lambda batch: bundle.asr.transcribe_batch([(a, o) for a, o in batch], sr_cfg),
+                    lambda item: bundle.asr.transcribe(item[0], sr_cfg, offset=item[1]),
+                    enh_items, batch_size=batch_size,
+                )
+            else:
+                enh_out = [
+                    _asr_call(a, o, (prepared[i]["chunk"].audio_start, prepared[i]["chunk"].end), "enh")
+                    for (a, o), i in zip(enh_items, enhanced_idx)
+                ]
+            enhanced_results = dict(zip(enhanced_idx, enh_out))
+
+        # --- 4) 逐块定稿：置信度比较 / 增强回退 / 接缝去重 ---
+        all_segments: list[ASRSegment] = []
+        prev_tail: ASRSegment | None = None
+        seam_dedupe = bool(cfg.get_path("asr.seam_dedupe", True))
+        seam_min_match = int(cfg.get_path("asr.seam_min_match", 4))
+        seam_max_gap = float(cfg.get_path("asr.seam_max_gap_s", 0.35))
+
+        for i, (p, segments) in enumerate(zip(prepared, primary)):
+            chunk, record = p["chunk"], p["record"]
             record["confidence"] = round(_mean_confidence(segments), 4)
             record["n_segments"] = len(segments)
 
-            if gated["applied"] and bool(cfg.get_path("enhance.consistency_check", True)):
+            if i in enhanced_results:
                 margin = float(cfg.get_path("enhance.rollback_margin", 0.02))
-                enh_segments = backend.transcribe(gated["audio"], sr_cfg, offset=chunk.audio_start)
+                enh_segments = enhanced_results[i]
                 enh_conf = _mean_confidence(enh_segments)
                 record["confidence_enhanced"] = round(enh_conf, 4)
-                if enh_conf >= record["confidence"] - margin:
+                if bool(cfg.get_path("enhance.consistency_check", True)):
+                    if enh_conf >= record["confidence"] - margin:
+                        segments = enh_segments
+                        record["enhance_decision"] = "keep_enhanced"
+                        record["confidence"] = round(enh_conf, 4)
+                    else:
+                        record["enhance_decision"] = "rollback"
+                else:
                     segments = enh_segments
                     record["enhance_decision"] = "keep_enhanced"
-                    record["confidence"] = round(enh_conf, 4)
-                else:
-                    record["enhance_decision"] = "rollback"
-            elif gated["applied"]:
-                segments = backend.transcribe(gated["audio"], sr_cfg, offset=chunk.audio_start)
-                record["enhance_decision"] = "keep_enhanced"
 
-            # 接缝去重：后一块带左上下文重听了被切断的词，前一块里的半截内容让位
             if seam_dedupe and prev_tail is not None and segments:
                 info = stitch_seam(
                     prev_tail, segments,
@@ -353,7 +468,34 @@ def run_pipeline(
             chunk_records.append(record)
 
     timings["asr_s"] = round(t["elapsed"], 3)
-    log.info("M4 识别: %d 条片段, 平均置信度 %.3f", len(all_segments), _mean_confidence(all_segments))
+    log.info("M4 识别(%s): %d 条片段, 平均置信度 %.3f, 批大小 %d",
+             bundle.asr.spec.name, len(all_segments), _mean_confidence(all_segments), batch_size)
+
+    # 标点后端：规则 / CT-Punc（CT-Punc 在识别内挂载时这里是 no-op）
+    all_segments = bundle.punctuation.apply(all_segments)
+
+    # ---------------- M4' 强制对齐 ---------------- #
+    alignment_stats: dict = {"enabled": False}
+    if bundle.alignment is not None:
+        with timer() as t:
+            all_segments, alignment_stats = align_segments(
+                all_segments,
+                audio,
+                sr_cfg,
+                bundle.alignment,
+                min_confidence=float(cfg.get_path("alignment.min_confidence", 0.25)),
+                fallback_to_asr=bool(cfg.get_path("alignment.fallback_to_asr_timestamp", True)),
+                cache=cache,
+            )
+            alignment_stats["enabled"] = True
+            alignment_stats["backend"] = getattr(bundle.alignment, "name", "unknown")
+        timings["alignment_s"] = round(t["elapsed"], 3)
+        log.info(
+            "M4' 对齐(%s): %d/%d 句已对齐, 平均置信度 %.3f, 起点平均位移 %.1f ms, 回退 %d",
+            alignment_stats["backend"], alignment_stats["n_aligned"], alignment_stats["n_segments"],
+            alignment_stats["mean_confidence"], alignment_stats["mean_start_shift_ms"],
+            alignment_stats["n_fallback"],
+        )
 
     # ---------------- M5 指标 ---------------- #
     split_info: dict[str, int] = {}
@@ -362,8 +504,13 @@ def run_pipeline(
     recluster_info: dict = {"enabled": False}
     reseg_splits: list[dict] = []
     reseg_info: dict = {"enabled": False}
-    if bool(cfg.get_path("metrics.split_at_turn", True)):
-        split_verify = _make_split_verifier(audio, sr_cfg, cfg)
+
+    # 能力下传：没有词级时间戳就没有"精细切句"这回事，开关被强制关闭并留痕
+    split_at_turn = bool(cfg.get_path("metrics.split_at_turn", True)) and caps["word_timestamps"]
+    resegment_enabled = bool(cfg.get_path("speaker.resegment.enabled", True)) and caps["word_timestamps"]
+    if split_at_turn:
+        split_verify = _make_split_verifier(audio, sr_cfg, embedder)
+
     with timer() as t:
         utterances = build_utterances(
             all_segments,
@@ -373,7 +520,7 @@ def run_pipeline(
             prefixes=list(cfg.get_path("metrics.question_prefixes", []) or []),
             filter_self_questions=bool(cfg.get_path("metrics.self_question_filter", False)),
             self_question_gap_s=float(cfg.get_path("metrics.self_question_gap_s", 1.0)),
-            split_at_turn=bool(cfg.get_path("metrics.split_at_turn", True)),
+            split_at_turn=split_at_turn,
             split_stats=split_info,
             split_verify=split_verify,
             min_sentence_chars=int(cfg.get_path("metrics.min_sentence_chars", 4)),
@@ -399,7 +546,6 @@ def run_pipeline(
             recluster_info = {"enabled": True, **rs.summary()}
             recluster_changes = list(rs.changes)
             if rs.n_changed:
-                # 标签改了，时间轴必须跟着改，否则 RTTM / 时长占比与转写互相矛盾
                 turns = turns_from_utterances(utterances)
                 recluster_info["turns_rebuilt"] = len(turns)
             log.info(
@@ -408,9 +554,7 @@ def run_pipeline(
             )
 
         # ---- 跨角色句拆分：句内找说话人变更点，按词级时间戳分文本 ----
-        # 上限诊断（scripts/diag_ceiling.py）：标签全对时分段级也只有 90.5%，
-        # 剩下的损失全在"一句话横跨师生两段"。L5 实测 28 条跨角色句、286 s。
-        if bool(cfg.get_path("speaker.resegment.enabled", True)) and embedder is not None:
+        if resegment_enabled and embedder is not None:
             cent = speaker_centroids(audio, sr_cfg, utterances, embedder)
             if len(cent) >= 2:
                 rg = resegment_by_speaker(
@@ -432,6 +576,27 @@ def run_pipeline(
                 )
 
         metrics = compute_metrics(utterances, turns, duration, cfg)
+
+        # ---- 重叠语音检测（在最终时间轴上做，便于给区域挂说话人） ----
+        overlap_regions: list[OverlapRegion] = []
+        if caps["overlap_metrics"]:
+            with timer() as t_ov:
+                overlap_regions = bundle.overlap.detect(
+                    audio, sr_cfg, regions=regions, turns=turns
+                )
+            timings["overlap_s"] = round(t_ov["elapsed"], 3)
+            log.info("重叠检测: %d 段, 合计 %.1f s", len(overlap_regions),
+                     sum(r.duration for r in overlap_regions))
+
+        # ---- 重叠区归属：不强行指定单一说话人 ----
+        _mark_overlap_attribution(utterances, overlap_regions)
+
+        overlap_block = _overlap_metrics(
+            overlap_regions, duration, turns, metrics, ref_overlap,
+            enabled=caps["overlap_metrics"],
+        )
+        metrics["overlap"] = overlap_block
+        metrics["exclusive_durations"] = exclusive_durations(turns, overlap_regions, duration)
 
         timeline = timeline_matrix(
             turns, duration, float(cfg.get_path("metrics.timeline_bins_s", 30.0))
@@ -467,30 +632,36 @@ def run_pipeline(
         "lead_total_s": round(float(sum(c.lead_s for c in chunks)), 2),
         "recluster": recluster_info,
         "resegment": reseg_info,
+        "alignment": alignment_stats,
+        "overlap": overlap_block.get("stats", {}),
+        "capability_gating": caps.get("reasons", {}),
     }
 
-    simulated = getattr(backend, "name", "unknown") == "mock"
+    simulated = bool(bundle.asr.spec.simulated)
+    memory = tracker.stop()
     meta = {
         "audio": str(audio_path),
+        "audio_hash": audio_hash,
         "audio_info": prep["info"],
         "duration_s": round(duration, 3),
         "config": describe(cfg),
         "clustering": cluster_info,
-        "backends": {
-            "vad": cfg.get_path("vad.backend"),
-            "embedder": cluster_info.get("embedder", "none"),
-            "asr": getattr(backend, "name", "unknown"),
-            "enhance": cfg.get_path("enhance.mode"),
-        },
+        **bundle.describe(),
+        "punctuation": bundle.punctuation.spec.to_dict(),
+        "alignment": alignment_stats,
+        "overlap_detector": bundle.overlap.spec.to_dict(),
         "speaker_summary": speaker_summary(turns, duration),
         "timings": {**timings, "total_s": 0.0},   # 稍后回填
         "rtf": 0.0,
-        "gpu_peak_mb": _gpu_peak_mb(),
-        "simulated": simulated,
-        "environment": {
-            "python": platform.python_version(),
-            "platform": platform.platform(),
+        "gpu_peak_mb": memory.get("peak_gpu_mb") or _gpu_peak_mb(),
+        "resources": memory,
+        "runtime": {
+            "cache": cache.stats(),
+            "asr_batch": asr_stats["batch"],
+            "asr_cache_hits": asr_stats["cache_hits"],
         },
+        "simulated": simulated,
+        "environment": _env_info(),
     }
     if simulated:
         log.warning("识别后端为 mock：输出仅用于联调，不得作为实验结果")
@@ -513,7 +684,25 @@ def run_pipeline(
         "n_units": len(units),
         "units": [u.to_dict() for u in units],
     }))
-    paths["config"] = str(write_json(out_dir / "config_used.json", cfg.to_dict()))
+    paths["config"] = str(write_json(out_dir / "config_used.json", {
+        **cfg.to_dict(), "_resolved_backends": bundle.describe(),
+    }))
+    paths["overlap"] = str(write_json(out_dir / "overlap.json", {
+        "detector": bundle.overlap.spec.to_dict(),
+        "regions": [r.to_dict() for r in overlap_regions],
+        "metrics": overlap_block,
+    }))
+    paths["alignment_summary"] = str(write_json(
+        out_dir / "alignment.json",
+        {"backend": alignment_stats.get("backend", "disabled"), "stats": alignment_stats,
+         "utterances": [
+             {"index": u.index, "start": round(u.start, 3), "end": round(u.end, 3),
+              "timestamp_source": getattr(u, "timestamp_source", ""),
+              "alignment_confidence": getattr(u, "alignment_confidence", None),
+              "alignment_fallback": getattr(u, "alignment_fallback", False)}
+             for u in utterances
+         ]},
+    ))
     if reseg_splits:
         paths["resegment_log"] = str(write_json(
             out_dir / "resegment_log.json", {"splits": reseg_splits}))
@@ -527,6 +716,17 @@ def run_pipeline(
     timings["total_s"] = round(total, 3)
     meta["timings"] = timings
     meta["rtf"] = round(total / duration, 4) if duration > 0 else 0.0
+
+    # 按需释放：大模型跑完后把权重交还给系统，便于连续跑多组实验时显存不累积
+    if bool(cfg.get_path("runtime.offload_after_use", False)):
+        from .runtime.batching import release_models, offload_to_cpu
+
+        offloaded = offload_to_cpu(bundle.asr) + offload_to_cpu(bundle.speaker)
+        released = release_models(bundle.asr, bundle.speaker, bundle.alignment, bundle.overlap)
+        meta["runtime"]["released_models"] = released
+        meta["runtime"]["offloaded_models"] = offloaded
+        meta["runtime"]["peak_gpu_mb_after_release"] = _gpu_peak_mb()
+
     # metrics.json 已写盘，这里补写含完整计时的版本
     write_json(out_dir / "metrics.json", {**metrics, "meta": meta, "quality": quality,
                                           "boundary_eval": boundary_metrics})
@@ -546,4 +746,78 @@ def run_pipeline(
         meta=meta,
         paths=paths,
         out_dir=str(out_dir),
+        segments=all_segments,
+        overlap_regions=overlap_regions,
+        alignment=alignment_stats,
     )
+
+
+# --------------------------------------------------------------------------- #
+# 重叠相关的指标拼装
+# --------------------------------------------------------------------------- #
+def _mark_overlap_attribution(utterances: list[Utterance],
+                              regions: list[OverlapRegion]) -> None:
+    """重叠区的句子不再强行归给单一说话人（NEXT.md 三.7–三.9）。"""
+    if not regions:
+        for utt in utterances:
+            utt.speakers = [utt.speaker]
+            utt.attribution_confidence = float(utt.speaker_conf)
+        return
+    for utt in utterances:
+        span = max(EPS, utt.duration)
+        covered = sum(overlap_s(utt.start, utt.end, r.start, r.end) for r in regions)
+        frac = min(1.0, covered / span)
+        spk = sorted({s for r in regions
+                      for s in r.speakers
+                      if overlap_s(utt.start, utt.end, r.start, r.end) > 0.05})
+        if frac >= 0.2 and len(spk) >= 2:
+            utt.speakers = spk
+            utt.overlap_unresolved = True
+            utt.attribution_confidence = round(
+                float(utt.speaker_conf) * max(0.0, 1.0 - frac), 4
+            )
+        else:
+            utt.speakers = [utt.speaker]
+            utt.overlap_unresolved = False
+            utt.attribution_confidence = round(float(utt.speaker_conf) * max(0.0, 1.0 - frac), 4)
+
+
+def _overlap_metrics(regions: list[OverlapRegion], duration: float, turns: list[Turn],
+                     metrics: dict, ref_overlap: list[OverlapRegion] | None,
+                     *, enabled: bool) -> dict:
+    from .evaluate.overlap import (  # 局部导入：评测依赖只在需要时加载
+        overlap_detection_scores,
+        overlap_stats as ov_stats,
+    )
+
+    block: dict = {"enabled": enabled}
+    if not enabled:
+        block.update({
+            "stats": None,
+            "reason": "重叠检测未启用（overlap.name=disabled）：指标 unavailable，不以 0 代替",
+        })
+        return block
+
+    speech_s = float(metrics.get("summary", {}).get("speech_duration_s") or 0.0)
+    block["stats"] = ov_stats(regions, duration, speech_s)
+    block["detection"] = overlap_detection_scores(ref_overlap, regions, duration)
+    role_turns_ref = ref_overlap is not None
+
+    # 教学侧口径：教师独占 / 学生独占 / 无法唯一归属
+    ex = exclusive_durations(turns, regions, duration)
+    teacher = (metrics.get("summary") or {}).get("teacher")
+    per = ex.get("per_speaker_exclusive_s", {})
+    block["teaching"] = {
+        "speech_s": ex["speech_s"],
+        "overlap_s": ex["overlap_s"],
+        "overlap_ratio_of_speech": ex["overlap_ratio_of_speech"],
+        "teacher_exclusive_s": per.get(teacher, 0.0) if teacher else None,
+        "student_exclusive_s": round(
+            sum(v for k, v in per.items() if k != teacher), 2) if teacher else None,
+        "unattributable_s": ex["unattributable_s"],
+    }
+    block["der_note"] = (
+        "参考重叠标注缺失，including/excluding overlap DER 未计算"
+        if not role_turns_ref else "见 evaluate.overlap.compute_der_overlap（实验脚本调用）"
+    )
+    return block

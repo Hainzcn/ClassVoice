@@ -19,6 +19,30 @@ import numpy as np
 
 from .base import ASRSegment, normalize_text
 
+
+def _add_torch_dll_dir() -> None:
+    """把 torch 自带 CUDA 运行库加入 DLL 搜索路径。
+
+    ctranslate2（faster-whisper 的推理引擎）在 Windows 上找不到 cuBLAS 时会报
+    ``unsupported device cuda:0``，但 torch 的 wheel 里其实带着 cublas/cudnn，
+    只是不在 PATH 上。补上 torch/lib 后即可正常用 GPU（2026-11-20 实测有效）。
+    """
+    try:
+        import torch
+
+        lib = Path(torch.__file__).resolve().parent / "lib"
+        if not lib.is_dir():
+            return
+        os.environ["PATH"] = str(lib) + os.pathsep + os.environ.get("PATH", "")
+        add_dll = getattr(os, "add_dll_directory", None)
+        if add_dll is not None:  # pragma: no cover - 仅 Windows
+            try:
+                add_dll(str(lib))
+            except OSError:
+                pass
+    except Exception:  # pragma: no cover - 没有 torch 时静默跳过
+        return
+
 EPS = 1e-9
 
 # 模拟后端的填充语料（无脚本时使用）
@@ -267,6 +291,11 @@ class ParaformerASR:
             return []
 
         item = result[0] if isinstance(result, (list, tuple)) else result
+        return self._parse_item(item, offset)
+
+    def _parse_item(self, item: dict, offset: float) -> list[ASRSegment]:
+        """把 FunASR 单条返回体解析为句级片段（批推理时逐项复用）。"""
+        from .postprocess import restore_punctuation, tokens_to_segments
 
         # 情形一：挂了标点模型，funasr 会直接给出句级 sentence_info
         sentences = item.get("sentence_info") or []
@@ -398,11 +427,15 @@ class WhisperASR:
 
     name = "whisper"
 
-    def __init__(self, model_size: str = "small", device: str = "auto", language: str = "zh") -> None:
+    def __init__(self, model_size: str = "small", device: str = "auto", language: str = "zh",
+                 compute_type: str | None = None) -> None:
         self.model_size = model_size
         self.device = device
         self.language = language
+        self.compute_type = compute_type
         self._model = None
+        self.device_used: str | None = None
+        self.device_note: str = ""
 
     def _ensure_model(self):
         if self._model is None:
@@ -420,7 +453,31 @@ class WhisperASR:
                     device = "cuda" if torch.cuda.is_available() else "cpu"
                 except Exception:
                     device = "cpu"
-            self._model = WhisperModel(self.model_size, device=device, compute_type="float16" if device == "cuda" else "int8")
+            compute = self.compute_type or ("float16" if device == "cuda" else "int8")
+            if str(device).startswith("cuda"):
+                _add_torch_dll_dir()
+            try:
+                self._model = WhisperModel(self.model_size, device=device,
+                                           compute_type=compute)
+            except Exception as exc:
+                if not str(device).startswith("cuda"):
+                    raise
+                # ctranslate2 的 CUDA 需要 cuBLAS/cuDNN。torch 的 wheel 里自带这些
+                # DLL，但不在 PATH 上，报错是 "unsupported device cuda:0"。
+                # 先补 torch/lib 再试一次（实测有效），仍失败才退 CPU 并记录原因。
+                _add_torch_dll_dir()
+                try:
+                    self._model = WhisperModel(self.model_size, device="cuda",
+                                               compute_type=compute)
+                except Exception:
+                    self.device_note = (
+                        f"CUDA 不可用（{exc}）；已补 torch/lib 重试仍失败，"
+                        "whisper 退回 CPU/int8（速度慢，仅保证可跑）"
+                    )
+                    self._model = WhisperModel(self.model_size, device="cpu",
+                                               compute_type="int8")
+                    device = "cpu"
+            self.device_used = device
         return self._model
 
     def transcribe(

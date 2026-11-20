@@ -13,6 +13,10 @@
 | A 受说话人切换点约束的自适应分块 | `src/segment/chunker.py` | VAD 区间为单元，切点落在能量极小值/换人处，块长约束 15–40 s | E1 |
 | B 分层说话人聚类与短段二次分配 | `src/speaker/cluster.py` | 长段（≥3 s）主聚类定中心，短段按余弦相似度二次分配，低相似度标 unknown | E2 |
 | C 增强前端的按需门控 | `src/enhance/gate.py` | 按分段 SNR 决定是否谱减，并以识别置信度做一致性回退 | E3 / E4 |
+| D 强制对齐层（可关闭） | `src/alignment/` | 在 ASR 时间戳基础上做音频接地微调，失败留痕回退，不改文本 | E7 |
+| E 重叠语音检测与降级归属 | `src/speaker/overlap.py` | 检测齐读/抢话区段，重叠区内不强行指派单一说话人 | E8 |
+| F 统一可替换后端 | `src/backends/` | 后端注册表 + 能力描述，配置驱动，pipeline 无硬编码分支 | E9 |
+| G 部署优化 | `src/runtime/` | ASR 批处理、FP16、缓存、显存管理与峰值统计 | E10 |
 
 ---
 
@@ -89,7 +93,14 @@ python scripts/compare_runs.py reports/eval_A.json reports/eval_B.json --out rep
 
 # 网页端（需 pip install gradio）
 python -m src.app.webapp --config configs/base.yaml
+# 打开 http://127.0.0.1:7860
+#   「历史结果」页直接读 outputs/ 下已有运行，秒开（指标卡 + 四图 + 转写表 + 下载）
+#   「新分析」页上传音频现场处理，40 分钟课约 3 分钟
 ```
+
+> 历史结果页默认只列「主结果」（排除 E1–E5 对照与 10 分钟切片实验）；
+> 范围可切到「完整课程」或「全部运行」。`simulated=true`（mock 后端）的运行
+> 与 `outputs/app/`（网页端临时上传）不会出现在列表里。
 
 ## 3. 目录结构
 
@@ -101,12 +112,15 @@ src/
   speaker/        声学特征、声纹嵌入（MFCC 超矢量 / CAM++）、分层聚类（改进点 B）、RTTM
   enhance/        改进点 C：SNR 估计、谱减、门控与回退判据
   asr/            识别后端抽象（mock / Paraformer / Whisper）与句级片段结构
+  alignment/      改进点 D：强制对齐（asr_timestamp / acoustic / ctc）
+  backends/       改进点 F：后端注册表、能力描述、设备与许可证元信息
+  runtime/        改进点 G：内容寻址缓存、批处理、显存与峰值统计
   metrics/        M5 结构化指标与四类导出
-  evaluate/       DER、CER、cpCER、边界 F1、实验汇总
+  evaluate/       DER、CER、cpCER、边界 F1、重叠评测、扩展实验统一打分
   app/            M6 Gradio 页面与统一绘图风格
-  pipeline.py     六层编排（含耗时、RTF、显存记录）
-scripts/           数据生成、单条流水线、批量实验、制表、跑测与诊断
-tests/             单元/集成测试（pytest，56 条）
+  pipeline.py     六层编排（含耗时、RTF、显存记录、对齐/重叠/可追溯元信息）
+scripts/           数据生成、单条流水线、批量实验（E1–E11）、制表、对齐基准与诊断
+tests/             单元/集成测试（pytest，87 条）
 tools/mdreport/    md → DOCX 排版工具（最终报告交付用）
 docs/              全部文档
   PLAN.md          项目计划书
@@ -135,10 +149,14 @@ work/              临时调试中间产物（不入库）
 | M3 声纹与聚类 | ✅ 可用 | MFCC 统计量嵌入（零依赖）+ CAM++（192 维，已实测）；改进点 B 完整实现 |
 | M4 识别 | ✅ 可用 | Paraformer-large 已实测（逐字时间戳 + 聚句 + 标点）；mock 用于无模型联调 |
 | 改进点 C | ✅ 可用 | 谱减 + 门控 + 置信度回退 |
-| M5 指标 | ✅ 可用 | 时长结构、语速、提问、静默、应答延迟、话轮切换 |
+| 改进点 D 强制对齐 | ✅ 可用 | `alignment.enabled` 控制；acoustic 已实测（起点位移 23.9 ms），失败留痕回退 |
+| 改进点 E 重叠语音 | ⚠️ 实验性 | 启发式检测 + 降级归属可用；pyannote 路径需权重与许可确认；默认关闭 |
+| 改进点 F 后端注册表 | ✅ 可用 | 7 类后端统一 `BackendSpec`（含许可证），配置驱动，无 mock 静默回退 |
+| 改进点 G 部署优化 | ✅ 可用 | ASR 批量、FP16、内容寻址缓存、显存峰值与 offload；缓存默认关闭保证基线可复现 |
+| M5 指标 | ✅ 可用 | 时长结构、语速、提问、静默、应答延迟、话轮切换、重叠归属 |
 | M6 网页端 | ✅ 可用 | Gradio 6.32 实机验证（构建、启动、处理、四图渲染） |
-| 评测 | ✅ 可用 | DER（含三项分解）、CER、cpCER、边界 F1、IoU |
-| 实验脚本 | ✅ 可用 | E1–E6 编排、汇总与制表 |
+| 评测 | ✅ 可用 | DER（含三项分解 + excluding/including 双口径）、CER、cpCER、边界 F1、IoU、重叠 P/R/F1 |
+| 实验脚本 | ✅ 可用 | E1–E6 编排/汇总/制表；E7–E11 扩展实验与报告生成 |
 
 ## 5. 模型获取（国内源）
 

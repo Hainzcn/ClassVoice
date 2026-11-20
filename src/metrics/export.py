@@ -54,7 +54,7 @@ def write_srt(path: str | Path, utterances: list[Utterance], max_chars: int = 32
                 continue
             lines.append(str(idx))
             lines.append(f"{fmt_srt_time(start)} --> {fmt_srt_time(end)}")
-            lines.append(f"[{utt.speaker}] {text}")
+            lines.append(f"[{utt.display_speaker}] {text}")
             lines.append("")
             idx += 1
     path.write_text("\n".join(lines), encoding="utf-8")
@@ -92,17 +92,22 @@ def write_csv(path: str | Path, utterances: list[Utterance]) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["index", "start_s", "end_s", "duration_s", "speaker", "n_chars", "confidence", "is_question", "text"])
+        writer.writerow(["index", "start_s", "end_s", "duration_s", "speaker", "n_chars",
+                         "confidence", "is_question", "attribution_confidence",
+                         "overlap_unresolved", "timestamp_source", "text"])
         for u in sorted(utterances, key=lambda x: x.start):
             writer.writerow([
                 u.index,
                 f"{u.start:.3f}",
                 f"{u.end:.3f}",
                 f"{u.duration:.3f}",
-                u.speaker,
+                u.display_speaker,
                 u.n_chars,
                 f"{u.confidence:.4f}",
                 int(u.is_question),
+                "" if u.attribution_confidence is None else f"{u.attribution_confidence:.4f}",
+                int(u.overlap_unresolved),
+                u.timestamp_source or "asr_timestamp",
                 u.text,
             ])
     return path

@@ -1,0 +1,14 @@
+# =============================================================================
+# E7 时间对齐：baseline（Paraformer 原始时间戳） vs 改进（强制对齐）
+# -----------------------------------------------------------------------------
+# 只改对齐层，其余全部沿用 base.yaml。脚本里两个变体分别是：
+#   baseline   alignment.enabled=false
+#   aligned    alignment.enabled=true / backend=acoustic
+# 若自备字符级 CTC 权重，可在此把 backend 改成 ctc_wav2vec2 并填 model/vocab。
+# =============================================================================
+alignment:
+  enabled: true
+  backend: acoustic
+  min_confidence: 0.25
+  fallback_to_asr_timestamp: true
+  max_shift_s: 0.8

@@ -30,6 +30,9 @@ H = {
     "answered": 11, "note": 12,
 }
 STUDENT_ALIASES = {"全体", "学生", "students", "student", "all"}
+TEACHER_ALIASES = {"老师", "教师", "teacher", "t"}
+# 二分类标注里还会出现"旁白"（课末与课堂无关的独白）和"非语音"：两者都不进课堂指标
+OTHER_ALIASES = {"旁白", "非课堂", "other", "非语音", "噪声", "nonspeech"}
 
 
 def ts(value) -> float | None:
@@ -53,8 +56,10 @@ def to_role(spk: str | None, teacher: str) -> str:
     if not spk:
         return "unknown"
     s = str(spk).strip()
-    if s == teacher:
+    if s == teacher or s in TEACHER_ALIASES:
         return "teacher"
+    if s in OTHER_ALIASES:
+        return "other"
     if s in STUDENT_ALIASES or s.startswith("spk") or s.startswith("stu"):
         return "student"
     return "student"
@@ -91,22 +96,28 @@ def load_groups(xlsx: Path, teacher: str = "spk1") -> list[dict]:
             }
             groups.append(cur)
             if text or spk:
-                cur["parts"].append({"speaker": spk, "role": to_role(spk, teacher), "text": text})
+                cur["parts"].append({"row": r, "speaker": spk,
+                                     "role": to_role(spk, teacher), "text": text})
         else:
             if cur is None:
                 if not text:
                     continue
                 raise SystemExit(f"行 {r} 无时间戳且没有可附着的上一句：{text[:30]}")
             if text or spk:
-                cur["parts"].append({"speaker": spk, "role": to_role(spk, teacher), "text": text})
+                cur["parts"].append({"row": r, "speaker": spk,
+                                     "role": to_role(spk, teacher), "text": text})
     return groups
 
 
 def allocate(groups: list[dict]) -> list[dict]:
-    """给每个组内的分段按字数比例分配时间，得到扁平的 utterance 列表。"""
+    """给每个组内的分段按字数比例分配时间，得到扁平的 utterance 列表。
+
+    role == "other"（旁白 / 非语音）不进扁平列表：它们不属于课堂范围，
+    留着会凭空拉高 DER 与角色错误率。
+    """
     flat: list[dict] = []
     for g in groups:
-        parts = [p for p in g["parts"] if p["text"]]
+        parts = [p for p in g["parts"] if p["text"] and p["role"] != "other"]
         if not parts:
             continue
         span = max(0.0, g["end"] - g["start"])
@@ -145,19 +156,44 @@ def main() -> None:
     ap.add_argument("--teacher", default="spk1", help="哪个标注标签代表教师")
     ap.add_argument("--out-dir", default=str(ROOT / "annot"))
     ap.add_argument("--dump", action="store_true", help="打印组结构供核对")
+    ap.add_argument("--allow-blank", action="store_true",
+                    help="允许“标注说话人”为空的分段（默认报错：空标签会变成 unknown 角色，"
+                         "静默污染角色正确率）")
     args = ap.parse_args()
 
     out_dir = Path(args.out_dir) / args.tag
     out_dir.mkdir(parents=True, exist_ok=True)
 
     groups = load_groups(Path(args.xlsx), teacher=args.teacher)
+    blank = [(p.get("row", g["row"]), p["text"]) for g in groups for p in g["parts"]
+             if p["text"] and not p["speaker"]]
+    if blank and not args.allow_blank:
+        print(f"[中止] {len(blank)} 个分段没有填“标注说话人”，转成真源会变成 unknown 角色：")
+        for row, text in blank[:20]:
+            print(f"  行 {row}: {text[:50]}")
+        raise SystemExit("填完再转，或加 --allow-blank 强制继续")
     utterances = allocate(groups)
+    n_other = sum(1 for g in groups for p in g["parts"] if p["role"] == "other")
+    scope = None
+    if n_other and utterances:
+        scope = [round(min(u["start"] for u in utterances), 3),
+                 round(max(u["end"] for u in utterances), 3)]
+
+    xlsx_path = Path(args.xlsx)
+    if not xlsx_path.is_absolute():
+        xlsx_path = (Path.cwd() / xlsx_path).resolve()
+    try:
+        source = str(xlsx_path.relative_to(ROOT)).replace("\\", "/")
+    except ValueError:
+        source = str(xlsx_path).replace("\\", "/")
 
     ref = {
-        "source": str(Path(args.xlsx).relative_to(ROOT)).replace("\\", "/"),
+        "source": source,
         "teacher_label": args.teacher,
         "n_groups": len(groups),
         "n_utterances": len(utterances),
+        "n_excluded_parts": n_other,
+        "scope_s": scope,
         "groups": groups,
         "utterances": utterances,
     }
@@ -167,7 +203,7 @@ def main() -> None:
 
     lines = []
     for g in groups:
-        text = "".join(p["text"] for p in g["parts"])
+        text = "".join(p["text"] for p in g["parts"] if p["role"] != "other")
         lines.append(f"{g['start']:.2f}\t{g['end']:.2f}\t{text}")
     (out_dir / "ref.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -191,6 +227,8 @@ def main() -> None:
     print(f"  教师发言 {role_dur['teacher']/60:.1f} min ({role_dur['teacher']/total:.1%})"
           f" | 学生 {role_dur['student']/60:.1f} min ({role_dur['student']/total:.1%})")
     print(f"  角色切换 {switched} 次 | 真提问 {n_q} 句")
+    if n_other:
+        print(f"  排除课堂外/非语音分段 {n_other} 条 | 课堂范围 {scope[0]:.1f}–{scope[1]:.1f} s")
     print(f"  标注说话人清点: {dict(spk_used)}  -> 学生侧不同标签 {len([k for k in spk_used if k != args.teacher])} 个")
     print(f"  写出: {out_dir}/ref.json|ref.rttm|ref_labels.rttm|ref.txt")
 

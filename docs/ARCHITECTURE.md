@@ -38,9 +38,25 @@
                     └──────────────┬───────────────┘
                                    ▼
                     ┌──────────────────────────────┐
+                    │ alignment.apply（可关闭）      │  句/词级时间戳重对齐，
+                    │ acoustic / ctc / asr_timestamp│  失败留痕并回退 ASR 时间戳
+                    └──────────────┬───────────────┘
+                                   ▼
+                    ┌──────────────────────────────┐
+                    │ speaker.overlap（可关闭）      │  OverlapRegion[]：重叠区
+                    │ 双基频+谱平坦度 / pyannote     │  不强行指派单一说话人
+                    └──────────────┬───────────────┘
+                                   ▼
+                    ┌──────────────────────────────┐
                     │ M5 metrics + export           │  Utterance[] → 指标/四类导出
+                    │  + alignment.json/overlap.json│
                     └──────────────────────────────┘
 ```
+
+对齐与重叠检测都在"识别之后、指标之前"，因此**不参与**分块与聚类的决策回路，
+可以独立开关做 A/B（E7 只改对齐、E8 只改重叠），主链路行为不变。
+所有后端由 `src/backends/registry.resolve_backends(cfg)` 统一构造（§6），
+`pipeline` 里没有任何 `if backend == ...` 分支。
 
 **为什么分块要放在聚类之后**：改进点 A 的切分依据是"说话人是否切换"，
 而说话人标签来自 M3。因此实际执行顺序为 VAD → 单元 → 聚类 → 分块 → 识别。
@@ -55,8 +71,10 @@
 | `Unit` | `segment/chunker.py` | index, start, end, mean_energy_db, region_id, speaker | 分块与聚类的最小单元 |
 | `Chunk` | `segment/chunker.py` | index, start, end, unit_indices, reason, speakers | 送入识别的一块音频；`reason` 记录切分理由（switch / long_pause / max_len / window / end） |
 | `Turn` | `speaker/rttm.py` | start, end, speaker | 连续说话回合，可直接写 RTTM |
-| `ASRSegment` | `asr/base.py` | start, end, text, confidence, words | 句级识别结果（全局时间轴） |
-| `Utterance` | `metrics/teaching.py` | index, start, end, text, speaker, confidence, is_question | 指标计算的最小单位 |
+| `ASRSegment` | `asr/base.py` | start, end, text, confidence, words, word_spans, timestamp_source, alignment_confidence, alignment_fallback | 句级识别结果（全局时间轴） |
+| `AlignmentResult` | `alignment/types.py` | characters, words, start, end, confidence, source, backend, fallback_reason | 一次对齐的完整产物；`characters` 拼接必须等于原文 |
+| `OverlapRegion` | `speaker/overlap.py` | start, end, confidence, speakers | 检测到的重叠语音段；`speakers` 可多值 |
+| `Utterance` | `metrics/teaching.py` | index, start, end, text, speaker, confidence, is_question, word_spans, timestamp_source, alignment_confidence, speakers, overlap_unresolved, attribution_confidence | 指标计算的最小单位 |
 | `PipelineResult` | `pipeline.py` | 上述集合 + metrics + quality + timings + paths | 一次运行的完整结果 |
 
 约定：**所有时间戳均为全局时间轴（秒，float）**，块内偏移在识别时由
@@ -167,9 +185,53 @@ transcribe(audio: np.ndarray | str, sample_rate: int, offset: float = 0.0) -> li
 
 ### 3.8 M6 呈现（`app/`）
 
-Gradio 单页：上传 → 指标卡 + 四张图（时间轴 / 语速 / 占比 / 互动密度）+ 转写表 + 下载。
+Gradio 单页，两个入口：
+
+- **历史结果**（`app/runs.py`）：只读磁盘。扫描 `outputs/` 下所有含 `metrics.json`
+  的运行，重建成指标卡 + 四张图 + 转写表 + 产物下载。不重新推理，切换一次运行
+  是毫秒级；这是演示与事后复查的主路径。
+- **新分析**（`app/webapp.py`）：上传音频 → `run_pipeline` 现场跑完整链路。
+
 图表由 `app/plots.py` 统一生成，与 `scripts/make_tables.py` 共用 `mpl_style`，
 保证网页与报告图风格、数值一致。
+
+历史结果页有三条"不让列表骗人"的规则，都在 `discover_runs` 里：
+`simulated=true`（mock 后端）跳过；`outputs/app/`（网页端临时上传，音频指向
+gradio 临时目录，关页面即失效）跳过；`exp_/ab_/interact/tune_/chk_` 前缀标为
+对照/调试，默认从「主结果」视图隐藏（36 套完整运行里大部分是 E1–E5 配置，
+全列出来反而找不到最终版）。转写表多一列「标记」，重叠区写 `spk1|spk2`
+并标「重叠」——这是重叠层"不强行指定单一说话人"在界面上的体现。
+
+### 3.9 强制对齐层（`alignment/`，可关闭）
+
+目的：把 Paraformer 的"逐字时间戳"换成**音频接地**的时间戳，让跨角色拆分与字幕
+有可靠的词级边界。开关 `alignment.enabled`，默认关闭时行为与旧版逐字时间戳完全一致。
+
+两条实现：
+
+| backend | 做法 | 代价 | 适用 |
+|---|---|---|---|
+| `asr_timestamp` | 直接沿用 ASR 词/字时间戳，只做单调化与越界裁剪 | 0 | 基线、对照 |
+| `acoustic` | 帧能量 soft activity → 在 `interval` 内受限地吸附到能量谷 → 相对 ASR 时间戳限幅 | CPU，极快 | 默认推荐 |
+| `ctc_wav2vec2` | torchaudio `forced_align` + CTC 后验 | 需 wav2vec2 权重与词表 | 研究对照 |
+
+三条硬约束：**不改文本**（字符拼接必须等于 `seg.text`，标点零宽）、**时间单调**、
+**失败必须留痕**（`fallback_reason` → `timestamp_source="asr_timestamp"`）。
+对齐只做"微调"不做"重分段"：位移上限 `alignment.max_shift_s` 内的调整才会被采纳，
+超限即判为不可信并回退，避免把一句推离它真实的语音。
+
+### 3.10 重叠语音（`speaker/overlap.py`，可关闭）
+
+课堂里"齐读/抢话"很常见。旧版按单元硬聚类，重叠区会被强行判给某一个人，
+并且污染该人的声纹。新增一层：先检测重叠区，再在重叠区内**降级归属**。
+
+- 检测：双基频自相关峰（浊音重叠）+ 谱平坦度（清音/噪声重叠）启发式；
+  或 `pyannote/overlapped-speech-detection`（需权重与许可确认）。
+- 归属：重叠区内 `Utterance.speakers` 允许多值，`overlap_unresolved=true`，
+  `attribution_confidence` 下调；**不**在重叠区里挑一个"最像"的人。
+- 评测：`evaluate/overlap.py` 给出 overlap_ratio / duration / count / average、
+  检测 P/R/F1，以及 DER 的 **excluding / including** 两个口径 + 重叠专属
+  MISS/FA/CONF。关闭检测时所有重叠指标输出 `null` + 原因，不填 0。
 
 ## 4. 评测口径（`evaluate/`）
 
@@ -224,6 +286,61 @@ MFCC 嵌入与聚类是 CPU 主要开销；真实 ASR 才是瓶颈，需按 8 GB
 另外 `modelscope.pipelines` 还依赖 `addict / simplejson / sortedcontainers / datasets`
 这几个非强制安装项，缺失时导入报错、信息不直观——统一走 funasr 后即可绕开。
 
+### 5.7 对齐器的"片段相对时间"必须加回 chunk 偏移（2026-11-20 实测）
+
+`AcousticAligner` 内部在 `interval=(t_lo, t_hi)` 的切片上工作，所有能量帧下标都是
+**片段内相对时间**。第一版直接把它们当成绝对时间写进 `AlignmentResult`，结果
+真源 24 句里对齐层报告"起点平均位移 326598.8 ms"、下游切出 15 句幻觉。
+修复只需在返回前 `start = round(t_lo + start_t, 3)`。修复后同一次运行的
+起点位移降到 23.9 ms、句数 44/62 正常。
+
+教训：任何"在切片上计算、返回全局坐标"的模块，都要有一条端到端位移断言
+（本项目用 `alignment.json` 的 `mean_start_shift_ms` 做哨兵，> 1 s 直接可疑）。
+
+### 5.8 对齐基准不能拿 ASR 段落当被测对象
+
+第一版可控基准用"构造真值句 ↔ 覆盖它的 ASR 段落"算边界 MAE，两个对齐器拿到的是
+**同一份段落**，指标必然完全相同（实测 3674.4 ms 一模一样）。这测的是 ASR 的分段
+误差，不是对齐层。改法两条：
+
+1. 边界取自**对齐后的首字/末字跨度**，两个变体才真正可比；
+2. 只统计"一句真值 ↔ 一条 ASR 片段"的 **1:1 句**——ASR 把两句并成一条时，
+   任何对齐器都不可能同时贴合两个构造边界，混进来只会污染指标。
+
+同理，`silence_encroach_ratio` 在 ASR 已经把跨静音缝的句子合并时会天然偏高，
+报告里必须和 1:1 配对句数一起读。
+
+### 5.9 配置优先级：`backends.*` 不许盖掉实验文件里的显式设置
+
+`backends.*` 段是为了统一后端选择入口，归一化时会写回旧键。第一版只要
+`backends.overlap.name` 有值就无条件覆盖 `overlap.name`，结果
+`configs/E8_overlap.yaml` 里写的 `heuristic` 被 base.yaml 的 `disabled` 吞掉，
+E8 第三组"开着重叠检测"实际没开——**产物里 `overlap.json` 是 `enabled:false`**，
+指标却和另一组一模一样，很容易被当成"重叠检测没效果"写进报告。
+
+现在的优先级：**命令行 `--set` > 实验配置文件显式写出的旧键 > `backends.*`**。
+`load_config` 把实验文件里的叶子键记进 `_file_keys`，`_apply_backend_overrides`
+据此判断能不能覆盖。同类坑还有 `--set` 参数解析了却从没拼进 overrides——
+现在有单测味道的最小验证：跑一次 `--exp E9 --set asr.backend=whisper` 看 `config_used.json`。
+
+### 5.10 Paraformer 不能半精度，whisper 的 CUDA 要补 DLL 路径
+
+| 尝试 | 结果 | 结论 |
+|---|---|---|
+| `torch.autocast("cuda", float16)` + FunASR | `attempt to get argmax of an empty sequence` | fbank 仍是 fp32，SANM 解码退化 |
+| `model.model.half()` + 输入转 half 的 pre-hook | `expected scalar type Float but found Half` | 前端与模型 dtype 不联动 |
+
+所以 `asr.precision=fp16/int8` 在 Paraformer 上直接抛 `BackendUnavailable`
+（带原因与补救建议），**不静默降级成 fp32**——否则实验表会出现两行一模一样的
+"fp16 组"，看起来跑过量化的，实际是 fp32 在跑。要低精度只能换
+`asr.backend=whisper`（faster-whisper 原生 fp16/int8）或自己先量化。
+
+另一个坑：faster-whisper 在这台机器上报 `unsupported device cuda:0`，
+原因是 ctranslate2 找不到 cuBLAS/cuDNN。torch 的 wheel 里其实带着这些 DLL，
+但不在 PATH 上；`src/asr/backends._add_torch_dll_dir()` 把 `torch/lib` 加进
+DLL 搜索路径后 GPU 正常（L5 切片 RTF 0.09、峰值 1205 MB）。补一次仍失败才退 CPU，
+并把原因写进 `spec.notes`。
+
 ## 6. 依赖与降级策略
 
 | 依赖 | 缺失时的行为 |
@@ -232,14 +349,23 @@ MFCC 嵌入与聚类是 CPU 主要开销；真实 ASR 才是瓶颈，需按 8 GB
 | torch / funasr / modelscope | `vad.backend=fsmn`、`speaker.backend=campplus`、`asr.backend=paraformer` 报错并提示安装命令 |
 | gradio | 网页端不可用，命令行与实验脚本不受影响 |
 | soundfile | 仅 `make_noisy_variants` 读非 wav 时用到，主链路不依赖 |
+| torchaudio（CTC 对齐） / wav2vec2 权重 | `alignment.backend=ctc_wav2vec2` 抛 `BackendUnavailable`，其余对齐方式不受影响 |
+| pyannote / 重叠检测权重 | `overlap.name=pyannote` 抛 `BackendUnavailable`；启发式与 disabled 仍可用 |
+
+降级原则（NEXT.md 硬约束）：**真实实验不允许静默回退 mock**。
+缺依赖/缺权重一律抛 `BackendUnavailable(kind, name, reason, hint)`，实验脚本把它
+记成 `status=unavailable` 并在报告里如实列出；只有配置显式 `asr.allow_mock=true`
+时 mock 才可构造，且带 `simulated=true` 标记。
 
 核心链路（能量 VAD + MFCC 声纹 + 谱减）只依赖 numpy/scipy/PyYAML/matplotlib，
 在没有 GPU、没有外网的环境下也能完整跑通，便于助教复现。
 
 ## 7. 扩展点
 
-- **新增 ASR 后端**：实现 `transcribe()` 协议并在 `get_backend` 注册，指标与导出层零改动。
+- **新增 ASR/VAD/声纹/对齐/重叠后端**：在 `src/backends/` 对应 `build_*` 注册 +
+  提供 `BackendSpec`，`pipeline` 与指标层零改动（不再需要改 `get_backend` 分支）。
 - **新增指标**：在 `compute_metrics` 中追加字段即可自动进入 `metrics.json` 与网页端。
 - **新增实验**：在 `scripts/run_experiments.py` 的 `EXPERIMENTS` 中增加变体覆盖项，
-  表格由 `make_tables.py` 自动生成。
+  表格由 `make_tables.py` 自动生成；扩展实验（E7–E11）在
+  `scripts/run_extended_experiments.py`，报告由 `make_extended_reports.py` 汇总。
 - **替换聚类**：`cluster_speakers` 只依赖 `(emb, durations)`，谱聚类/K-Means 可作为 E2 的第三组对照。

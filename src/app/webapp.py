@@ -1,10 +1,11 @@
 """M6 呈现层：Gradio 单页应用。
 
 页面结构（对应需求 R4）：
-    上传区   拖入 20–90 分钟课堂录音，选择是否推断教师角色
-    指标卡   时长结构 / 节奏 / 互动 / 质量四组关键指标
-    时间轴   说话人时间轴 + 语速曲线 + 时长占比
-    转写表   逐句表格，可按说话人筛选
+    历史结果   直接浏览 outputs/ 下已有运行（指标卡 / 四张图 / 转写表 / 下载），秒开
+    新分析     上传 20–90 分钟课堂录音，现场跑完整流水线
+    指标卡     时长结构 / 节奏 / 互动 / 质量四组关键指标
+    时间轴     说话人时间轴 + 语速曲线 + 时长占比 + 互动密度
+    转写表     逐句表格，可按说话人筛选
     下载区   SRT / JSON / CSV / RTTM / metrics.json
 
 运行：
@@ -21,9 +22,18 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from src.app.runs import (  # noqa: E402
+    describe_run,
+    discover_runs,
+    load_run,
+    transcript_rows,
+)
 from src.config import load_config  # noqa: E402
 from src.pipeline import load_script, run_pipeline  # noqa: E402
 from src.utils import get_logger  # noqa: E402
+
+#: 历史结果下拉框的 label → 运行目录。label 里带了相对路径，保证唯一。
+_RUN_INDEX: dict[str, Path] = {}
 
 
 def _summary_markdown(metrics: dict, meta: dict) -> str:
@@ -113,6 +123,77 @@ def process_request(
     )
 
 
+SCOPES = ("主结果", "完整课程", "全部运行")
+
+
+def _refresh_runs(scope: str = "主结果") -> list[str]:
+    """重建下拉列表，并刷新 label → 目录 的索引。
+
+    默认只列"主结果"：`outputs/` 里有 36 套完整时长的运行，其中大部分是
+    E1–E5 的对照配置，全列出来反而找不到最终版。
+    """
+    runs = discover_runs("outputs")
+    if scope == "主结果":
+        runs = [r for r in runs if r.primary]
+    elif scope == "完整课程":
+        runs = [r for r in runs if r.complete]
+    _RUN_INDEX.clear()
+    labels: list[str] = []
+    for run in runs:
+        _RUN_INDEX[run.label] = run.path
+        labels.append(run.label)
+    return labels
+
+
+def _load_default(scope: str = "主结果"):
+    """页面加载时选中最新一次运行，省掉一次点击。"""
+    import gradio as gr
+
+    labels = _refresh_runs(scope)
+    if not labels:
+        return gr.update(choices=[], value=None)
+    return gr.update(choices=labels, value=labels[0])
+
+
+def render_run(label: str | None):
+    """把一次已有运行渲染成页面组件值（不重新推理）。"""
+    from src.app.plots import (
+        plot_speaking_rate,
+        plot_talk_ratio,
+        plot_timeline,
+        plot_utterance_density,
+    )
+
+    if not label:
+        return ("在左侧选择一次已有运行。若列表为空，说明 `outputs/` 下还没有"
+                "带 `metrics.json` 的运行结果。", None, None, None, None, [], [], "")
+
+    path = _RUN_INDEX.get(label)
+    if path is None:
+        # 索引只在刷新列表时建立；直接调用（或索引过期）时现扫一遍，
+        # 免得页面明明有数据却显示"请选择"。
+        _refresh_runs("全部运行")
+        path = _RUN_INDEX.get(label)
+    if path is None:
+        return (f"`{label}` 已不在 `outputs/` 下（可能被清理了），请点「刷新列表」。",
+                None, None, None, None, [], [], "")
+
+    view = load_run(path)
+    figures = (
+        plot_timeline(view.turns, view.info.duration_s),
+        plot_speaking_rate(view.metrics.get("speaking_rate_series", [])),
+        plot_talk_ratio(view.metrics.get("per_speaker", {})),
+        plot_utterance_density(view.utterances, view.info.duration_s),
+    )
+    return (
+        _summary_markdown(view.metrics, view.meta) + describe_run(view),
+        *figures,
+        transcript_rows(view),
+        view.files,
+        str(view.info.path),
+    )
+
+
 def build_app(cfg_path: str | None = None):
     try:
         import gradio as gr
@@ -130,42 +211,90 @@ def build_app(cfg_path: str | None = None):
     with gr.Blocks(title="课堂录音自动分段与结构化标注") as demo:
         gr.Markdown(
             "## 课堂录音自动分段与结构化标注\n"
-            "上传一段课堂录音（20–90 分钟，单通道），系统自动完成端点检测、说话人日志、"
-            "语音识别与教学指标计算。首段处理会自动加载模型，请耐心等待。"
+            "左边是已经跑过的运行结果（读磁盘，秒开）；右边页签可以上传新录音现场处理。"
         )
-        with gr.Row():
-            with gr.Column(scale=1):
-                audio_in = gr.File(label="音频文件（wav / mp3 / m4a / mp4 / flac）", file_types=["audio", "video"])
-                teacher_mode = gr.Radio(
-                    ["auto", "spk1", "none"], value="auto",
-                    label="教师角色", info="auto：说话时长最长者视为教师",
-                )
-                run_btn = gr.Button("开始处理", variant="primary")
-            with gr.Column(scale=2):
-                summary_out = gr.Markdown("等待处理…")
-
         with gr.Tabs():
-            with gr.Tab("时间轴"):
-                tl_plot = gr.Plot(label="说话人时间轴")
+            with gr.Tab("历史结果"):
                 with gr.Row():
-                    rate_plot = gr.Plot(label="语速曲线")
-                    ratio_plot = gr.Plot(label="时长占比")
-                density_plot = gr.Plot(label="互动密度")
-            with gr.Tab("转写"):
-                table_out = gr.Dataframe(
-                    headers=["#", "开始(s)", "结束(s)", "说话人", "文本", "提问", "置信度"],
-                    datatype=["number", "str", "str", "str", "str", "str", "str"],
-                    wrap=True, label="逐句转写",
+                    hist_scope = gr.Radio(
+                        list(SCOPES), value="主结果", label="范围", scale=2,
+                        info="主结果＝最终运行（排除 E1–E5 对照与切片实验）",
+                    )
+                    hist_refresh = gr.Button("刷新列表", scale=0)
+                hist_dd = gr.Dropdown(
+                    label="选择一次已有运行（按结束时间倒序）",
+                    choices=[], value=None, interactive=True, filterable=True,
+                    allow_custom_value=True,
                 )
-            with gr.Tab("导出"):
-                out_dir_box = gr.Textbox(label="输出目录", interactive=False)
-                files_out = gr.File(label="下载产物", file_count="multiple")
+                hist_md = gr.Markdown("正在读取 `outputs/` …")
+                with gr.Tabs():
+                    with gr.Tab("时间轴"):
+                        hist_tl = gr.Plot(label="说话人时间轴")
+                        with gr.Row():
+                            hist_rate = gr.Plot(label="语速曲线")
+                            hist_ratio = gr.Plot(label="时长占比")
+                        hist_density = gr.Plot(label="互动密度")
+                    with gr.Tab("转写"):
+                        hist_table = gr.Dataframe(
+                            headers=["#", "开始(s)", "结束(s)", "说话人", "文本",
+                                     "提问", "置信度", "标记"],
+                            datatype=["number", "str", "str", "str", "str",
+                                      "str", "str", "str"],
+                            wrap=True, label="逐句转写",
+                        )
+                    with gr.Tab("导出"):
+                        hist_dir = gr.Textbox(label="输出目录", interactive=False)
+                        hist_files = gr.File(label="下载产物", file_count="multiple")
 
-        run_btn.click(
-            process,
-            inputs=[audio_in, teacher_mode],
-            outputs=[summary_out, table_out, tl_plot, rate_plot, ratio_plot, density_plot, files_out, out_dir_box],
-        )
+                _hist_outputs = [hist_md, hist_tl, hist_rate, hist_ratio, hist_density,
+                                 hist_table, hist_files, hist_dir]
+                demo.load(_load_default, inputs=hist_scope, outputs=hist_dd).then(
+                    render_run, inputs=hist_dd, outputs=_hist_outputs)
+                hist_refresh.click(_load_default, inputs=hist_scope, outputs=hist_dd).then(
+                    render_run, inputs=hist_dd, outputs=_hist_outputs)
+                hist_scope.change(_load_default, inputs=hist_scope, outputs=hist_dd).then(
+                    render_run, inputs=hist_dd, outputs=_hist_outputs)
+                hist_dd.change(render_run, inputs=hist_dd, outputs=_hist_outputs)
+
+            with gr.Tab("新分析（上传音频）"):
+                gr.Markdown(
+                    "上传一段课堂录音（20–90 分钟，单通道），系统自动完成端点检测、"
+                    "说话人日志、语音识别与教学指标计算。首段处理会自动加载模型，"
+                    "40 分钟音频约需 3 分钟。"
+                )
+                with gr.Row():
+                    with gr.Column(scale=1):
+                        audio_in = gr.File(label="音频文件（wav / mp3 / m4a / mp4 / flac）", file_types=["audio", "video"])
+                        teacher_mode = gr.Radio(
+                            ["auto", "spk1", "none"], value="auto",
+                            label="教师角色", info="auto：说话时长最长者视为教师",
+                        )
+                        run_btn = gr.Button("开始处理", variant="primary")
+                    with gr.Column(scale=2):
+                        summary_out = gr.Markdown("等待处理…")
+
+                with gr.Tabs():
+                    with gr.Tab("时间轴"):
+                        tl_plot = gr.Plot(label="说话人时间轴")
+                        with gr.Row():
+                            rate_plot = gr.Plot(label="语速曲线")
+                            ratio_plot = gr.Plot(label="时长占比")
+                        density_plot = gr.Plot(label="互动密度")
+                    with gr.Tab("转写"):
+                        table_out = gr.Dataframe(
+                            headers=["#", "开始(s)", "结束(s)", "说话人", "文本", "提问", "置信度"],
+                            datatype=["number", "str", "str", "str", "str", "str", "str"],
+                            wrap=True, label="逐句转写",
+                        )
+                    with gr.Tab("导出"):
+                        out_dir_box = gr.Textbox(label="输出目录", interactive=False)
+                        files_out = gr.File(label="下载产物", file_count="multiple")
+
+                run_btn.click(
+                    process,
+                    inputs=[audio_in, teacher_mode],
+                    outputs=[summary_out, table_out, tl_plot, rate_plot, ratio_plot, density_plot, files_out, out_dir_box],
+                )
         gr.Markdown(
             "指标口径与局限性见 `docs/ARCHITECTURE.md`；所有数字均可由输出目录下的 "
             "`metrics.json` 与 `transcript.json` 复算。"

@@ -41,17 +41,34 @@ class Utterance:
     self_question: bool = False   # 设问（自问自答）：形式是疑问，实质不是提问
     speaker_conf: float = 1.0     # 说话人归属可信度：本句时长中属于该说话人的比例
     words: list[dict] = field(default_factory=list)  # 逐字时间戳（有则在 transcript.json 里导出）
+    # ---- 强制对齐层（src/alignment）写入的溯源字段 ---- #
+    word_spans: list[dict] = field(default_factory=list)  # 词组级时间戳
+    timestamp_source: str = ""
+    alignment_confidence: float | None = None
+    alignment_fallback: bool = False
+    # ---- 重叠语音层写入的归属字段（三.7–三.9） ---- #
+    speakers: list[str] = field(default_factory=list)  # 允许一个区间对应多个说话人
+    overlap_unresolved: bool = False                     # ASR 只给了一份文本时的显式标记
+    attribution_confidence: float | None = None           # 重叠越多，归属置信度越低
 
     @property
     def duration(self) -> float:
         return max(0.0, self.end - self.start)
 
     @property
+    def display_speaker(self) -> str:
+        """字幕/表格里的说话人写法；重叠区写成 ``spk1|spk2``。"""
+        names = [s for s in (self.speakers or [self.speaker]) if s]
+        if len(names) > 1:
+            return "|".join(names)
+        return self.speaker
+
+    @property
     def n_chars(self) -> int:
         return count_chars(self.text)
 
     def to_dict(self) -> dict:
-        return {
+        payload = {
             "index": self.index,
             "start": round(self.start, 3),
             "end": round(self.end, 3),
@@ -63,8 +80,21 @@ class Utterance:
             "speaker_conf": round(self.speaker_conf, 4),
             "is_question": self.is_question,
             "self_question": self.self_question,
-            **({"words": self.words} if self.words else {}),
         }
+        if self.speakers and len(self.speakers) > 1:
+            payload["speakers"] = list(self.speakers)
+            payload["overlap_unresolved"] = bool(self.overlap_unresolved)
+        if self.attribution_confidence is not None:
+            payload["attribution_confidence"] = round(float(self.attribution_confidence), 4)
+        if self.timestamp_source:
+            payload["timestamp_source"] = self.timestamp_source
+            payload["alignment_confidence"] = self.alignment_confidence
+            payload["alignment_fallback"] = bool(self.alignment_fallback)
+        if self.words:
+            payload["words"] = self.words
+        if self.word_spans:
+            payload["word_spans"] = self.word_spans
+        return payload
 
 
 # --------------------------------------------------------------------------- #
@@ -307,6 +337,14 @@ def split_segments_by_turns(
                     confidence=float(seg.confidence),
                     speaker=spk or seg.speaker,
                     words=ws,
+                    timestamp_source=getattr(seg, "timestamp_source", "") or "",
+                    alignment_confidence=getattr(seg, "alignment_confidence", None),
+                    alignment_fallback=bool(getattr(seg, "alignment_fallback", False)),
+                    word_spans=[
+                        w for w in (getattr(seg, "word_spans", []) or [])
+                        if float(w.get("end", 0)) > float(ws[0]["start"])
+                        and float(w.get("start", 0)) < float(ws[-1]["end"])
+                    ],
                 )
             )
         if len(sub) < 2:
@@ -429,6 +467,10 @@ def build_utterances(
                 is_question=is_question(seg.text, particles, prefixes),
                 speaker_conf=_speaker_confidence(seg, speaker, turns),
                 words=list(seg.words),
+                word_spans=list(getattr(seg, "word_spans", []) or []),
+                timestamp_source=getattr(seg, "timestamp_source", "") or "",
+                alignment_confidence=getattr(seg, "alignment_confidence", None),
+                alignment_fallback=bool(getattr(seg, "alignment_fallback", False)),
             )
         )
     # 设问永远打标，是否剔除由 filter_self_questions 决定（默认只打标）。

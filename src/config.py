@@ -60,6 +60,18 @@ def _load_yaml(path: Path) -> dict:
     return data
 
 
+def _flatten_keys(data: dict, prefix: str = "") -> set[str]:
+    """把嵌套配置展开成 ``a.b.c`` 形式的叶子键集合。"""
+    out: set[str] = set()
+    for key, value in (data or {}).items():
+        dotted = f"{prefix}{key}"
+        if isinstance(value, dict) and value:
+            out |= _flatten_keys(value, f"{dotted}.")
+        else:
+            out.add(dotted)
+    return out
+
+
 def load_config(path: str | Path | None = None, overrides: Iterable[str] | None = None) -> Cfg:
     """加载配置。
 
@@ -72,13 +84,26 @@ def load_config(path: str | Path | None = None, overrides: Iterable[str] | None 
         Cfg：与 base.yaml 深合并后的最终配置。
     """
     base = _load_yaml(BASE_CONFIG)
+    file_keys: set[str] = set()
     if path is not None:
-        base = deep_merge(base, _load_yaml(Path(path)))
+        experiment = _load_yaml(Path(path))
+        base = deep_merge(base, experiment)
+        # 实验配置里**显式写出**的叶子键要做记录：它们比 base.yaml 的
+        # backends.* 段更具体，不能被归一化悄悄改回去（E8 的
+        # overlap.name=heuristic 就曾被 backends.overlap.name=disabled 吞掉）。
+        file_keys = _flatten_keys(experiment)
+    overridden: list[str] = []
     for item in overrides or []:
         if "=" not in item:
             raise ValueError(f"覆盖项格式应为 key=value: {item}")
         key, raw = item.split("=", 1)
-        _set_dotted(base, key.strip(), _parse_scalar(raw.strip()))
+        key = key.strip()
+        _set_dotted(base, key, _parse_scalar(raw.strip()))
+        overridden.append(key)
+    # 命令行覆盖必须压过 backends.* 段，否则 --set asr.backend=whisper 会被
+    # backends.asr.name 悄悄改回去（这类"静默不听配置"的坑排查代价极高）。
+    base["_overrides"] = overridden
+    base["_file_keys"] = sorted(file_keys)
     cfg = Cfg(base)
     validate(cfg)
     return cfg
@@ -107,13 +132,17 @@ def _set_dotted(cfg: dict, dotted: str, value: Any) -> None:
 # 校验
 # --------------------------------------------------------------------------- #
 _ENUMS = {
-    "vad.backend": {"energy", "fsmn"},
+    "vad.backend": {"energy", "fsmn", "silero"},
     "chunking.strategy": {"adaptive", "fixed"},
     "speaker.backend": {"mfcc", "campplus"},
     "speaker.clustering.method": {"ahc"},
     "enhance.mode": {"none", "full", "gated"},
     "asr.backend": {"mock", "paraformer", "whisper", "sensevoice"},
+    "asr.precision": {"fp32", "fp16", "int8", "int8_float16"},
     "metrics.teacher_role": {"auto", "spk1", "none"},
+    "alignment.backend": {"asr_timestamp", "acoustic", "ctc_wav2vec2", "none", "disabled"},
+    "overlap.name": {"disabled", "none", "heuristic", "pyannote"},
+    "punctuation.name": {"rule", "ct_punc", "none", None},
 }
 
 
@@ -137,6 +166,12 @@ def validate(cfg: Cfg) -> None:
         problems.append("n_mels 必须不小于 n_mfcc")
     if int(cfg.get_path("io.sample_rate", 16000)) <= 0:
         problems.append("io.sample_rate 必须为正")
+    if not 0.0 <= float(cfg.get_path("alignment.min_confidence", 0.25)) <= 1.0:
+        problems.append("alignment.min_confidence 应在 [0,1] 内")
+    if float(cfg.get_path("alignment.max_shift_s", 0.8)) <= 0:
+        problems.append("alignment.max_shift_s 必须为正（限幅半径）")
+    if int(cfg.get_path("runtime.asr_batch.size", 4)) <= 0:
+        problems.append("runtime.asr_batch.size 必须为正")
     if problems:
         raise ValueError("配置校验失败:\n  - " + "\n  - ".join(problems))
 
@@ -168,5 +203,23 @@ def describe(cfg: Cfg) -> dict:
         "metrics.self_question_filter",
         "metrics.min_sentence_chars",
         "metrics.self_question_gap_s",
+        # 新增：对齐 / 重叠 / 后端 / 运行时
+        "backends.vad.name",
+        "backends.speaker.name",
+        "backends.asr.name",
+        "backends.punctuation.name",
+        "backends.alignment.name",
+        "backends.overlap.name",
+        "alignment.enabled",
+        "alignment.backend",
+        "alignment.min_confidence",
+        "alignment.fallback_to_asr_timestamp",
+        "overlap.name",
+        "punctuation.name",
+        "asr.precision",
+        "asr.allow_mock",
+        "runtime.cache.enabled",
+        "runtime.asr_batch.enabled",
+        "runtime.asr_batch.size",
     ]
     return {k: cfg.get_path(k) for k in keys}
