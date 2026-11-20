@@ -1,354 +1,400 @@
-请在现有“课堂录音自动分段与结构化标注系统”基础上，设计并实现一套可复现的改进方案。当前系统采用：
+当前主要问题是：`process_request()` 和 `optimize_historical_run()` 都是同步阻塞函数，Gradio 只能在函数返回后一次性拿到结果；`gr.Progress` 只能显示一个通用进度条，无法持续更新独立的信息面板。
 
-音频预处理
-→ VAD
-→ 说话人嵌入与聚类
-→ 受说话人切换约束的自适应分块
-→ Paraformer ASR
-→ 句级重聚
-→ 跨角色句拆分
-→ 教学指标统计
+目标是让新分析和历史分析都经过同一条任务执行链：
 
-当前主要结果为：CER 约 2.43%，分段级角色正确率约 90%，RTF 约 0.078。请保留现有可工作的主链路，采用增量式改造，并通过 A/B 实验验证每项改进的实际收益。
+```text
+创建任务
+  ↓
+读取/校验配置
+  ↓
+准备输入
+  ↓
+声学分析
+  ↓
+LLM 第一轮
+  ↓
+本地筛选
+  ↓
+LLM 第二轮
+  ↓
+约束校验与应用
+  ↓
+生成原始版/优化版产物
+  ↓
+任务完成
+```
 
-一、改进目标
+建议新增一个独立的任务状态模块，例如：
 
-重点解决以下问题：
+```text
+src/app/task_state.py
+src/app/events.py
+src/app/task_runner.py
+```
 
-1. ASR 时间戳不够精确，导致句内师生切换位置不稳定；
-2. 重叠语音没有被显式建模，普通 DER 会掩盖重叠区域错误；
-3. ASR、VAD、标点和说话人模块之间耦合较强，后端替换成本较高；
-4. 长音频推理仍有重复计算，显存和运行效率还有优化空间；
-5. 当前参数主要在单节 L5 课堂上调优，需要验证跨课堂泛化能力。
+不要继续把状态变量散落在 `webapp.py`、`pipeline.py` 和 `semantic/agent.py` 中。
 
-二、第一项改进：引入强制对齐和更可靠的词级时间戳
+任务状态可以定义成：
 
-参考 WhisperX 的处理思路，在 ASR 输出之后增加独立的时间对齐层。
+```python
+@dataclass
+class TaskState:
+    task_id: str
+    task_type: Literal["new_analysis", "historical_optimization"]
+    status: Literal[
+        "queued",
+        "validating",
+        "preparing",
+        "acoustic_processing",
+        "llm_processing",
+        "exporting",
+        "completed",
+        "failed",
+        "cancelled",
+    ]
+    stage: str
+    progress: float
+    message: str
+    started_at: str
+    updated_at: str
+    finished_at: str | None
+    error: str | None
+    result_dir: str | None
+    variant: str | None
+```
 
-要求：
+状态和事件要分开：
 
-1. 保留当前 Paraformer 的中文识别结果作为主文本；
-2. 新增可选的 forced alignment 后端，优先支持 CTC/wav2vec2 类模型；
-3. 对 ASR 输出文本进行音素或字符级对齐，获得更精确的：
-   - 字符开始时间；
-   - 字符结束时间；
-   - 词级开始时间；
-   - 词级结束时间；
-   - 对齐置信度；
-4. 如果强制对齐失败，自动回退到 Paraformer 原始时间戳；
-5. 在每个 Utterance 和每个 word 中记录：
-   - timestamp_source；
-   - alignment_confidence；
-   - alignment_fallback；
-6. 跨角色句拆分必须优先使用对齐后的词级时间戳；
-7. 对齐层不能修改识别文本，只能修正时间范围和边界；
-8. 评估以下指标：
-   - 字符级平均时间误差；
-   - 词级边界误差；
-   - 跨角色句数量；
-   - 话轮切换召回率；
-   - 分段级角色正确率；
-   - CER 是否受到影响；
-   - RTF 和显存变化。
+- `TaskState` 表示当前快照；
+- `TaskEvent` 表示发生过的具体事情；
+- 页面首次加载时读取当前快照；
+- 后续更新通过事件逐条刷新；
+- 任务结束后仍然保留完整事件记录，方便排查。
 
-建议接口：
+事件结构建议统一为：
 
-    align(
-        audio,
-        text,
-        language,
-        initial_timestamps=None
-    ) -> AlignmentResult
+```python
+@dataclass
+class TaskEvent:
+    task_id: str
+    seq: int
+    timestamp: str
+    kind: str
+    stage: str
+    progress: float | None
+    level: Literal["info", "success", "warning", "error"]
+    message: str
+    payload: dict[str, Any]
+```
 
-其中 AlignmentResult 至少包含：
+推荐的事件类型如下：
 
-    characters
-    words
-    start
-    end
-    confidence
-    source
-    fallback_reason
+```text
+task_created
+config_validating
+config_validated
+input_loaded
+preprocess_started
+preprocess_completed
+diarization_started
+diarization_completed
+asr_started
+asr_completed
+semantic_started
+semantic_pass1_started
+semantic_pass1_call_started
+semantic_pass1_call_completed
+semantic_selection_completed
+semantic_pass2_started
+semantic_pass2_call_started
+semantic_pass2_call_completed
+semantic_completed
+export_started
+export_variant_completed
+task_completed
+task_failed
+```
 
-需要增加配置：
+LLM 事件必须单独建模，不能只复用普通进度：
 
-    alignment.enabled
-    alignment.backend
-    alignment.model
-    alignment.device
-    alignment.min_confidence
-    alignment.fallback_to_asr_timestamp
+```json
+{
+  "kind": "semantic_pass1_call_completed",
+  "stage": "llm",
+  "progress": 0.32,
+  "message": "第一轮全局审查完成第 2/4 次调用",
+  "payload": {
+    "pass": 1,
+    "call_index": 2,
+    "total_calls": 4,
+    "input_segments": 60,
+    "issues_found": 7,
+    "provider": "openai_compatible",
+    "model": "gpt-4o-mini",
+    "response_format": "json_object",
+    "duration_s": 4.8
+  }
+}
+```
 
-三、第二项改进：增加重叠语音检测和独立评测
+不要在事件里记录 API Key，也不要默认记录完整 prompt 和完整模型响应。建议只记录：
 
-参考 pyannote.audio 中的 overlapped speech detection 思路，在 VAD 和说话人日志之外增加重叠语音层。
+```text
+provider
+model
+pass
+call_index
+input_segment_count
+input_char_count
+response_char_count
+duration
+issue_count
+correction_count
+response_valid
+```
 
-要求：
+如果启用了 prompt dump，再把文件路径写入 payload：
 
-1. 将“普通语音活动”和“重叠语音活动”分开建模；
-2. 新增 overlap detector 后端，至少支持：
-   - pyannote 类模型适配接口；
-   - 无模型时的关闭状态；
-   - 后续可替换的本地模型接口；
-3. 输出重叠区域：
+```json
+{
+  "prompt_dump": {
+    "system": "prompts/pass1_001.system.txt",
+    "user": "prompts/pass1_001.user.txt",
+    "request": "prompts/request_pass1_001.json"
+  }
+}
+```
 
-    OverlapRegion(
-        start,
-        end,
-        confidence,
-        speakers
+这样页面可以显示“报文已保存”，但不会把大段提示词直接塞进页面。
+
+流水线建议改成事件接收器，而不是让流水线直接依赖 Gradio：
+
+```python
+def run_pipeline(
+    ...,
+    event_sink: Callable[[TaskEvent], None] | None = None,
+) -> PipelineResult:
+```
+
+LLM 层同样接收事件发送器：
+
+```python
+def run_semantic_correction(
+    ...,
+    event_sink: Callable[[TaskEvent], None] | None = None,
+) -> SemanticOutcome:
+```
+
+内部统一调用：
+
+```python
+emit(
+    kind="semantic_pass1_call_completed",
+    stage="llm",
+    progress=0.32,
+    message="第一轮全局审查完成第 2/4 次调用",
+    payload={...},
+)
+```
+
+`run_semantic_correction()` 不应该知道 Gradio、WebSocket 或前端组件。它只负责发领域事件。这样以后改成 FastAPI、React 或命令行，都能复用同一套事件。
+
+建议用一个简单的内存事件总线开始：
+
+```python
+class EventSink:
+    def emit(self, event: TaskEvent) -> None: ...
+    def snapshot(self) -> TaskState: ...
+    def events(self) -> list[TaskEvent]: ...
+```
+
+当前是单机单用户，可以先用：
+
+```python
+_task_registry: dict[str, TaskContext]
+```
+
+但每次任务必须有唯一 `task_id`，不能再依赖模块级的单个当前任务变量。后续如果需要并发，再把它替换成线程安全队列或 Redis，不影响上层事件结构。
+
+新分析的执行流程建议改成：
+
+```python
+def run_new_analysis_task(..., sink: EventSink):
+    emit("task_created")
+    emit("config_validating")
+    validate_config()
+    emit("config_validated")
+
+    result = run_pipeline(
+        ...,
+        event_sink=sink.emit,
     )
 
-4. 对重叠区单独统计：
-   - overlap_ratio；
-   - overlap_duration；
-   - overlap_count；
-   - average_overlap_duration；
-   - overlap_detection_precision；
-   - overlap_detection_recall；
-   - overlap_detection_f1；
-5. DER 评估中同时输出：
-   - excluding-overlap DER；
-   - including-overlap DER；
-   - overlap-specific MISS；
-   - overlap-specific FA；
-   - overlap-specific CONF；
-6. 对教学指标增加明确口径：
-   - 普通语音时长；
-   - 重叠语音时长；
-   - 教师独占时长；
-   - 学生独占时长；
-   - 无法唯一归属的重叠时长；
-7. 重叠区域不能强行指定为单一说话人；
-8. 字幕和转写表中应允许一个时间区间对应多个 speaker；
-9. 如果 ASR 只输出单一文本，应标记为：
-   - overlap_unresolved=true；
-   - attribution_confidence 降低；
-10. 需要新增重叠语音 A/B 实验：
-    - 关闭 overlap detector；
-    - 开启 overlap detector；
-    - 开启 overlap detector + 词级时间分配；
-11. 分析重叠检测对以下指标的影响：
-    - DER；
-    - CONF；
-    - 话轮切换；
-    - 教师占比；
-    - 学生应答延迟；
-    - 提问召回率。
+    emit("task_completed", payload={
+        "output_dir": result.out_dir,
+        "original_available": True,
+        "optimized_available": bool(result.optimized_utterances),
+    })
+```
 
-建议新增模块：
+历史分析也必须走同样的任务包装器：
 
-    src/speaker/overlap.py
-    src/evaluate/overlap.py
+```python
+def run_historical_optimization_task(..., sink: EventSink):
+    emit("task_created")
+    emit("input_loaded", payload={"source": "transcript.json"})
+    emit("semantic_started")
 
-四、第三项改进：重构为可替换的模型组合后端
+    result = run_semantic_correction(
+        ...,
+        event_sink=sink.emit,
+    )
 
-参考 FunASR 的模型组合和 AutoModel 思路，将系统中的模型后端统一抽象。
+    emit("export_variant_completed", payload={
+        "variant": "optimized",
+        "files": [...]
+    })
+    emit("task_completed")
+```
 
-要求：
+这样两种任务在前端只需要根据 `task_type` 显示不同的输入信息，LLM 状态面板完全共用。
 
-1. VAD、ASR、标点、强制对齐、声纹嵌入、聚类、重叠检测分别定义接口；
-2. 每个后端都必须提供：
-   - name；
-   - version；
-   - device；
-   - supported_sample_rates；
-   - supports_word_timestamps；
-   - supports_streaming；
-   - supports_batching；
-   - license；
-3. 统一配置驱动，不允许在 pipeline.py 中写死模型分支；
-4. 至少保留以下后端：
-   - energy VAD；
-   - FSMN-VAD；
-   - Silero VAD；
-   - MFCC speaker embedding；
-   - CAM++ speaker embedding；
-   - Paraformer ASR；
-   - Whisper/faster-whisper ASR；
-   - rule-based punctuation；
-   - CT-Punc；
-   - disabled overlap detector；
-5. 每次运行必须在 config_used.json 和 metrics.json 中记录：
-   - 所有后端名称；
-   - 模型名称；
-   - 模型版本；
-   - Git commit；
-   - Python 和 PyTorch 版本；
-   - CUDA 版本；
-   - 推理设备；
-   - 是否使用 mock；
-   - 是否发生 fallback；
-6. 禁止真实实验静默回退到 mock；
-7. 如果指定真实模型但模型不存在，应直接报错并给出安装或下载提示；
-8. 将模型能力不足显式传递给下游，例如：
-   - 没有词级时间戳时禁止启用跨角色精细切句；
-   - 没有 overlap detection 时，重叠指标标记为 unavailable；
-   - 没有流式能力时禁止宣称支持实时处理；
-9. 将模型选择从代码逻辑中分离为配置，例如：
+前端组件建议拆成四个部分：
 
-    backends:
-      vad:
-        name: fsmn
-        model: iic/speech_fsmn_vad_zh-cn-16k-common-pytorch
-      speaker:
-        name: campplus
-        model: iic/speech_campplus_sv_zh-cn-16k-common
-      asr:
-        name: paraformer
-        model: iic/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch
-      punctuation:
-        name: ct_punc
-      alignment:
-        name: wav2vec2_ctc
-      overlap:
-        name: disabled
+```text
+TaskProgressPanel
+TaskEventLog
+LLMCallPanel
+ResultVariantSelector
+```
 
-五、第四项改进：吸收高 Star 项目的部署优化
+`TaskProgressPanel` 显示：
 
-参考 faster-whisper、Silero VAD 和 WeNet 的工程优化方式。
+```text
+整体进度 68%
+当前阶段：LLM 第二轮局部校正
+当前任务：历史结果优化
+已运行：00:18
+```
 
-要求：
+`TaskEventLog` 显示时间线：
 
-1. ASR 分块支持 batch inference；
-2. 对可兼容的模型增加：
-   - FP16；
-   - INT8；
-   - int8_float16；
-   - ONNX Runtime；
-3. VAD 尽量采用轻量模型，并允许 CPU/ONNX 部署；
-4. 长音频处理采用流水线并行：
-   - VAD 和音频切片可提前执行；
-   - ASR 块级推理可批处理；
-   - 声纹嵌入可批量计算；
-   - 后处理与导出不要阻塞 GPU 推理；
-5. 增加缓存机制：
-   - 音频解码缓存；
-   - VAD 结果缓存；
-   - speaker embedding 缓存；
-   - ASR 结果缓存；
-   - alignment 结果缓存；
-6. 缓存键必须包含：
-   - 输入音频哈希；
-   - 模型名称；
-   - 模型版本；
-   - 配置哈希；
-   - 采样率；
-   - 处理区间；
-7. 避免同一音频在重聚和重分段阶段重复提取相同声纹特征；
-8. 将句内滑窗声纹计算改为批量提取；
-9. 增加显存管理：
-   - 模块按需加载；
-   - 推理后释放不再使用的模型；
-   - 对大模型增加 CPU offload 选项；
-   - 记录峰值显存；
-10. 增加效率实验：
-    - 单块推理耗时；
-    - 总耗时；
-    - RTF；
-    - 峰值显存；
-    - CPU 内存；
-    - GPU 利用率；
-    - batch size 对速度和精度的影响；
-    - FP16/INT8 对 CER 和角色归属的影响；
-11. 必须保证优化后不破坏：
-    - 时间戳全局坐标；
-    - 接缝去重；
-    - 句级重聚；
-    - 跨角色句拆分；
-    - 评测结果可追溯性。
+```text
+✓ 已读取历史 transcript.json
+✓ 第一轮全局审查完成，4 次调用
+✓ 筛选出 9 个局部区域
+⟳ 第二轮局部校正，第 1/1 次调用
+```
 
-六、实验设计
+`LLMCallPanel` 显示模型专属信息：
 
-新增至少五组实验：
+```text
+Provider: openai_compatible
+模型: gpt-4o-mini
+第一轮调用: 4
+第二轮调用: 1
+发现问题: 17
+应用修正: 5
+回退: 2
+待人工复核: 1
+报文: request_pass1_001.json
+```
 
-E7：时间对齐
+`ResultVariantSelector` 显示：
 
-    baseline: Paraformer 原始时间戳
-    improved: Paraformer + forced alignment
+```text
+原始转写
+LLM 优化版
+```
 
-E8：重叠语音
+如果任务还在运行，版本选择器应禁用；任务完成后根据 `optimized_available` 自动启用。
 
-    baseline: 不检测 overlap
-    improved: overlap detector
-    improved+: overlap detector + 多说话人归属
+Gradio 的实现建议优先使用生成器，而不是强行依赖普通同步返回：
 
-E9：模型后端替换
+```python
+def process_new_analysis(...):
+    task = create_task(...)
+    for event in run_task_as_events(task):
+        yield render_task_update(event)
+```
 
-    FSMN / Silero VAD
-    CAM++ / ECAPA speaker embedding
-    Paraformer / faster-whisper
-    规则标点 / CT-Punc
+但不要让领域流水线直接 `yield` Gradio 组件。建议中间层返回：
 
-E10：部署优化
+```python
+TaskUpdate(
+    summary_markdown=...,
+    llm_status_markdown=...,
+    event_rows=...,
+    progress=...,
+    final_outputs=...,
+)
+```
 
-    batch size = 1 / 4 / 8
-    fp32 / fp16 / int8
-    CPU / CUDA / ONNX
+Gradio 只负责把 `TaskUpdate` 映射到组件。
 
-E11：跨课泛化
+如果 Gradio 版本对多输出 generator 支持不稳定，可以分两步：
 
-    在 L5 上调参；
-    冻结所有参数；
-    在 L6 或新的独立课堂录音上验证；
-    禁止根据验证集结果再次调参后把结果作为正式泛化结果。
+1. 先让主回调以 generator 形式逐步更新；
+2. 事件日志使用 `gr.Markdown` 或 `gr.Dataframe`；
+3. 任务结束时再写入最终图表、表格和文件；
+4. 后续需要更强实时能力时，再把同一事件总线接到 WebSocket。
 
-每组实验至少报告：
+不要继续使用一个单独的 `processing` 动画来代表所有状态。它可以保留，但应该降级为辅助提示：
 
-    CER
-    cpCER
-    分段级角色正确率
-    CONF
-    DER
-    MISS
-    FA
-    话轮切换
-    跨角色句比例
-    overlap_ratio
-    overlap_f1
-    RTF
-    峰值显存
-    失败样例数
+```text
+[processing 动画]
+当前阶段：LLM 第一轮全局审查
+第 2/4 次调用
+```
 
-七、实现原则
+错误处理也应该转为事件：
 
-1. 不要一次性替换全部模型；
-2. 每次只引入一个改动，并保留可关闭开关；
-3. 所有新参数写入 YAML；
-4. 所有模型输出写入中间产物；
-5. 所有实验由脚本自动生成表格；
-6. 不允许手工修改实验数字；
-7. 不允许 mock 数字进入正式报告；
-8. 对无法支持的指标输出 null 和原因；
-9. 对模型许可证进行记录，避免把非商业模型作为产品默认依赖；
-10. 新增单元测试和至少一条真实音频集成测试；
-11. 最终输出一份改进前后对比报告，明确说明哪些改动有效、哪些改动没有收益。
+```json
+{
+  "kind": "task_failed",
+  "level": "error",
+  "message": "第二轮 LLM 返回 JSON 不符合 schema",
+  "payload": {
+    "stage": "llm_pass2",
+    "fallback": "original",
+    "degrade_reason": "SchemaError"
+  }
+}
+```
 
-八、预期交付物
+页面应明确显示：
 
-新增或修改：
+```text
+任务失败，已保留原始转写。
+优化版未生成。
+```
 
-    src/alignment/
-    src/speaker/overlap.py
-    src/backends/
-    src/runtime/
-    configs/E7_alignment.yaml
-    configs/E8_overlap.yaml
-    configs/E9_backends.yaml
-    configs/E10_runtime.yaml
-    configs/E11_cross_lesson.yaml
-    scripts/run_extended_experiments.py
-    reports/model_comparison.md
-    reports/alignment_compare.md
-    reports/overlap_compare.md
-    reports/runtime_compare.md
-    reports/cross_lesson_generalization.md
+不能只显示一个通用的“处理失败”。
 
-最终报告必须回答：
+重构顺序建议如下：
 
-1. 强制对齐是否真的降低了边界误差；
-2. overlap detection 是否改善了课堂互动分析；
-3. 哪些模型适合当前中文课堂场景；
-4. 哪些模型虽然 Star 高，但受许可证、模型大小或中文适配限制不适合直接采用；
-5. 部署优化是否在保持 CER 和角色正确率的同时降低了 RTF 和显存；
-6. 当前方法在跨课堂、朗读腔、极短应答和重叠语音上的真实限制。
+1. 新增 `TaskEvent`、`TaskState`、`EventSink`；
+2. 给 `run_semantic_correction()` 增加事件发送；
+3. 给 `run_pipeline()` 增加事件转发；
+4. 把新分析和历史优化分别包装成任务 runner；
+5. 把 `webapp.py` 中模型配置抽成统一组件；
+6. 新增统一 `TaskProgressPanel`；
+7. 新增统一 `LLMCallPanel`；
+8. 将新分析回调改为 generator；
+9. 将历史优化回调改为 generator；
+10. 最后拆分 `webapp.py` 文件。
+
+验收标准建议明确写成：
+
+- 点击新分析后，页面在 1 秒内显示“准备输入”；
+- 进入 LLM 后，能看到第一轮和第二轮的独立阶段；
+- 每次模型调用都显示当前轮次和调用序号；
+- 页面能显示 provider、模型、调用次数和耗时；
+- 历史优化和新分析显示相同格式的 LLM 信息；
+- 任务失败时显示具体阶段和降级结果；
+- 默认原始转写始终可用；
+- 优化版只在真正完成后启用；
+- 关闭 LLM 时页面明确显示“未调用模型”；
+- API Key 永远不进入事件、日志、页面文本和导出文件；
+- 现有命令行流水线不依赖 Gradio；
+- 语义校正单元测试、历史结果测试和前端回调测试都能独立运行。

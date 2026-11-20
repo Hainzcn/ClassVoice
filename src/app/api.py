@@ -1,0 +1,148 @@
+"""React 工作台的轻量 HTTP/SSE 适配层。
+
+计算仍由 Python pipeline 完成；本模块只负责任务生命周期、JSON 序列化和文件读取。
+启动：``conda run -n torch uvicorn src.app.api:app --reload``。
+"""
+from __future__ import annotations
+
+import json
+import shutil
+import tempfile
+import threading
+import uuid
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
+
+from .events import EventSink
+from .runs import discover_runs, load_run
+from .task_runner import iter_task_events
+from .webapp import optimize_historical_run, process_request
+
+app = FastAPI(title="Classroom Signal API", version="0.1.0")
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+_TASKS: dict[str, EventSink] = {}
+_RESULTS: dict[str, Any] = {}
+_LOCK = threading.RLock()
+
+
+def _task_json(sink: EventSink) -> dict[str, Any]:
+    state = sink.snapshot()
+    return {**state.__dict__, "events": [e.to_dict() for e in sink.events()]}
+
+
+def _model(raw: str | None) -> dict[str, Any]:
+    try:
+        value = json.loads(raw or "{}")
+        return value if isinstance(value, dict) else {}
+    except json.JSONDecodeError:
+        raise HTTPException(400, "model 必须是合法 JSON")
+
+
+@app.get("/api/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.get("/api/runs")
+def runs() -> list[dict[str, Any]]:
+    out = []
+    for run in discover_runs("outputs", skip_dirs=()):
+        out.append({"id": run.rel, "label": run.label, "lesson": run.lesson,
+                    "duration_s": run.duration_s, "n_utterances": run.n_utterances,
+                    "n_speakers": run.n_speakers,
+                    "has_optimized": (run.path / "transcript_optimized.json").exists(),
+                    "path": str(run.path)})
+    return out
+
+
+@app.get("/api/runs/{run_id:path}")
+def run_detail(run_id: str, variant: str = "original") -> dict[str, Any]:
+    root = Path("outputs").resolve()
+    path = (root / run_id).resolve()
+    if root not in path.parents and path != root:
+        raise HTTPException(400, "非法运行路径")
+    try:
+        view = load_run(path)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(404, str(exc)) from exc
+    optimized = variant == "optimized" and bool(view.optimized_utterances)
+    metrics = view.optimized_metrics if optimized else view.metrics
+    utterances = view.optimized_utterances if optimized else view.utterances
+    return {"id": run_id, "variant": "optimized" if optimized else "original",
+            "summary": metrics.get("summary", {}), "metrics": metrics,
+            "meta": view.meta, "utterances": [u.to_dict() for u in utterances],
+            "files": view.files}
+
+
+def _register(task_type: str) -> EventSink:
+    sink = EventSink(task_type, uuid.uuid4().hex)
+    with _LOCK:
+        _TASKS[sink.task_id] = sink
+    return sink
+
+
+@app.post("/api/tasks/new")
+async def create_new(audio: UploadFile = File(...), model: str | None = None) -> dict[str, Any]:
+    sink = _register("new_analysis")
+    suffix = Path(audio.filename or "upload.wav").suffix or ".wav"
+    path = Path(tempfile.gettempdir()) / f"csr_{sink.task_id}{suffix}"
+    with path.open("wb") as target:
+        shutil.copyfileobj(audio.file, target)
+    cfg = _model(model)
+
+    def work(bus: EventSink):
+        try:
+            value = process_request(path, model=cfg, event_sink=bus)
+            _RESULTS[bus.task_id] = {"output_dir": value[-2], "llm_status": value[-1]}
+            return value
+        finally:
+            path.unlink(missing_ok=True)
+
+    threading.Thread(target=lambda: list(iter_task_events("new_analysis", work, sink=sink)), daemon=True).start()
+    return {"task_id": sink.task_id, "task_type": sink.state.task_type, "status": sink.state.status}
+
+
+@app.post("/api/tasks/historical/{run_id:path}")
+def create_historical(run_id: str, model: dict[str, Any]) -> dict[str, Any]:
+    sink = _register("historical_optimization")
+    label = next((r.label for r in discover_runs("outputs", skip_dirs=()) if r.rel == run_id), run_id)
+    values = [model.get(k) for k in ("enabled", "provider", "base_url", "model", "api_key", "effort", "style", "budget", "first_pass", "second_pass", "auto_apply")]
+
+    def work(bus: EventSink):
+        result = optimize_historical_run(label, *values, event_sink=bus)
+        _RESULTS[bus.task_id] = {"message": result, "result_dir": run_id}
+        return result
+
+    threading.Thread(target=lambda: list(iter_task_events("historical_optimization", work, sink=sink)), daemon=True).start()
+    return {"task_id": sink.task_id, "task_type": sink.state.task_type, "status": sink.state.status}
+
+
+@app.get("/api/tasks/{task_id}")
+def task(task_id: str) -> dict[str, Any]:
+    sink = _TASKS.get(task_id)
+    if sink is None: raise HTTPException(404, "任务不存在")
+    result = _RESULTS.get(task_id)
+    payload = _task_json(sink)
+    if result: payload["result"] = result
+    return payload
+
+
+@app.get("/api/tasks/{task_id}/events")
+def task_events(task_id: str) -> StreamingResponse:
+    sink = _TASKS.get(task_id)
+    if sink is None: raise HTTPException(404, "任务不存在")
+    def stream():
+        sent = 0
+        while True:
+            events = sink.events()
+            for event in events[sent:]:
+                sent += 1
+                yield f"id: {event.seq}\ndata: {json.dumps(event.to_dict(), ensure_ascii=False)}\n\n"
+            if sink.snapshot().status in ("completed", "failed", "cancelled") and sent >= len(events):
+                break
+            threading.Event().wait(.25)
+    return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

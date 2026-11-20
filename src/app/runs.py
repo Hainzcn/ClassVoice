@@ -35,6 +35,15 @@ DOWNLOADABLE = (
     "overlap.json",
     "alignment.json",
     "config_used.json",
+    "transcript_optimized.srt",
+    "transcript_optimized.txt",
+    "utterances_optimized.csv",
+    "speakers_optimized.csv",
+    "metrics_optimized.json",
+    "timeline_optimized.json",
+    "alignment_optimized.json",
+    "review_log.json",
+    "review_log_optimized.json",
 )
 
 #: ``Utterance`` 接受、且 transcript.json 里可能出现的键；其余（如 duration）由属性算出
@@ -43,6 +52,8 @@ _UTT_FIELDS = {
     "self_question", "speaker_conf", "words", "word_spans", "timestamp_source",
     "alignment_confidence", "alignment_fallback", "speakers",
     "overlap_unresolved", "attribution_confidence",
+    "decision_source", "needs_review", "semantic_action", "semantic_confidence",
+    "semantic_reason", "original", "cleaned",
 }
 
 
@@ -94,6 +105,9 @@ class RunView:
     utterances: list[Utterance]
     turns: list[Turn]
     files: list[str] = field(default_factory=list)
+    optimized_utterances: list[Utterance] = field(default_factory=list)
+    optimized_turns: list[Turn] = field(default_factory=list)
+    optimized_metrics: dict[str, Any] = field(default_factory=dict)
 
 
 def _lesson_of(audio: str | None) -> str:
@@ -230,6 +244,20 @@ def load_run(path: str | Path) -> RunView:
         if isinstance(item, dict) and "start" in item and "end" in item
     ]
 
+    optimized_path = path / "transcript_optimized.json"
+    optimized_raw = []
+    if optimized_path.exists():
+        optimized_raw = _read_json(optimized_path).get("utterances") or []
+    optimized_utterances = [
+        Utterance(**{k: v for k, v in item.items() if k in _UTT_FIELDS})
+        for item in optimized_raw
+        if isinstance(item, dict) and "start" in item and "end" in item
+    ]
+    optimized_metrics = {}
+    optimized_metrics_path = path / "metrics_optimized.json"
+    if optimized_metrics_path.exists():
+        optimized_metrics = _read_json(optimized_metrics_path)
+
     files = [str(path / name) for name in DOWNLOADABLE if (path / name).exists()]
     info = RunInfo(
         path=path,
@@ -251,6 +279,9 @@ def load_run(path: str | Path) -> RunView:
         utterances=utterances,
         turns=_merge_turns(utterances),
         files=files,
+        optimized_utterances=optimized_utterances,
+        optimized_turns=_merge_turns(optimized_utterances),
+        optimized_metrics=optimized_metrics,
     )
 
 

@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import platform
+import copy
 import subprocess
 import time
 from dataclasses import dataclass, field
@@ -73,6 +74,12 @@ class PipelineResult:
     segments: list[ASRSegment] = field(default_factory=list)
     overlap_regions: list[OverlapRegion] = field(default_factory=list)
     alignment: dict = field(default_factory=dict)
+    semantic: dict = field(default_factory=dict)   # 两轮语义校正的统计（关闭时为 enabled=False）
+    # 语义校正开启时保留两个独立版本，避免优化结果覆盖声学原始转写。
+    original_utterances: list[Utterance] = field(default_factory=list)
+    original_turns: list[Turn] = field(default_factory=list)
+    optimized_utterances: list[Utterance] = field(default_factory=list)
+    optimized_turns: list[Turn] = field(default_factory=list)
 
     @property
     def rtf(self) -> float:
@@ -210,6 +217,8 @@ def run_pipeline(
     save_intermediate: bool = True,
     ref_vad: list | None = None,
     ref_overlap: list[OverlapRegion] | None = None,
+    progress=None,
+    event_sink=None,
 ) -> PipelineResult:
     """跑通一次端到端处理。"""
     set_seed(int(cfg.get_path("project.seed", 0)))
@@ -219,6 +228,19 @@ def run_pipeline(
     log = logger or get_logger("csr.pipeline", out_dir / "run.log")
     started = time.perf_counter()
     timings: dict[str, float] = {}
+
+    def event(kind: str, stage: str, message: str, progress_value: float | None = None,
+              level: str = "info", payload: dict | None = None) -> None:
+        if event_sink is None:
+            return
+        if hasattr(event_sink, "emit"):
+            event_sink.emit(kind, stage=stage, progress=progress_value,
+                            level=level, message=message, payload=payload or {})
+        else:
+            event_sink(kind=kind, stage=stage, progress=progress_value, level=level,
+                       message=message, payload=payload or {})
+
+    event("input_loaded", "input", f"已加载输入音频：{audio_path.name}", 0.02)
 
     sr_cfg = int(cfg.get_path("io.sample_rate", 16000))
     log.info("=" * 68)
@@ -235,6 +257,7 @@ def run_pipeline(
     log.info("后端: %s", {r.kind: r.spec.name for r in bundle.records()})
 
     # ---------------- M1 预处理 ---------------- #
+    event("preprocess_started", "preprocess", "音频预处理开始", 0.05)
     with timer() as t:
         prep = audio_ops.preprocess(
             audio_path,
@@ -248,6 +271,7 @@ def run_pipeline(
             if save_intermediate
             else None,
         )
+    event("preprocess_completed", "preprocess", "音频预处理完成", 0.12)
     audio = prep["audio"]
     duration = audio_ops.duration_s(audio, sr_cfg)
     audio_hash = hash_array(audio)
@@ -278,6 +302,8 @@ def run_pipeline(
         "M2 VAD(%s): %d 个语音区间, 语音占比 %.1f%%",
         bundle.vad.spec.name, len(regions), 100 * speech_coverage(regions, duration),
     )
+    event("preprocess_completed", "preprocess", "端点检测完成", 0.20,
+          payload={"speech_regions": len(regions)})
 
     # ---------------- 分块单元 ---------------- #
     units = build_units(
@@ -311,6 +337,8 @@ def run_pipeline(
             "M3 说话人日志: %d 人（策略 %s）, 未知占比 %.1f%%",
             cluster_info["n_speakers"], cluster_info.get("strategy"), 100 * cluster_info.get("unknown_ratio", 0.0),
         )
+        event("diarization_completed", "diarization", "说话人分析完成", 0.32,
+              payload={"speakers": cluster_info.get("n_speakers", 0), "units": len(units)})
 
     # ---------------- M2' 分块 ---------------- #
     with timer() as t:
@@ -470,6 +498,8 @@ def run_pipeline(
     timings["asr_s"] = round(t["elapsed"], 3)
     log.info("M4 识别(%s): %d 条片段, 平均置信度 %.3f, 批大小 %d",
              bundle.asr.spec.name, len(all_segments), _mean_confidence(all_segments), batch_size)
+    event("asr_completed", "asr", "语音识别完成", 0.58,
+          payload={"segments": len(all_segments), "backend": bundle.asr.spec.name})
 
     # 标点后端：规则 / CT-Punc（CT-Punc 在识别内挂载时这里是 no-op）
     all_segments = bundle.punctuation.apply(all_segments)
@@ -575,7 +605,40 @@ def run_pipeline(
                     rg.n_scanned, rg.n_split, rg.n_no_switch, rg.n_skipped_short,
                 )
 
-        metrics = compute_metrics(utterances, turns, duration, cfg)
+        # 保留语义校正前的声学版本。语义层在副本上运行，绝不覆盖原始转写。
+        original_utterances = copy.deepcopy(utterances)
+        original_turns = copy.deepcopy(turns)
+
+        # ---- M4'' 两轮 LLM 语义校正（可关闭；任何异常整体降级回上面的声学结果） ----
+        # 位置很关键：必须在句级重聚与跨角色拆分之后、指标计算之前——
+        # 语义层拿到的就是"最终声学判断"，它改的标签要能立刻反映到 turns/metrics 上。
+        semantic_stats: dict = {"enabled": False}
+        semantic_log: dict | None = None
+        if bool(cfg.get_path("semantic.enabled", False)) and utterances:
+            with timer() as t_sem:
+                from .semantic.agent import run_semantic_correction
+                event("semantic_started", "llm", "LLM 转译优化开始", 0.62,
+                      payload={"provider": cfg.get_path("semantic.provider", "mock"),
+                               "model": cfg.get_path("semantic.model", "")})
+                sem = run_semantic_correction(
+                    copy.deepcopy(utterances), copy.deepcopy(turns), cfg, logger=log,
+                    progress=progress,
+                    event_sink=event_sink,
+                )
+            utterances = sem.utterances
+            turns = sem.turns
+            semantic_stats = sem.stats
+            semantic_log = sem.log
+            timings["semantic_s"] = round(t_sem["elapsed"], 3)
+
+        optimized_metrics = compute_metrics(utterances, turns, duration, cfg)
+        optimized_metrics["semantic"] = semantic_stats
+        metrics = compute_metrics(original_utterances, original_turns, duration, cfg)
+        metrics["semantic"] = {
+            **semantic_stats,
+            "variant": "original",
+            "optimized_available": bool(semantic_stats.get("enabled")),
+        }
 
         # ---- 重叠语音检测（在最终时间轴上做，便于给区域挂说话人） ----
         overlap_regions: list[OverlapRegion] = []
@@ -590,6 +653,7 @@ def run_pipeline(
 
         # ---- 重叠区归属：不强行指定单一说话人 ----
         _mark_overlap_attribution(utterances, overlap_regions)
+        _mark_overlap_attribution(original_utterances, overlap_regions)
 
         overlap_block = _overlap_metrics(
             overlap_regions, duration, turns, metrics, ref_overlap,
@@ -601,7 +665,11 @@ def run_pipeline(
         timeline = timeline_matrix(
             turns, duration, float(cfg.get_path("metrics.timeline_bins_s", 30.0))
         )
-    timings["metrics_s"] = round(t["elapsed"], 3)
+        original_timeline = timeline_matrix(
+            original_turns, duration, float(cfg.get_path("metrics.timeline_bins_s", 30.0))
+        )
+    # 语义校正单独计时，避免把模型调用算进指标层耗时（RTF 口径不因开关漂移）
+    timings["metrics_s"] = round(t["elapsed"] - timings.get("semantic_s", 0.0), 3)
 
     # ---------------- 质量与元信息 ---------------- #
     boundary_metrics = (
@@ -635,6 +703,15 @@ def run_pipeline(
         "alignment": alignment_stats,
         "overlap": overlap_block.get("stats", {}),
         "capability_gating": caps.get("reasons", {}),
+        # 语义校正：开关、是否降级、改了多少句，都要能从 quality 一眼看到
+        "semantic": {
+            "enabled": bool(semantic_stats.get("enabled", False)),
+            "degraded": bool(semantic_stats.get("degraded", False)),
+            "simulated": bool(semantic_stats.get("simulated", False)),
+            "n_applied": semantic_stats.get("n_applied", 0),
+            "n_reverted": semantic_stats.get("n_reverted", 0),
+            "n_needs_review": semantic_stats.get("n_needs_review", 0),
+        },
     }
 
     simulated = bool(bundle.asr.spec.simulated)
@@ -661,20 +738,44 @@ def run_pipeline(
             "asr_cache_hits": asr_stats["cache_hits"],
         },
         "simulated": simulated,
+        "semantic": {
+            "enabled": bool(semantic_stats.get("enabled", False)),
+            "provider": semantic_stats.get("provider", ""),
+            "model": semantic_stats.get("model", ""),
+            "simulated": bool(semantic_stats.get("simulated", False)),
+            "degraded": bool(semantic_stats.get("degraded", False)),
+            "degrade_reason": semantic_stats.get("degrade_reason", ""),
+            "optimized_available": bool(semantic_stats.get("enabled")),
+        },
+        "transcript_variants": ["original"] + (["optimized"] if semantic_stats.get("enabled") else []),
         "environment": _env_info(),
     }
     if simulated:
         log.warning("识别后端为 mock：输出仅用于联调，不得作为实验结果")
+    if semantic_stats.get("simulated"):
+        log.warning("语义校正 provider 为 mock：改写结果仅用于联调，不得作为实验结果")
 
     # ---------------- 落盘 ---------------- #
+    # 默认文件名始终是原始声学转写，优化结果使用独立文件名，便于自由切换。
     paths = export_all(
         out_dir,
-        utterances,
+        original_utterances,
         metrics,
         meta,
-        timeline=timeline,
+        timeline=original_timeline,
         max_chars=asr_cfg_max_chars,
     )
+    if semantic_stats.get("enabled"):
+        optimized_paths = export_all(
+            out_dir,
+            utterances,
+            optimized_metrics,
+            {**meta, "transcript_variant": "optimized"},
+            timeline=timeline,
+            max_chars=asr_cfg_max_chars,
+            variant="optimized",
+        )
+        paths.update({f"optimized_{k}": v for k, v in optimized_paths.items()})
     paths["rttm"] = str(write_rttm(out_dir / "diarization.rttm", turns, file_id=audio_path.stem))
     paths["chunks"] = str(write_json(out_dir / "chunks.json", {
         "quality": quality, "chunks": chunk_records,
@@ -695,14 +796,26 @@ def run_pipeline(
     paths["alignment_summary"] = str(write_json(
         out_dir / "alignment.json",
         {"backend": alignment_stats.get("backend", "disabled"), "stats": alignment_stats,
-         "utterances": [
+        "utterances": [
              {"index": u.index, "start": round(u.start, 3), "end": round(u.end, 3),
               "timestamp_source": getattr(u, "timestamp_source", ""),
               "alignment_confidence": getattr(u, "alignment_confidence", None),
               "alignment_fallback": getattr(u, "alignment_fallback", False)}
-             for u in utterances
+            for u in original_utterances
          ]},
     ))
+    if semantic_stats.get("enabled"):
+        paths["optimized_alignment_summary"] = str(write_json(
+            out_dir / "alignment_optimized.json",
+            {"backend": alignment_stats.get("backend", "disabled"), "stats": alignment_stats,
+             "utterances": [
+                 {"index": u.index, "start": round(u.start, 3), "end": round(u.end, 3),
+                  "timestamp_source": getattr(u, "timestamp_source", ""),
+                  "alignment_confidence": getattr(u, "alignment_confidence", None),
+                  "alignment_fallback": getattr(u, "alignment_fallback", False)}
+                 for u in utterances
+             ]},
+        ))
     if reseg_splits:
         paths["resegment_log"] = str(write_json(
             out_dir / "resegment_log.json", {"splits": reseg_splits}))
@@ -710,6 +823,12 @@ def run_pipeline(
         paths["recluster_log"] = str(write_json(
             out_dir / "recluster_log.json",
             {"summary": recluster_info, "changes": recluster_changes},
+        ))
+    # 语义校正的逐条留痕：两轮问题、筛选、动作、回退与降级原因
+    if semantic_log is not None:
+        paths["semantic_log"] = str(write_json(
+            out_dir / str(cfg.get_path("semantic.log_name", "review_log.json")),
+            semantic_log,
         ))
 
     total = time.perf_counter() - started
@@ -730,6 +849,10 @@ def run_pipeline(
     # metrics.json 已写盘，这里补写含完整计时的版本
     write_json(out_dir / "metrics.json", {**metrics, "meta": meta, "quality": quality,
                                           "boundary_eval": boundary_metrics})
+    if semantic_stats.get("enabled"):
+        write_json(out_dir / "metrics_optimized.json",
+                   {**optimized_metrics, "meta": {**meta, "transcript_variant": "optimized"},
+                    "quality": quality, "boundary_eval": boundary_metrics})
     log.info(
         "完成: 总耗时 %.1f s, RTF %.3f, 输出目录 %s", total, meta["rtf"], out_dir
     )
@@ -749,6 +872,11 @@ def run_pipeline(
         segments=all_segments,
         overlap_regions=overlap_regions,
         alignment=alignment_stats,
+        semantic=semantic_stats,
+        original_utterances=original_utterances,
+        original_turns=original_turns,
+        optimized_utterances=utterances,
+        optimized_turns=turns,
     )
 
 

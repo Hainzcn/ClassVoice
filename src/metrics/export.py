@@ -85,18 +85,26 @@ def write_transcript_json(
 
 
 def write_csv(path: str | Path, utterances: list[Utterance]) -> Path:
-    """逐句 CSV，便于在 Excel/SPSS 中做二次统计。"""
+    """逐句 CSV，便于在 Excel/SPSS 中做二次统计。
+
+    语义校正列（decision_source / needs_review / semantic_action / original）
+    只在真正跑过校正时出现，关闭时表头与旧版逐字一致。
+    """
     import csv
 
+    semantic_cols = any(u.decision_source or u.original for u in utterances)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["index", "start_s", "end_s", "duration_s", "speaker", "n_chars",
-                         "confidence", "is_question", "attribution_confidence",
-                         "overlap_unresolved", "timestamp_source", "text"])
+        header = ["index", "start_s", "end_s", "duration_s", "speaker", "n_chars",
+                  "confidence", "is_question", "attribution_confidence",
+                  "overlap_unresolved", "timestamp_source", "text"]
+        if semantic_cols:
+            header += ["decision_source", "needs_review", "semantic_action", "original"]
+        writer.writerow(header)
         for u in sorted(utterances, key=lambda x: x.start):
-            writer.writerow([
+            row = [
                 u.index,
                 f"{u.start:.3f}",
                 f"{u.end:.3f}",
@@ -109,7 +117,15 @@ def write_csv(path: str | Path, utterances: list[Utterance]) -> Path:
                 int(u.overlap_unresolved),
                 u.timestamp_source or "asr_timestamp",
                 u.text,
-            ])
+            ]
+            if semantic_cols:
+                row += [
+                    u.decision_source or "acoustic",
+                    int(bool(u.needs_review)),
+                    u.semantic_action,
+                    u.original,
+                ]
+            writer.writerow(row)
     return path
 
 
@@ -139,18 +155,25 @@ def export_all(
     meta: dict,
     timeline: dict | None = None,
     max_chars: int = 32,
+    variant: str = "",
 ) -> dict:
-    """一次性导出全部产物，返回路径字典。"""
+    """一次性导出全部产物，返回路径字典。
+
+    ``variant`` 用于保留同一运行的多个文本版本，例如
+    ``variant="optimized"`` 会生成 ``transcript_optimized.*``，不会覆盖
+    默认的原始转写产物。
+    """
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    suffix = f"_{variant}" if variant else ""
     paths = {
-        "srt": str(write_srt(out_dir / "transcript.srt", utterances, max_chars)),
-        "json": str(write_transcript_json(out_dir / "transcript.json", utterances, meta)),
-        "csv": str(write_csv(out_dir / "utterances.csv", utterances)),
-        "txt": str(write_plain_text(out_dir / "transcript.txt", utterances)),
-        "speaker_csv": str(write_speaker_csv(out_dir / "speakers.csv", metrics)),
-        "metrics": str(write_json(out_dir / "metrics.json", {**metrics, "meta": meta})),
+        "srt": str(write_srt(out_dir / f"transcript{suffix}.srt", utterances, max_chars)),
+        "json": str(write_transcript_json(out_dir / f"transcript{suffix}.json", utterances, meta)),
+        "csv": str(write_csv(out_dir / f"utterances{suffix}.csv", utterances)),
+        "txt": str(write_plain_text(out_dir / f"transcript{suffix}.txt", utterances)),
+        "speaker_csv": str(write_speaker_csv(out_dir / f"speakers{suffix}.csv", metrics)),
+        "metrics": str(write_json(out_dir / f"metrics{suffix}.json", {**metrics, "meta": meta})),
     }
     if timeline is not None:
-        paths["timeline"] = str(write_json(out_dir / "timeline.json", timeline))
+        paths["timeline"] = str(write_json(out_dir / f"timeline{suffix}.json", timeline))
     return paths

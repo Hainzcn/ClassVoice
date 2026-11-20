@@ -308,6 +308,59 @@ metrics:
   split_at_turn: true
   timeline_bins_s: 30.0       # 时间轴可视化的聚合粒度
 
+# =============================================================================
+# 两轮 LLM 辅助语义校正（src/semantic/，可关闭）
+# -----------------------------------------------------------------------------
+# 目标：在**不动声学链路**的前提下，用整篇转写的语义上下文复核三件事
+#   「说话人标签是否与内容自洽」「一句话是否横跨两个角色」「朗读/旁白是否误判」。
+# 两轮职责严格分离：
+#   第一轮 全局审查：给整篇上下文，只输出问题区间与建议，不重写正文；
+#   第二轮 局部校正：只给嫌疑区间 + 有限上下文，只能 keep/relabel/split/clean/uncertain。
+# 默认**关闭**：关闭时 pipeline 不调用任何模型，产物与改造前逐位一致。
+# 关闭理由与 overlap 相同——未经验证的模型改写不能混进主结果；要做对照实验
+# 时显式打开，并用 review_log.json 逐条复核。
+# =============================================================================
+semantic:
+  enabled: false              # 总开关；false 时零调用、零产物差异
+  provider: mock              # mock | openai | openai_compatible | none
+  model: mock-semantic-v1     # mock 的占位名；真实 provider 填模型名
+  base_url: https://api.openai.com/v1   # 仅 openai* 使用，可指向任意兼容网关
+  api_key_env: OPENAI_API_KEY # 只写环境变量名，密钥不入库
+  temperature: 0.0            # 校正任务要可复现，默认贪心
+  # 思考强度：off = 一个推理字段都不发（默认，与接入前逐字节一致）。
+  # low/medium/high 由 reasoning_style 映射到各厂商字段；仅对推理模型有意义。
+  reasoning_effort: "off"     # off | low | medium | high（引号避开 YAML 的 off=false）
+  # auto 按 base_url / model 猜；猜不中按 openai 处理。字段形态差异很大，故显式可覆盖：
+  #   openai   -> reasoning_effort（并省略 temperature，o 系只接受默认值）
+  #   deepseek -> thinking.type=enabled（只有开关，无档位）
+  #   qwen     -> enable_thinking + thinking_budget
+  #   vllm     -> chat_template_kwargs.enable_thinking
+  reasoning_style: auto       # auto | openai | deepseek | qwen | vllm | none
+  reasoning_budget_tokens: 0  # 仅 qwen 生效；0 = 按档位预设（1k/4k/8k）
+  # 部分网关（deepseek-reasoner 等）不接受 response_format，改 none 退回文本解析
+  response_format: json_object # json_object | none
+  timeout_s: 60.0
+  first_pass_enabled: true    # 关掉后改用"纯声学置信度"嫌疑池（不猜语义）
+  second_pass_enabled: true
+  # 声纹归属/识别置信度低于该值的句子才进入嫌疑池（第一轮关闭时作为唯一依据）
+  min_confidence: 0.6
+  # 单次请求最多携带多少段（含上下文）。长课按窗口切分，段号全局唯一不变
+  max_context_segments: 60
+  context_segments: 2         # 第二轮每侧附带的上下文句数
+  merge_gap_segments: 1       # 相邻问题区间合并的段距（1 = 相邻即合并）
+  # 第二轮置信度低于该值时只记录、不落盘改写，标 needs_review 交人工
+  auto_apply_threshold: 0.75
+  text_mode: cleaned          # cleaned（用整理后文本）| original（只用原文，整理仅留档）
+  # split 的下限：两段都要够长够多字，避免切出"嗯/对"这类碎片
+  split_min_part_s: 0.4
+  split_min_part_chars: 2
+  # clean 的删字比例上限（相对原文有效字数），超出即判为"改写"并回退
+  max_clean_delete_ratio: 0.3
+  log_name: review_log.json   # 审查留痕（两轮问题、筛选、动作、回退、降级原因）
+  # 调试用：把每次调用真正发给模型的 system/user 文本与结构化 payload 落盘。
+  # 留空＝不落盘。目录内每次调用三个文件：*.system.txt / *.user.txt / *.payload.json
+  prompt_dump_dir: ""
+
 app:
   host: 127.0.0.1
   port: 7860

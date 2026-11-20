@@ -63,6 +63,20 @@ models/
 .pytest_cache/
 
 
+# --- 密钥：绝不入库（网页端填的 Key 只在内存，这里兜住手写文件的情况）---
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets*.yaml
+secrets*.yml
+configs/local*.yaml
+configs/*.local.yaml
+
 # --- 扩展实验结果（E7–E11 产物，可由 scripts/run_extended_experiments.py 重跑）---
 exp_ext/
 !annot/**/*.rttm
+frontend/node_modules/
+frontend/dist/
+frontend/tsconfig.tsbuildinfo

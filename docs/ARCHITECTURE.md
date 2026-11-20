@@ -233,6 +233,42 @@ gradio 临时目录，关页面即失效）跳过；`exp_/ab_/interact/tune_/chk
   检测 P/R/F1，以及 DER 的 **excluding / including** 两个口径 + 重叠专属
   MISS/FA/CONF。关闭检测时所有重叠指标输出 `null` + 原因，不填 0。
 
+### 3.11 两轮 LLM 语义校正（`semantic/`，可关闭）
+
+**不改声学链路**是这一层的第一原则：VAD / 声纹 / 聚类 / ASR / 时间戳全部沿用原实现，
+它只在最终 `Utterance` 列表上复核「标签是否与内容自洽」。开关 `semantic.enabled`
+默认 `false`，关闭时**不调用任何模型、产物与改造前逐位一致**（有 A/B 单测）。
+
+四步流程，模型只负责"指认可疑"，改不改由本地规则决定：
+
+| 步骤 | 输入 | 输出 | 关键约束 |
+|---|---|---|---|
+| 第一轮 全局审查 | 整篇转写（长课按 `max_context_segments` 分窗，带 2 句上下文） | `segment_id` + 问题类型 + 候选角色 + 证据 + 优先级 + 建议动作 | 只报问题不重写；**允许返回空数组**（无需修改） |
+| 本地筛选 | 第一轮问题清单 | 合并后的嫌疑区间 | 相邻问题合并、按优先级/角色冲突打分；高置信且无语义冲突**直接保留声学结果** |
+| 第二轮 局部校正 | 嫌疑区间 + 两侧各 `context_segments` 句 | 每条动作 `keep/relabel/split/clean/uncertain` | relabel 只能落到已有说话人；split 只能落在词级时间戳边界 |
+| 本地约束 + 重组 | 动作 + 原始句子 | 最终 `utterances` / `turns` / `metrics` / 导出 | 校验失败即回退；`original` 永不丢失 |
+
+关键设计：
+
+- **不新造说话人**：relabel 候选 = 声学已有说话人 ∪ 第一轮候选；`teacher/student/other`
+  由 `build_role_map` 解析回已有说话人（教师 = 累计时长最长者，只用于解析别名，
+  不参与指标计算），解析不出来即回退。
+- **split 的时间不由模型给**：只接受 `split_word_index`，起止时间直接取词级时间戳，
+  两段必须满足最短时长/字数，且拼回去要还原原文词序。
+- **clean 只许删不许增**：`cleaned` 去标点后必须是 `original` 的子序列，删字比例
+  ≤ `max_clean_delete_ratio`，超出即判为"改写"并回退。
+- **双文本 + 三来源**：`Utterance.original / cleaned / text`（`text` 用哪一份由
+  `semantic.text_mode` 决定），`decision_source ∈ {acoustic, semantic, manual}`，
+  `needs_review` 标记回退/低置信/`uncertain` 的句子。
+- **失败即降级**：provider 不可用、JSON 不合 schema、任意异常 → 整体回到声学结果，
+  原因写进 `review_log.json`；语义层坏了不能拖垮主链路。
+- **mock 不是结果**：`provider=mock` 时 `metrics.semantic.simulated=true` 并打日志警告，
+  与 `asr.backend=mock` 同一口径，不得写入报告。
+
+`review_log.json` 记录第一轮全部问题、合并后的区间、筛选保留原因、第二轮动作、
+每条动作的 applied/kept/pending/reverted/uncertain 状态与回退原因，是复核这一层
+唯一的依据。
+
 ## 4. 评测口径（`evaluate/`）
 
 | 指标 | 实现 | 关键约定 |

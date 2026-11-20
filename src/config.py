@@ -105,8 +105,24 @@ def load_config(path: str | Path | None = None, overrides: Iterable[str] | None 
     base["_overrides"] = overridden
     base["_file_keys"] = sorted(file_keys)
     cfg = Cfg(base)
+    _restore_yaml_bool_words(cfg)
     validate(cfg)
     return cfg
+
+
+#: YAML 1.1 把 on/off/yes/no 当布尔，`reasoning_effort=off` 会被读成 False。
+#: 对枚举里本来就有这些词的键，把布尔值还原回字面量，避免"写 off 反而不合法"。
+_BOOL_WORDS = {True: ("on", "yes", "true"), False: ("off", "no", "false")}
+
+
+def _restore_yaml_bool_words(cfg: Cfg) -> None:
+    for key, allowed in _ENUMS.items():
+        value = cfg.get_path(key)
+        if isinstance(value, bool):
+            for word in _BOOL_WORDS[value]:
+                if word in allowed:
+                    _set_dotted(cfg, key, word)
+                    break
 
 
 def _parse_scalar(raw: str) -> Any:
@@ -143,6 +159,13 @@ _ENUMS = {
     "alignment.backend": {"asr_timestamp", "acoustic", "ctc_wav2vec2", "none", "disabled"},
     "overlap.name": {"disabled", "none", "heuristic", "pyannote"},
     "punctuation.name": {"rule", "ct_punc", "none", None},
+    # 语义校正：provider 只允许显式列出的几种，未知值直接报错而不是静默变 mock
+    "semantic.provider": {"mock", "openai", "openai_compatible", "none"},
+    "semantic.text_mode": {"cleaned", "original"},
+    # 思考强度：取值显式枚举，避免把 "middle"/"max" 这类手误静默当成 off
+    "semantic.reasoning_effort": {"off", "low", "medium", "high"},
+    "semantic.reasoning_style": {"auto", "openai", "deepseek", "qwen", "vllm", "none"},
+    "semantic.response_format": {"json_object", "none"},
 }
 
 
@@ -172,6 +195,20 @@ def validate(cfg: Cfg) -> None:
         problems.append("alignment.max_shift_s 必须为正（限幅半径）")
     if int(cfg.get_path("runtime.asr_batch.size", 4)) <= 0:
         problems.append("runtime.asr_batch.size 必须为正")
+    # 语义校正：阈值越界会让"是否自动应用"失去意义，提前拦下
+    for key in ("semantic.min_confidence", "semantic.auto_apply_threshold",
+                "semantic.max_clean_delete_ratio"):
+        value = float(cfg.get_path(key, 0.0))
+        if not 0.0 <= value <= 1.0:
+            problems.append(f"{key}={value} 应在 [0,1] 内")
+    if int(cfg.get_path("semantic.max_context_segments", 60)) <= 0:
+        problems.append("semantic.max_context_segments 必须为正")
+    if float(cfg.get_path("semantic.split_min_part_s", 0.4)) <= 0:
+        problems.append("semantic.split_min_part_s 必须为正")
+    if int(cfg.get_path("semantic.reasoning_budget_tokens", 0)) < 0:
+        problems.append("semantic.reasoning_budget_tokens 不能为负（0 表示用档位预设）")
+    if float(cfg.get_path("semantic.temperature", 0.0)) < 0:
+        problems.append("semantic.temperature 不能为负")
     if problems:
         raise ValueError("配置校验失败:\n  - " + "\n  - ".join(problems))
 
@@ -221,5 +258,20 @@ def describe(cfg: Cfg) -> dict:
         "runtime.cache.enabled",
         "runtime.asr_batch.enabled",
         "runtime.asr_batch.size",
+        # 语义校正（两轮 LLM）
+        "semantic.enabled",
+        "semantic.provider",
+        "semantic.model",
+        "semantic.first_pass_enabled",
+        "semantic.second_pass_enabled",
+        "semantic.min_confidence",
+        "semantic.max_context_segments",
+        "semantic.auto_apply_threshold",
+        "semantic.text_mode",
+        # 思考强度只记档位与风格；base_url / api_key_env 是端点与变量名，不入摘要
+        "semantic.reasoning_effort",
+        "semantic.reasoning_style",
+        "semantic.response_format",
+        "semantic.prompt_dump_dir",
     ]
     return {k: cfg.get_path(k) for k in keys}

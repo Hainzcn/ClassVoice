@@ -50,6 +50,17 @@ class Utterance:
     speakers: list[str] = field(default_factory=list)  # 允许一个区间对应多个说话人
     overlap_unresolved: bool = False                     # ASR 只给了一份文本时的显式标记
     attribution_confidence: float | None = None           # 重叠越多，归属置信度越低
+    # ---- 语义校正层（src/semantic）写入的字段 ---- #
+    # 默认全为空：semantic.enabled=false 时 to_dict() 不会多出任何键，
+    # 产物与改造前逐位一致（这条有单测兜底）。
+    segment_id: str = ""              # 稳定标识 s0001，语义层引用句子的唯一入口
+    original: str = ""                # 声学原始文本（被改动时才填）
+    cleaned: str = ""                 # 语义整理后的文本（只允许删除与标点调整）
+    decision_source: str = ""         # acoustic / semantic / manual
+    needs_review: bool = False        # 需要人工确认（回退、低置信、uncertain）
+    semantic_action: str = ""         # keep/relabel/split/clean/uncertain/reverted:*
+    semantic_confidence: float | None = None
+    semantic_reason: str = ""
 
     @property
     def duration(self) -> float:
@@ -94,6 +105,19 @@ class Utterance:
             payload["words"] = self.words
         if self.word_spans:
             payload["word_spans"] = self.word_spans
+        # 语义校正字段只在真正参与过校正时出现（关闭时产物保持不变）
+        if self.original or self.decision_source:
+            payload["segment_id"] = self.segment_id
+            payload["original"] = self.original or self.text
+            payload["cleaned"] = self.cleaned or self.text
+            payload["decision_source"] = self.decision_source or "acoustic"
+            payload["needs_review"] = bool(self.needs_review)
+            if self.semantic_action:
+                payload["semantic_action"] = self.semantic_action
+            if self.semantic_confidence is not None:
+                payload["semantic_confidence"] = round(float(self.semantic_confidence), 4)
+            if self.semantic_reason:
+                payload["semantic_reason"] = self.semantic_reason
         return payload
 
 

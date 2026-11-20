@@ -300,6 +300,74 @@ MemoryTracker() -> .peak() / .summary(); release_models(*models); offload_to_cpu
    显存释放/offload 必须在所有推理完成后进行。
 
 
+## §13 两轮语义校正（`src/semantic/`）
+
+```python
+run_semantic_correction(utterances, turns, cfg, *, logger=None, provider=None) -> SemanticOutcome
+# SemanticOutcome: utterances / turns / stats（写 metrics.semantic）/ log（写 review_log.json）
+
+SemanticAgent(cfg, *, provider=None, logger=None).run(utterances, turns) -> SemanticOutcome
+
+class LLMProvider(Protocol):
+    name: str; simulated: bool
+    def complete_json(*, system: str, user: str, schema: dict,
+                      payload: dict, tag: str = "") -> dict
+
+get_provider(cfg, *, min_confidence=0.6) -> LLMProvider   # mock | openai | openai_compatible
+```
+
+契约：
+
+1. **不改声学**：不修改音频、原始时间轴、说话人集合；只允许改 `speaker`、
+   按已有词级时间戳拆句、删除语气词与标点整理。
+2. **两轮分离**：第一轮只输出问题（`Issue`），第二轮只输出动作（`Correction`），
+   动作集合固定为 `keep/relabel/split/clean/uncertain`。
+3. **结构化校验**：两轮输出都必须过 `semantic/schema.py` 的等价 JSON Schema 校验，
+   失败视为 provider 失败。
+4. **失败降级**：任何异常都返回**原始** utterances/turns，`stats.degraded=true`
+   且带 `degrade_reason`，不得抛异常中断 `run_pipeline`。
+5. **双文本**：`Utterance.original`（声学原文）永不丢失，`cleaned` 存整理结果，
+   `text` 用哪份由 `semantic.text_mode` 决定；`decision_source` 标记
+   `acoustic/semantic/manual`，`needs_review` 标记待人工确认。
+6. **关闭零差异**：`semantic.enabled=false` 时 `to_dict()` 不新增任何键，
+   CSV 表头不变，`review_log.json` 不生成。
+7. **mock 禁用声明**：`provider=mock` 时必须 `simulated=true` 并在日志告警，
+   其结果不得作为实验结果。
+
+新增配置项见 `configs/base.yaml` 的 `semantic:` 段（provider / model / 两轮开关 /
+min_confidence / max_context_segments / auto_apply_threshold / text_mode 等）。
+
+### 思考强度与请求体（`semantic/providers.py`）
+
+`OpenAICompatProvider.build_body(system, user) -> dict` 是可审计的请求体出口，
+**不含密钥**，可以直接打日志。字段随 `semantic.reasoning_style` 变化：
+
+| style | 附加字段 | temperature |
+| --- | --- | --- |
+| `openai` | `reasoning_effort = low/medium/high` | **省略**（o 系只接受默认值） |
+| `deepseek` | `thinking = {"type": "enabled"}` | 保留 |
+| `qwen` | `enable_thinking=true` + `thinking_budget` | 保留 |
+| `vllm` | `chat_template_kwargs.enable_thinking=true` | 保留 |
+| `none` / `effort=off` | 无 | 保留 |
+
+`semantic.response_format: none` 时不发 `response_format`，供不接受该字段的网关使用。
+`describe()` 返回 model / base_url / api_key_env / key_present / reasoning_*，
+写入 `review_log.json` 的 `provider_spec` 与 `metrics.semantic`，**不含密钥**。
+
+### 网页端（`src/app/webapp.py`）
+
+```python
+build_model_overrides(model: dict) -> list[str]      # 界面字段 -> --set 覆盖项（无密钥）
+stage_ui_key(api_key) -> str | None                  # 密钥入环境变量 CSR_WEBAPP_SEMANTIC_KEY
+clear_ui_key()                                       # run 结束后清除
+describe_model_config(model, cfg_path) -> str        # 「检查配置」：本地校验，不联网
+process_request(..., model=dict) -> tuple            # 新增 model 参数，其余签名不变
+```
+
+密钥安全为硬约束：界面 Key 只进进程环境变量，跑完即 `pop`；不写 yaml / `.env` /
+任何输出文件；`_fail_fast_on_missing_key` 在真 provider 缺密钥时立即抛错，
+**不静默降级成 mock**。`tests/test_webapp_model_config.py` 里有逐字节搜索产物的断言。
+
 ---
 
 ## 附：改动检查清单

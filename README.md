@@ -49,6 +49,7 @@ python -m pytest tests -q
 | 文件 | 内容 |
 |---|---|
 | `transcript.srt` / `.json` / `.txt` / `utterances.csv` | 带说话人与时间戳的转写（四种格式） |
+| `transcript_optimized.*` / `utterances_optimized.csv` | 启用 LLM 语义校正后单独生成的优化版；不会覆盖原始转写 |
 | `metrics.json` | 全部结构化指标 + 元信息 + 质量指标 |
 | `speakers.csv` | 按说话人的汇总表 |
 | `diarization.rttm` | 说话人时间轴（标准 RTTM，可直接送 md-eval） |
@@ -91,12 +92,39 @@ python scripts/align_ref.py --run outputs/xxx        # 真源对齐到该次运�
 python scripts/eval_vs_ref.py --run outputs/xxx --ref annot/L5_erquan/ref_aligned.json
 python scripts/compare_runs.py reports/eval_A.json reports/eval_B.json --out reports/opt_compare.md
 
-# 网页端（需 pip install gradio）
+# 网页端（旧版 Gradio 回退入口）
 python -m src.app.webapp --config configs/base.yaml
 # 打开 http://127.0.0.1:7860
+#   端口被旧进程/Windows 保留区间占用时自动顺延（会打印实际端口）；
+#   要强制失败而不是顺延，加 --strict-port
 #   「历史结果」页直接读 outputs/ 下已有运行，秒开（指标卡 + 四图 + 转写表 + 下载）
 #   「新分析」页上传音频现场处理，40 分钟课约 3 分钟
+#   「高级设置：模型配置」里可开两轮语义校正、填 Base URL / 模型名 / API Key / 思考强度
+
+# 新版 TypeScript 工作台（推荐）
+conda activate torch
+uvicorn src.app.api:app --host 127.0.0.1 --port 8000
+cd frontend
+npm install
+npm run dev
+# 打开 http://127.0.0.1:5173
 ```
+
+> **API Key 安全**：网页端填的 Key 只写进本进程的环境变量 `CSR_WEBAPP_SEMANTIC_KEY`，
+> 运行结束立即清除；不写 yaml、不写 `.env`、不进 `config_used.json` / `metrics.json` /
+> `review_log.json`，页面也不回显。密钥相关的文件（`.env`、`*.key`、`configs/local*.yaml`）
+> 已在 `.gitignore` 里拦掉，测试里也有一条"跑完搜产物目录搜不到 Key"的断言。
+> 若要用环境变量而不是界面输入，配置里只写变量名：`semantic.api_key_env: OPENAI_API_KEY`。
+
+> 调试提示词：`--set semantic.prompt_dump_dir=work/prompt_dump_X` 会把每次调用的
+> `*.system.txt` / `*.user.txt`（真实 provider 收到的上下文）/ `*.payload.json`
+> （等价结构化形式）落盘，另附 `_manifest.json` 说明调用次数与 provider。
+
+> 思考强度：`semantic.reasoning_effort = off | low | medium | high`，
+> 由 `semantic.reasoning_style` 决定字段形态（`auto` 按 base_url/模型名猜）。
+> `openai` → `reasoning_effort`（同时省略 temperature，o 系只接受默认值）；
+> `deepseek` → `thinking.type=enabled`（只有开关）；`qwen` → `enable_thinking` + `thinking_budget`；
+> `vllm` → `chat_template_kwargs.enable_thinking`。`off` 时一个推理字段都不发。
 
 > 历史结果页默认只列「主结果」（排除 E1–E5 对照与 10 分钟切片实验）；
 > 范围可切到「完整课程」或「全部运行」。`simulated=true`（mock 后端）的运行
@@ -116,6 +144,7 @@ src/
   backends/       改进点 F：后端注册表、能力描述、设备与许可证元信息
   runtime/        改进点 G：内容寻址缓存、批处理、显存与峰值统计
   metrics/        M5 结构化指标与四类导出
+  semantic/       两轮 LLM 语义校正（全局审查 -> 本地筛选 -> 局部校正 -> 约束重组）
   evaluate/       DER、CER、cpCER、边界 F1、重叠评测、扩展实验统一打分
   app/            M6 Gradio 页面与统一绘图风格
   pipeline.py     六层编排（含耗时、RTF、显存记录、对齐/重叠/可追溯元信息）
@@ -154,6 +183,7 @@ work/              临时调试中间产物（不入库）
 | 改进点 F 后端注册表 | ✅ 可用 | 7 类后端统一 `BackendSpec`（含许可证），配置驱动，无 mock 静默回退 |
 | 改进点 G 部署优化 | ✅ 可用 | ASR 批量、FP16、内容寻址缓存、显存峰值与 offload；缓存默认关闭保证基线可复现 |
 | M5 指标 | ✅ 可用 | 时长结构、语速、提问、静默、应答延迟、话轮切换、重叠归属 |
+| 语义校正（两轮 LLM） | ⚠️ 实验性 | `src/semantic/`：第一轮全局审查只报问题、本地筛选、第二轮局部校正（keep/relabel/split/clean/uncertain）、约束校验失败即回退；`semantic.enabled` 默认关闭，mock provider 仅用于联调 |
 | M6 网页端 | ✅ 可用 | Gradio 6.32 实机验证（构建、启动、处理、四图渲染） |
 | 评测 | ✅ 可用 | DER（含三项分解 + excluding/including 双口径）、CER、cpCER、边界 F1、IoU、重叠 P/R/F1 |
 | 实验脚本 | ✅ 可用 | E1–E6 编排/汇总/制表；E7–E11 扩展实验与报告生成 |
@@ -229,6 +259,12 @@ asr:     { backend: paraformer }
 - 互动课堂的说话人日志是当前主要瓶颈：12% 的句子其标签与声纹自身判断冲突，
   而讲授/发言占比按回合时长算，误差可能到 ±5 个百分点。
 - 转写的时间戳精度受 ASR 后端限制；`mock` 后端的时间戳来自台词脚本，非真实识别。
+- 语义校正层默认关闭，且 `semantic.provider=mock` 时只输出规则替身的结果
+  （`metrics.semantic.simulated=true`），与 `asr.backend=mock` 同一口径，**不得写入报告**。
+  真实 provider 需要 `OPENAI_API_KEY`（或指向兼容网关的 `semantic.base_url`），
+  接上后仍应以 `review_log.json` 逐条抽查，不能只看"改了多少句"。
+- LLM 校正始终在原始声学转写副本上运行。默认的 `transcript.*`、`metrics.json` 保留原始版本，
+  优化结果写入 `transcript_optimized.*`、`metrics_optimized.json` 等独立文件；网页端历史结果和新分析均可切换显示版本。
 - 网页端为单机单用户设计，未做并发与鉴权。
 
 ## 8. 文档
