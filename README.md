@@ -320,6 +320,7 @@ asr:     { backend: paraformer }
 - `docs/OPTIMIZATION_LOG.md` — 说话人分类、断句与漏识别补偿的已实现优化记录
 - `docs/INTERFACES.md` — 模块接口契约（供 5 人分工并行开发）
 - `docs/EXPERIMENTS.md` — 实验矩阵、运行方式、结果口径与现状
+- `docs/UPGRADE_ROUTE.md` — 本机算力账本与后端升级路线（P0–P4，含可行性判断）
 - `docs/PROGRESS.md` — 进度与待办
 - `docs/RELATED_WORK.md` — 相关工作检索与开源项目对比
 - `docs/course/` — 课程考核方案与报告模板（原始要求）
