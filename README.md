@@ -28,6 +28,10 @@ conda activate torch
 pip install -r requirements.txt
 # 模型权重已放在项目内 models/modelscope（约 1.9 GB），已通过用户环境变量
 # MODELSCOPE_CACHE=A:/programs/works/7/models/modelscope 指向，无需重新下载
+#
+# 端到端分人实验（P1）另需一份权重，从 ModelScope 直连拉，无需代理：
+#   python -m modelscope.cli.cli download --model OpenMOSS/MOSS-Transcribe-Diarize \
+#     --local_dir models/modelscope/models/OpenMOSS--MOSS-Transcribe-Diarize   # 1.82 GB
 
 # 若要从零建独立环境（不推荐，torch 需另装 cu124/cu126 轮子）：
 #   conda create -n csr python=3.10.11 && conda activate csr
