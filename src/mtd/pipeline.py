@@ -1,0 +1,319 @@
+"""MTD 轨道编排：与主流水线同口径的产物，便于直接对评测。
+
+和 ``src/pipeline.py`` 的区别只有一句：**不再有 VAD→分块→聚类→ASR→对齐这五层**，
+一次解码同时给出时间、说话人、文本。因此这里不需要 SpeechRegion / Turn 的中间
+结构，直接构造 ``Utterance`` —— 但产物（transcript.json / utterances.csv /
+metrics.json / RTTM）保持与主链完全一致，``eval_plain_ref.py``、``eval_cpcer.py``、
+网页端都不用改。
+
+显存纪律：本模块在跑完 MTD 后可以 ``unload()``，因为 8 GB 卡上它和 CAM++
+(仅推理时短暂占几百 MB) 尚可共存，但和 Qwen3-ASR 这类大模型不能同时驻留。
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+
+from ..backends.asr import build_asr
+from ..backends.registry import _apply_backend_overrides
+from ..backends.speaker import build_speaker
+from ..config import Cfg
+from ..metrics.export import export_all
+from ..metrics.teaching import (
+    Utterance,
+    compute_metrics,
+    is_question,
+    timeline_matrix,
+)
+from ..preprocess import audio as audio_ops
+from ..speaker.recluster import turns_from_utterances
+from ..speaker.rttm import write_rttm
+from ..utils import ensure_dir, fmt_dur, get_logger, set_seed, slugify, timer, write_json
+from .backend import DEFAULT_MODEL, MTDTranscriber
+from .merge import embed_segments, merge_speaker_labels, segment_margins
+from .parse import merge_adjacent, split_long_segments
+
+
+def run_mtd_pipeline(
+    audio_path: str | Path,
+    cfg: Cfg,
+    out_dir: str | Path | None = None,
+    *,
+    logger=None,
+    limit_s: float | None = None,
+    hotwords: str | None = None,
+    progress=None,
+    keep_raw: bool = True,
+    raw_segments: list | None = None,
+):
+    """跑一次 MTD 轨道。``limit_s`` 只截前 N 秒（调试/冒烟），时间轴仍是原坐标。"""
+    from ..pipeline import PipelineResult  # 延迟导入，避免循环依赖
+
+    set_seed(int(cfg.get_path("project.seed", 0)))
+    audio_path = Path(audio_path)
+    out_dir = Path(out_dir or Path(cfg.get_path("io.out_dir", "outputs")) / slugify(audio_path.name))
+    ensure_dir(out_dir)
+    log = logger or get_logger("csr.mtd", out_dir / "run.log")
+    started = time.perf_counter()
+    timings: dict[str, float] = {}
+
+    sr = int(cfg.get_path("io.sample_rate", 16000))
+    with timer() as t:
+        prep = audio_ops.preprocess(
+            audio_path,
+            sr,
+            target_loudness_db=float(cfg.get_path("preprocess.target_loudness_db", -23.0)),
+            peak_limit_db=float(cfg.get_path("preprocess.peak_limit_db", -1.0)),
+            trim=bool(cfg.get_path("preprocess.trim_silence", True)),
+            trim_threshold_db=float(cfg.get_path("preprocess.trim_threshold_db", -45.0)),
+            trim_tail_s=float(cfg.get_path("preprocess.trim_tail_s", 0.3)),
+            cache_dir=None,
+        )
+    audio = prep["audio"]
+    duration = audio_ops.duration_s(audio, sr)
+    if limit_s is not None:
+        duration = min(duration, float(limit_s))   # 调试时只按跑过的部分算占比/RTF
+    timings["preprocess_s"] = round(t["elapsed"], 3)
+    log.info("M1 预处理完成: %.1f s (%s)", duration, fmt_dur(duration))
+
+    # ---------------- MTD 推理 ---------------- #
+    model = str(cfg.get_path("mtd.model", DEFAULT_MODEL))
+    if not (Path(model).exists() or "/" in model):
+        raise FileNotFoundError(f"MTD 权重不存在：{model}")
+    transcriber = MTDTranscriber.load(
+        model,
+        device=str(cfg.get_path("mtd.device", cfg.get_path("project.device", "auto"))),
+        dtype=str(cfg.get_path("mtd.dtype", "auto")),
+        window_s=float(cfg.get_path("mtd.window_s", 300.0)),
+        overlap_s=float(cfg.get_path("mtd.overlap_s", 30.0)),
+        max_new_tokens=int(cfg.get_path("mtd.max_new_tokens", 4096)),
+        hotwords=(hotwords if hotwords is not None else str(cfg.get_path("mtd.hotwords", "") or "")),
+    )
+
+    def _cb(done: int, total: int, n_seg: int) -> None:
+        log.info("MTD 窗口 %d/%d，累计 %d 段", done, total, n_seg)
+        if progress is not None:
+            progress(done / max(1, total), n_seg)
+
+    if raw_segments is not None:
+        raw = list(raw_segments)
+        if limit_s is not None:
+            raw = [x for x in raw if x.start < limit_s]
+        timings["mtd_s"] = 0.0
+        log.info("复用已有解析结果: %d 段（跳过推理）", len(raw))
+    else:
+        with timer() as t:
+            raw = transcriber.transcribe(audio, sr, duration=limit_s, progress=_cb)
+        timings["mtd_s"] = round(t["elapsed"], 3)
+    log.info(
+        "MTD 完成: %d 段，%.1f s（RTF %.3f），峰值显存 %.0f MB，%d 窗",
+        len(raw), t["elapsed"], t["elapsed"] / max(1e-6, (limit_s or duration)),
+        transcriber.peak_vram_mb, transcriber.n_windows,
+    )
+
+    # ---------------- 段落合并 + 标签归并 ---------------- #
+    segs = merge_adjacent(raw, gap_s=float(cfg.get_path("mtd.merge_gap_s", 0.35)))
+    segs = split_long_segments(
+        segs, max_chars=int(cfg.get_path("mtd.max_sentence_chars", 40))
+    )
+    method = str(cfg.get_path("mtd.label_merge", "embed"))
+    embs = None
+    report = None
+    speaker_backend = None
+    if method == "embed" and len(segs) >= 2:
+        with timer() as t:
+            # 归并用独立开关 ``mtd.embed_backend``：base.yaml 的旧键是 mfcc，
+            # 而 ``backends.*`` 段在"配置文件本身写了旧键"时不会覆盖它
+            # （registry 的 allowed 规则）。不显式指定就会用 38 维 MFCC 去聚类，
+            # 实测角色准确率从 96.7% 掉到 57%（簇心余弦 0.96，等于没分开）。
+            _apply_backend_overrides(cfg)
+            embed_backend = str(cfg.get_path("mtd.embed_backend", "campplus"))
+            if embed_backend:
+                cfg.setdefault("speaker", {})["backend"] = embed_backend
+            speaker_backend = build_speaker(cfg, sr)
+            embs = embed_segments(speaker_backend, audio, sr, segs)
+        timings["embed_s"] = round(t["elapsed"], 3)
+        report = merge_speaker_labels(
+            segs, embs,
+            unknown_max_cos=float(cfg.get_path("mtd.unknown_max_cos", 0.0)),
+        )
+    else:
+        report = merge_speaker_labels(segs, None)
+    if report is not None:
+        log.info(
+            "标签归并: %s，%d 个局部标签 → 2 人，段级一致 %.1f%%，簇心余弦 %.3f",
+            report.method, report.n_local_labels, report.agreement * 100, report.centroid_cos,
+        )
+
+    margins = segment_margins(embs, segs) if embs is not None and report.method == "embed" else None
+
+    # ---------------- 可选：用主链 ASR 重出文本（混合轨道） ---------------- #
+    text_backend = str(cfg.get_path("mtd.text_backend", "mtd") or "mtd")
+    text_stats = {"backend": "mtd", "replaced": 0, "kept": 0, "empty": 0}
+    if text_backend == "align" and segs:
+        # 两遍法：主链已把每个字对齐到时间轴上，这里只做"按时间把字分给谁"。
+        # 文字质量等于主链（CER 4.1%），说话人来自 MTD，两边各取所长。
+        align_dir = Path(str(cfg.get_path("mtd.align_run", "")))
+        words: list[dict] = []
+        # 优先用 transcript.json 的句子（已过 gap 补偿、接缝去重），
+        # asr_segments.json 里可能留着"空档复跑"的重复字，直接用会把文本复制两遍。
+        src = align_dir / "transcript.json"
+        if src.exists():
+            for item in json.loads(src.read_text(encoding="utf-8")).get("utterances", []):
+                words.extend(item.get("words") or [])
+        if not words:
+            src = align_dir / "asr_segments.json"
+            if src.exists():
+                for item in json.loads(src.read_text(encoding="utf-8")).get("segments", []):
+                    words.extend(item.get("words") or [])
+        if not words:
+            log.warning("align 模式找不到字级时间戳：%s", src)
+            text_stats["backend"] = "align(跳过)"
+        else:
+            with timer() as t:
+                cursor = 0
+                tol = float(cfg.get_path("mtd.align_tolerance_s", 2.5))
+                texts = ["" for _ in segs]
+                for w in sorted(words, key=lambda x: x["start"]):
+                    mid = 0.5 * (w["start"] + w["end"])
+                    while cursor + 1 < len(segs) and mid > segs[cursor].end:
+                        cursor += 1
+                    seg = segs[cursor]
+                    if seg.start - tol <= mid <= seg.end + tol:
+                        texts[cursor] += w.get("text", "")
+                    else:
+                        text_stats["dropped"] = text_stats.get("dropped", 0) + 1
+                for seg, text in zip(segs, texts):
+                    # align 模式下文本以主链为准：没有字落进来的段直接清空，
+                    # 不能退回 MTD 自己的文本——实测那段正是幻觉（305 s 处凭空
+                    # 冒出「天黑时我躺在床上」）。
+                    if text.strip():
+                        seg.text = text.strip()
+                        text_stats["replaced"] += 1
+                    else:
+                        seg.text = ""
+                        text_stats["kept"] += 1
+            timings["text_align_s"] = round(t["elapsed"], 3)
+            text_stats["backend"] = "align"
+            log.info("文本按字级时间戳重分配: 替换 %d 段、空段 %d、丢弃 %d 字（%.1f s）",
+                     text_stats["replaced"], text_stats["kept"],
+                     text_stats.get("dropped", 0), t["elapsed"])
+    elif text_backend != "mtd" and segs:
+        with timer() as t:
+            if transcriber is not None:
+                transcriber.unload()   # 8 GB 卡上先放掉 4.7 GB 再挂 ASR
+            cfg.setdefault("asr", {})["backend"] = text_backend
+            asr = build_asr(cfg)
+            for seg in segs:
+                lo = max(0, int(round(seg.start * sr)))
+                hi = min(len(audio), int(round(seg.end * sr)))
+                if hi - lo < int(0.12 * sr):
+                    text_stats["empty"] += 1
+                    continue
+                try:
+                    pieces = asr.transcribe(audio[lo:hi], sr, offset=0.0)
+                except Exception as exc:  # 单段失败不拖垮整课
+                    log.warning("ASR 重识别失败 %.2f–%.2f: %s", seg.start, seg.end, exc)
+                    text_stats["kept"] += 1
+                    continue
+                new = "".join(p.text for p in pieces).strip()
+                if new:
+                    seg.text = new
+                    text_stats["replaced"] += 1
+                else:
+                    text_stats["kept"] += 1
+        timings["text_asr_s"] = round(t["elapsed"], 3)
+        text_stats["backend"] = text_backend
+        log.info("文本重识别(%s): 替换 %d 段、保留 %d 段（%.1f s）",
+                 text_backend, text_stats["replaced"], text_stats["kept"], t["elapsed"])
+
+    # ---------------- 构造 Utterance / Turn ---------------- #
+    min_dur = float(cfg.get_path("mtd.min_seg_s", 0.25))
+    particles = cfg.get_path("metrics.question_particles", None)
+    prefixes = cfg.get_path("metrics.question_prefixes", None)
+    utterances: list[Utterance] = []
+    for k, s in enumerate(segs):
+        if s.duration < min_dur or not s.text.strip():
+            continue
+        conf = float(margins[k]) if margins is not None and k < len(margins) else 1.0
+        utterances.append(
+            Utterance(
+                index=len(utterances),
+                start=float(s.start),
+                end=float(s.end),
+                text=s.text.strip(),
+                speaker=s.label or "spk1",
+                confidence=1.0,
+                is_question=is_question(s.text, particles, prefixes),
+                speaker_conf=float(min(1.0, max(0.0, conf))) if margins is not None else 1.0,
+                timestamp_source="mtd",
+            )
+        )
+    turns = turns_from_utterances(
+        utterances, max_gap_s=float(cfg.get_path("mtd.turn_gap_s", 0.35))
+    )
+    metrics = compute_metrics(utterances, turns, duration, cfg)
+
+    # ---------------- 产物 ---------------- #
+    meta = {
+        "pipeline": "mtd",
+        "model": {
+            "name": "MOSS-Transcribe-Diarize",
+            "path": model,
+            "window_s": transcriber.window_s,
+            "overlap_s": transcriber.overlap_s,
+            "n_windows": transcriber.n_windows,
+            "n_splits": transcriber.n_splits,
+            "hotwords": transcriber.hotwords,
+        },
+        "speaker_merge": report.to_dict() if report else {},
+        "speaker_backend": speaker_backend.spec.name if speaker_backend is not None else "none",
+        "text_backend": text_stats,
+        "n_raw_segments": len(raw),
+        "n_utterances": len(utterances),
+        "duration_s": duration,
+        "peak_vram_mb": round(float(transcriber.peak_vram_mb), 1),
+    }
+
+    timeline = timeline_matrix(turns, duration, float(cfg.get_path("metrics.timeline_bins_s", 30.0)))
+    paths = export_all(
+        out_dir, utterances, metrics, meta, timeline=timeline,
+        max_chars=int(cfg.get_path("asr.max_chars_per_cue", 32)),
+    )
+    if keep_raw:
+        paths["mtd_segments"] = str(write_json(out_dir / "mtd_segments.json", {
+            "segments": [s.to_dict() for s in segs],
+            "merge": report.to_dict() if report else {},
+        }))
+    paths["diarization"] = str(write_rttm(out_dir / "diarization.rttm", turns))
+    paths["timeline"] = paths.get("timeline") or str(write_json(out_dir / "timeline.json", timeline))
+
+    total = time.perf_counter() - started
+    timings["total_s"] = round(total, 3)
+    meta["timings"] = timings
+    meta["rtf"] = round(total / duration, 4) if duration > 0 else 0.0
+    write_json(out_dir / "metrics.json", {**metrics, "meta": meta})
+    log.info("完成: %.1f s，RTF %.3f，%d 句 → %s", total, meta["rtf"], len(utterances), out_dir)
+
+    return PipelineResult(
+        audio_path=str(audio_path),
+        duration_s=duration,
+        turns=turns,
+        utterances=utterances,
+        metrics=metrics,
+        quality={"speaker_merge": meta["speaker_merge"]},
+        timings=timings,
+        meta=meta,
+        paths=paths,
+        out_dir=str(out_dir),
+        segments=[],
+        original_utterances=utterances,
+        original_turns=turns,
+        optimized_utterances=utterances,
+        optimized_turns=turns,
+    )
+
+
+__all__ = ["run_mtd_pipeline"]

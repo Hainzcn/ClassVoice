@@ -317,6 +317,59 @@ python scripts/summarize_plain_eval.py > reports/eval_plain_summary.json
 `bd92566` 已经包含第 1–4 项，回滚不彻底会得到"基线一样好"的假象。另外不要显式传
 `--config configs/base.yaml`，否则后端会静默退回 MFCC（ARCHITECTURE 5.11）。
 
+## 5.8 L6 端到端分人轨道（P1，精校真源，2026-11-22）
+
+动机：5.7 的四版本再往上抠，瓶颈已经不在识别（CER 4.1%），而在**段内混人**——
+33 句跨角色并句波及 83 行。换 ASR 补不回这一块，换架构才可能。
+
+**做法。** `src/mtd/`：MOSS-Transcribe-Diarize 0.9 B 一次解码同时出时间 / 说话人 / 文本，
+5 min 窗 + 30 s 重叠；每窗局部标签（`S01…S15`）用 CAM++ 二聚类归并成 2 人。
+文本有三种来源，`mtd.text_backend` 切换：
+
+| 值 | 做法 |
+|---|---|
+| `mtd` | 模型自出的文本（单遍，无前置依赖） |
+| `align`（默认） | 主链 Paraformer 的**字级时间戳**按时间落进 MTD 段（两遍法） |
+| `paraformer` 等 | 按段重调 ASR（已证伪，CER 14.4%） |
+
+```bash
+# 整课（约 13 min，显存 4.7 GB）
+python scripts/run_mtd.py --audio data/lecture/L6_congcong.mp3 --out outputs/l6_mtd \
+    --hotwords "朱自清, 匆匆, 一去不复返, 杨柳枯了"
+# 只调归并参数（复用已解析的段，26 s）
+python scripts/run_mtd.py --audio data/lecture/L6_congcong.mp3 --out outputs/l6_mtd \
+    --reuse outputs/l6_mtd --set mtd.text_backend=mtd
+```
+
+**结果**（`reports/mtd_p1_评审.md`、`reports/mtd_p1_summary.json`）：
+
+| 口径 | 主链 V2 | MTD + `align` | MTD 自文本 |
+|---|---|---|---|
+| 覆盖 | 89.5% | 87.9% | **94.3%** |
+| 行级角色正确率 | 84.7% | **85.9%** | 82.1% |
+| 非并句行独立判错 | 7 | 7 | **6** |
+| 并句致错 | 36 | **32** | 47 |
+| 老师角色 | 85.3% | **91.0%** | 90.8% |
+| 学生角色 | **83.7%** | 76.8% | 67.9% |
+| 漏句（行） | **33** | 38 | **18** |
+| 整篇 CER | **4.10%** | 4.64% | 12.72% |
+| cpCER | **82.3%** | 79.0% | 71.9% |
+
+**怎么读。** 切分与老师一侧全面变好（并句 −4、老师 +5.7），漏句也更少；但学生一侧掉 6.9 点，
+原因是"教师问句 + 学生短答"之间没有停顿时 MTD 仍吐成一段，标签按多数归给老师。
+cpCER 对归属错双倍计罚，所以这一处把行级的收益全抵掉了。
+
+**三条坑（都写进代码注释了）。**
+
+1. **归并必须显式指定声纹后端**：`base.yaml` 里 `speaker.backend: mfcc` 是旧键，
+   `backends.speaker.name: campplus` 在"配置文件自己写了旧键"时不会覆盖它（registry 的
+   `allowed` 规则）。用 38 维 MFCC 去聚类，角色准确率 96.7% → 57%，簇心余弦 0.96（等于没分开）。
+   现在由 `mtd.embed_backend` 显式指定。
+2. **`align` 的字级时间戳取 `transcript.json`，不要取 `asr_segments.json`**：后者留着
+   空档复跑的重复字，拼起来会把 180 字文本复制两遍，CER 虚高到 10%。
+3. **600 s 窗口会复读**：整课 20 min 吐不完一窗。已改 5 min，并加"撞 max_new_tokens 或尾部
+   20-gram 重复 ≥4 次就对半重跑"的兜底。
+
 ## 6. 合成数据上的流程验证记录（仅供工程参考）
 
 以下是 W1 用 4 分钟合成课堂录音（3 人、SNR 16 dB）验证流程时得到的结果，

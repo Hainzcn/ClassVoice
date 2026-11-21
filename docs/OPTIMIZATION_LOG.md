@@ -157,3 +157,17 @@ python scripts/run_pipeline.py --audio data/lecture/L6_congcong_50pct.mp3 --conf
 句内拆分与定点核验，后者的证据是并句数上升。两者不可混为一谈。
 
 脚本：`scripts/eval_plain_ref.py`、`scripts/eval_cpcer.py`、`scripts/probe_split_points.py`。
+
+## 9. P1 端到端分人轨道（2026-11-22）
+
+问题：33 句跨角色并句波及 83 行，换 ASR 补不回，只能在切分/归属上动架构。
+
+做法：`src/mtd/` 用 MOSS-Transcribe-Diarize 0.9 B 一次解码同时给出时间/说话人/文本，
+5 min 窗 + 30 s 重叠；每窗编号（`S01…S15`）用 CAM++ 余弦二聚类归并成两人（段级一致 92.7%）；
+文本默认走两遍法 `align`——主链 Paraformer 的字级时间戳按字中点落到 MTD 段。
+
+L6 结果（精校真源）：行级角色 84.7% → **85.9%**，并句致错 36 → **32**，老师 85.3% → **91.0%**，
+CER 4.10% → 4.64%，cpCER 82.3% → 79.0%，学生 83.7% → 76.8%。
+
+结论：切分与老师一侧收益确实存在；学生一侧的损失来自"教师问句 + 学生短答"无停顿并段，
+标签按多数归给老师。下一步是段内二次切分（P1b）。三条实现陷阱见 EXPERIMENTS 5.8。

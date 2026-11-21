@@ -180,6 +180,45 @@ asr:
   seam_max_gap_s: 0.35        # 两条片段间隔超过该值视为真实停顿，不去重（宁漏不误删）
 
 # =============================================================================
+# 端到端分人轨道（P1，MOSS-Transcribe-Diarize）
+# -----------------------------------------------------------------------------
+# enabled: true 时整条链切到 src/mtd：一次解码同时给 时间/说话人/文本，
+# 不再有 VAD→分块→聚类→ASR→对齐五层。产物与主链同口径，评测脚本不用改。
+# 默认关闭。开启前先确认权重在 mtd.model 指定的路径。
+# 实测（L6，RTX 4060 8 GB）：RTF 0.33–0.38、峰值显存 4660 MB、
+# 每 5 分钟出 14–15 个局部标签 → 必须走 label_merge 归并。
+# =============================================================================
+mtd:
+  enabled: false
+  model: models/modelscope/models/OpenMOSS--MOSS-Transcribe-Diarize
+  device: auto                # auto | cuda | cpu
+  dtype: auto                 # auto → cuda 上 bfloat16，cpu 上 float32
+  window_s: 300.0             # 单窗时长；整课 42 min 切 9 窗。实测 600 s 会复读
+  overlap_s: 30.0             # 窗间重叠，靠"丢弃本窗前 30 s 的段"去重
+  max_new_tokens: 4096        # 5 min 窗口实测 1.5–2.5k token，4096 足够
+  hotwords: ""                # 课程热词，逗号分隔（如 "朱自清, 匆匆"）；留空表示不给
+  merge_gap_s: 0.35           # 同一人相邻段合并的最大间隔（对齐真源的行粒度）
+  max_sentence_chars: 40      # 超过就按模型自己的标点切句（MTD 最长会吐 120 字）
+  min_seg_s: 0.25             # 短于此的段丢弃
+  turn_gap_s: 0.35            # 重建回合时的同人合并间隔
+  label_merge: embed           # embed（声纹二聚类）| duration（按时长兜底）
+  embed_backend: campplus      # 归并用声纹；mfcc 会把角色准确率从 96.7% 拉到 57%
+  # 文本来源：mtd（模型自己出的文本）| align（按字级时间戳取主链文本）
+  #          | paraformer / sensevoice / whisper（按段重识别，实测不如上面两种）
+  # align 是两遍法：主链出字 + MTD 出人，align_run 指向主链运行目录。
+  text_backend: align
+  align_run: outputs/l6_cur_default
+  # 字归属容差：字的落点离最近一段超过它就丢弃。0.35 会丢 195 字（含真源内容），
+  # 2.5 只丢 75 字且 CER 5.27%→4.64%，行级/角色指标不变。
+  align_tolerance_s: 2.5
+  # 到最近簇心余弦低于此值的段标 unknown（片尾访谈/旁白）。实测尾部 0.11–0.16、
+  # 正常段中位 0.66，判得很准；但现有评测把 unknown 当学生算，反而拉低 cpCER，
+  # 因此默认关闭，等评测口径支持三类说话人再开。
+  unknown_max_cos: 0
+  # 跑完是否把权重从显存释放（和别的模型串行时开）
+  offload_after_use: false
+
+# =============================================================================
 # 统一模型后端（NEXT.md 第三项改进）
 # -----------------------------------------------------------------------------
 # 这里的 name/model 优先于上面各段的旧键；命令行 --set 的优先级最高。

@@ -117,6 +117,12 @@ python scripts/eval_cpcer.py   --run outputs/xxx --ref annot/L6_congcong_标注_
 python scripts/make_audit_table.py          # 逐行评审 HTML（对/判错/并句致错/漏句四色）
 python scripts/summarize_plain_eval.py      # 多版本汇总
 
+# 端到端分人轨道（P1，MOSS-Transcribe-Diarize）：一次解码同时给时间/说话人/文本
+python scripts/run_mtd.py --audio data/lecture/L6_congcong.mp3 --out outputs/l6_mtd \
+    --hotwords "朱自清, 匆匆, 一去不复返"
+#   -> 产物与主链同口径，可直接用上面两条评审命令；整课约 13 min、显存 4.7 GB
+#   -> 文本默认取 mtd.align_run 指向的主链运行（字级时间戳落段），也可 --set mtd.text_backend=mtd
+
 # 网页端（旧版 Gradio 回退入口）
 python -m src.app.webapp --config configs/base.yaml
 # 打开 http://127.0.0.1:7860
@@ -182,6 +188,7 @@ src/
                   独立声学时间轴（timeline.py）与接缝重识别（boundary_decode.py）
   enhance/        改进点 C：SNR 估计、谱减、门控与回退判据
   asr/            识别后端抽象（mock / Paraformer / Whisper）与句级片段结构
+  mtd/            端到端分人轨道（parse 解析 / backend 滑窗 / merge 标签归并 / pipeline 编排）
   alignment/      改进点 D：强制对齐（asr_timestamp / acoustic / ctc）
   backends/       改进点 F：后端注册表、能力描述、设备与许可证元信息
   runtime/        改进点 G：内容寻址缓存、批处理、显存与峰值统计
@@ -191,7 +198,7 @@ src/
   app/            M6 Gradio 页面与统一绘图风格
   pipeline.py     六层编排（含耗时、RTF、显存记录、对齐/重叠/可追溯元信息）
 scripts/           数据生成、单条流水线、批量实验（E1–E11）、制表、对齐基准与诊断
-tests/             单元/集成测试（pytest，177 条）
+tests/             单元/集成测试（pytest，188 条）
 tools/mdreport/    md → DOCX 排版工具（最终报告交付用）
 docs/              全部文档
   PLAN.md          项目计划书
@@ -233,6 +240,7 @@ work/              临时调试中间产物（不入库）
 | 语义校正（两轮 LLM） | ⚠️ 实验性 | `src/semantic/`：第一轮全局审查只报问题、本地筛选、第二轮局部校正（keep/relabel/split/clean/uncertain）、约束校验失败即回退；`semantic.enabled` 默认关闭，mock provider 仅用于联调 |
 | M6 网页端 | ✅ 可用 | Gradio 6.32 实机验证（构建、启动、处理、四图渲染） |
 | 边界复核与接缝重识别 | ✅ 可用 | `metrics/boundary_review.py`：独立声学时间轴 + 短话轮复核；`speaker/boundary_decode.py`：换人边界局部重识别（L6 配置启用，默认关闭） |
+| 端到端分人轨道（P1） | ⚠️ 可选 | `src/mtd/`：MOSS-Transcribe-Diarize 一次解码出时间/说话人/文本，文本默认走两遍法 `align`（取主链字级时间戳）；`mtd.enabled` 默认关闭。L6 行级角色 85.9%、并句致错 32、CER 4.64%、cpCER 79.0%；RTF 0.33、显存 4.7 GB |
 | 评测 | ✅ 可用 | DER（含三项分解 + excluding/including 双口径）、CER、cpCER、边界 F1、IoU、重叠 P/R/F1；另有不依赖时间轴的文本口径（文本锚定、分角色拼接字面准确率、非并句行正确率） |
 | 实验脚本 | ✅ 可用 | E1–E6 编排/汇总/制表；E7–E11 扩展实验与报告生成 |
 
