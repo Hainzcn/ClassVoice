@@ -1,0 +1,332 @@
+{
+ "l6_cur_default": {
+  "run": "l6_cur_default",
+  "ref_lines": 314,
+  "hyp_utt": 258,
+  "hyp_chars": 4481,
+  "pairs": 281,
+  "coverage": 0.8949,
+  "acc": 0.847,
+  "err": 43,
+  "merge_err": 36,
+  "pure_err": 7,
+  "teacher": 0.8525,
+  "n_teacher": 183,
+  "student": 0.8367,
+  "n_student": 98,
+  "missed": 33,
+  "missed_chars": 105,
+  "cer": 0.041,
+  "pure_list": [
+   {
+    "line": 120,
+    "ref": "我读前半句。",
+    "ref_role": "t",
+    "hyp": "我读前半句。",
+    "hyp_role": "s"
+   },
+   {
+    "line": 146,
+    "ref": "好多次手再来",
+    "ref_role": "t",
+    "hyp": "好，多次手再来。",
+    "hyp_role": "s"
+   },
+   {
+    "line": 184,
+    "ref": "斜钩舒展，最后一笔是点。拿起笔在生字后边写一写。",
+    "ref_role": "s",
+    "hyp": "最后一笔是点拿起笔在生字后边写一写。",
+    "hyp_role": "t"
+   },
+   {
+    "line": 219,
+    "ref": "他读的怎么样？",
+    "ref_role": "t",
+    "hyp": "她读的怎么样？",
+    "hyp_role": "s"
+   },
+   {
+    "line": 220,
+    "ref": "很有感情，你听出了什么？",
+    "ref_role": "t",
+    "hyp": "很有感情，你听出了什么？",
+    "hyp_role": "s"
+   },
+   {
+    "line": 235,
+    "ref": "他做了哪些事情？",
+    "ref_role": "t",
+    "hyp": "他做了哪些事情？",
+    "hyp_role": "s"
+   },
+   {
+    "line": 281,
+    "ref": "请你。",
+    "ref_role": "t",
+    "hyp": "请你。",
+    "hyp_role": "s"
+   }
+  ],
+  "cer_old_ref": 0.0824,
+  "acc_old_ref": 0.8652,
+  "pairs_old_ref": 267
+ },
+ "l6_seam_on": {
+  "run": "l6_seam_on",
+  "ref_lines": 314,
+  "hyp_utt": 258,
+  "hyp_chars": 4481,
+  "pairs": 280,
+  "coverage": 0.8917,
+  "acc": 0.8464,
+  "err": 43,
+  "merge_err": 36,
+  "pure_err": 7,
+  "teacher": 0.8516,
+  "n_teacher": 182,
+  "student": 0.8367,
+  "n_student": 98,
+  "missed": 34,
+  "missed_chars": 112,
+  "cer": 0.0417,
+  "pure_list": [
+   {
+    "line": 120,
+    "ref": "我读前半句。",
+    "ref_role": "t",
+    "hyp": "我读前半句。",
+    "hyp_role": "s"
+   },
+   {
+    "line": 146,
+    "ref": "好多次手再来",
+    "ref_role": "t",
+    "hyp": "好，多次手再来。",
+    "hyp_role": "s"
+   },
+   {
+    "line": 184,
+    "ref": "斜钩舒展，最后一笔是点。拿起笔在生字后边写一写。",
+    "ref_role": "s",
+    "hyp": "最后一笔是点拿起笔在生字后边写一写。",
+    "hyp_role": "t"
+   },
+   {
+    "line": 219,
+    "ref": "他读的怎么样？",
+    "ref_role": "t",
+    "hyp": "她读的怎么样？",
+    "hyp_role": "s"
+   },
+   {
+    "line": 220,
+    "ref": "很有感情，你听出了什么？",
+    "ref_role": "t",
+    "hyp": "很有感情，你听出了什么？",
+    "hyp_role": "s"
+   },
+   {
+    "line": 235,
+    "ref": "他做了哪些事情？",
+    "ref_role": "t",
+    "hyp": "他做了哪些事情？",
+    "hyp_role": "s"
+   },
+   {
+    "line": 281,
+    "ref": "请你。",
+    "ref_role": "t",
+    "hyp": "请你。",
+    "hyp_role": "s"
+   }
+  ],
+  "cer_old_ref": null
+ },
+ "l6_base57": {
+  "run": "l6_base57",
+  "ref_lines": 314,
+  "hyp_utt": 292,
+  "hyp_chars": 4299,
+  "pairs": 272,
+  "coverage": 0.8662,
+  "acc": 0.864,
+  "err": 37,
+  "merge_err": 24,
+  "pure_err": 13,
+  "teacher": 0.8539,
+  "n_teacher": 178,
+  "student": 0.883,
+  "n_student": 94,
+  "missed": 42,
+  "missed_chars": 259,
+  "cer": 0.0725,
+  "pure_list": [
+   {
+    "line": 3,
+    "ref": "请坐",
+    "ref_role": "t",
+    "hyp": "请坐",
+    "hyp_role": "s"
+   },
+   {
+    "line": 4,
+    "ref": "孩子们，今天我们一起来学习朱自清先生写的一篇散文，匆",
+    "ref_role": "t",
+    "hyp": "今天我们一起来学习朱自清先生写的一篇",
+    "hyp_role": "s"
+   },
+   {
+    "line": 81,
+    "ref": "是的。",
+    "ref_role": "t",
+    "hyp": "是的，",
+    "hyp_role": "s"
+   },
+   {
+    "line": 99,
+    "ref": "很好，请坐。",
+    "ref_role": "t",
+    "hyp": "很好，请坐。",
+    "hyp_role": "s"
+   },
+   {
+    "line": 120,
+    "ref": "我读前半句。",
+    "ref_role": "t",
+    "hyp": "我读前半句。",
+    "hyp_role": "s"
+   },
+   {
+    "line": 146,
+    "ref": "好多次手再来",
+    "ref_role": "t",
+    "hyp": "好，多次手再来。",
+    "hyp_role": "s"
+   },
+   {
+    "line": 159,
+    "ref": "且诉应该有掌声啊，",
+    "ref_role": "t",
+    "hyp": "且速应该有掌声啊，哪",
+    "hyp_role": "s"
+   },
+   {
+    "line": 184,
+    "ref": "斜钩舒展，最后一笔是点。拿起笔在生字后边写一写。",
+    "ref_role": "s",
+    "hyp": "最后一笔是点拿起笔在生字后边写一写。",
+    "hyp_role": "t"
+   },
+   {
+    "line": 219,
+    "ref": "他读的怎么样？",
+    "ref_role": "t",
+    "hyp": "她读的怎么样？",
+    "hyp_role": "s"
+   },
+   {
+    "line": 220,
+    "ref": "很有感情，你听出了什么？",
+    "ref_role": "t",
+    "hyp": "很有感情，你听出了什么？",
+    "hyp_role": "s"
+   },
+   {
+    "line": 235,
+    "ref": "他做了哪些事情？",
+    "ref_role": "t",
+    "hyp": "他做了哪些事情？",
+    "hyp_role": "s"
+   },
+   {
+    "line": 240,
+    "ref": "请你",
+    "ref_role": "t",
+    "hyp": "请你",
+    "hyp_role": "s"
+   },
+   {
+    "line": 281,
+    "ref": "请你。",
+    "ref_role": "t",
+    "hyp": "请你。",
+    "hyp_role": "s"
+   }
+  ],
+  "cer_old_ref": 0.0547,
+  "acc_old_ref": 0.875,
+  "pairs_old_ref": 264
+ },
+ "l6_mid_bd9": {
+  "run": "l6_mid_bd9",
+  "ref_lines": 314,
+  "hyp_utt": 256,
+  "hyp_chars": 4481,
+  "pairs": 281,
+  "coverage": 0.8949,
+  "acc": 0.8363,
+  "err": 46,
+  "merge_err": 39,
+  "pure_err": 7,
+  "teacher": 0.847,
+  "n_teacher": 183,
+  "student": 0.8163,
+  "n_student": 98,
+  "missed": 33,
+  "missed_chars": 105,
+  "cer": 0.0415,
+  "pure_list": [
+   {
+    "line": 120,
+    "ref": "我读前半句。",
+    "ref_role": "t",
+    "hyp": "我读前半句。",
+    "hyp_role": "s"
+   },
+   {
+    "line": 146,
+    "ref": "好多次手再来",
+    "ref_role": "t",
+    "hyp": "好，多次手再来。",
+    "hyp_role": "s"
+   },
+   {
+    "line": 184,
+    "ref": "斜钩舒展，最后一笔是点。拿起笔在生字后边写一写。",
+    "ref_role": "s",
+    "hyp": "最后一笔是点拿起笔在生字后边写一写。",
+    "hyp_role": "t"
+   },
+   {
+    "line": 219,
+    "ref": "他读的怎么样？",
+    "ref_role": "t",
+    "hyp": "她读的怎么样？",
+    "hyp_role": "s"
+   },
+   {
+    "line": 220,
+    "ref": "很有感情，你听出了什么？",
+    "ref_role": "t",
+    "hyp": "很有感情，你听出了什么？",
+    "hyp_role": "s"
+   },
+   {
+    "line": 235,
+    "ref": "他做了哪些事情？",
+    "ref_role": "t",
+    "hyp": "他做了哪些事情？",
+    "hyp_role": "s"
+   },
+   {
+    "line": 281,
+    "ref": "请你。",
+    "ref_role": "t",
+    "hyp": "请你。",
+    "hyp_role": "s"
+   }
+  ],
+  "cer_old_ref": null
+ }
+}

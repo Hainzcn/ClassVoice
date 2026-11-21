@@ -27,3 +27,8 @@ python scripts/visualize_pipeline.py `
 脚本默认同时生成同名 `.json` 清单，记录运行目录、时间范围和图中阶段。若已经有一次完整运行，可以传 `--run-dir` 直接绘图，不会重新加载模型。
 
 为支持离线绘图，主流程现在额外保存 `vad.json` 和 `asr_segments.json`；这两个文件只记录时间轴事实，不改变识别结果。
+
+**尚未入图的两层。** 独立声学时间轴（`speaker.timeline.enabled=true` 时另存 `diarization_acoustic.rttm`）
+与短话轮边界复核 / 接缝重识别（结果写在 `metrics.json` 的 `quality.boundary_review`）目前只在数据层落盘，
+没有对应的图行。要查这两层，直接读 RTTM 与 `quality.boundary_review` 的逐条 `changes`，或看
+`tests/test_boundary_decode.py` 里的最小复现样例。

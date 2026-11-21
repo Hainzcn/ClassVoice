@@ -1,0 +1,40 @@
+{
+  "run": "l6_seam_on",
+  "ref": "L6_congcong_标注_简表.txt",
+  "n_ref_lines": 314,
+  "n_ref_aside": 0,
+  "n_hyp_utt": 258,
+  "n_aligned": 280,
+  "coverage": 0.8917,
+  "role_acc": 0.8464,
+  "n_role_err": 43,
+  "confusion": {
+    "teacher->teacher": 155,
+    "student->student": 82,
+    "student->teacher": 16,
+    "teacher->student": 27
+  },
+  "n_missed_ref": 34,
+  "missed_chars": 112,
+  "n_extra_hyp": 37,
+  "extra_chars": 515,
+  "cer": 0.0417,
+  "cer_n_char": 4096,
+  "n_merge_turn": 33,
+  "missed_examples": [
+    "老师好",
+    "没有",
+    "孩子们，匆什么意思？请你。",
+    "斜斜",
+    "白白",
+    "渐"
+  ],
+  "extra_examples": [
+    "拿起笔认认这一点。",
+    "请你",
+    "默呦。",
+    "请你",
+    "对头层层。",
+    "头涔涔泪潸潸呢？"
+  ]
+}

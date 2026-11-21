@@ -1,0 +1,54 @@
+{
+ "l6_base57": {
+  "pairs": 272,
+  "acc": 0.864,
+  "err": 37,
+  "solo_acc": 0.9339,
+  "n_solo": 227,
+  "merge_rows": 45,
+  "mixed_sent": 18,
+  "merge_err": 22,
+  "leak_student_to_teacher": 82,
+  "leak_teacher_to_student": 46,
+  "pollute": 3.12
+ },
+ "l6_mid_bd9": {
+  "pairs": 281,
+  "acc": 0.8363,
+  "err": 46,
+  "solo_acc": 0.9634,
+  "n_solo": 191,
+  "merge_rows": 90,
+  "mixed_sent": 36,
+  "merge_err": 39,
+  "leak_student_to_teacher": 95,
+  "leak_teacher_to_student": 110,
+  "pollute": 5.0
+ },
+ "l6_cur_default": {
+  "pairs": 281,
+  "acc": 0.847,
+  "err": 43,
+  "solo_acc": 0.9646,
+  "n_solo": 198,
+  "merge_rows": 83,
+  "mixed_sent": 33,
+  "merge_err": 36,
+  "leak_student_to_teacher": 90,
+  "leak_teacher_to_student": 108,
+  "pollute": 4.83
+ },
+ "l6_seam_on": {
+  "pairs": 280,
+  "acc": 0.8464,
+  "err": 43,
+  "solo_acc": 0.9645,
+  "n_solo": 197,
+  "merge_rows": 83,
+  "mixed_sent": 33,
+  "merge_err": 36,
+  "leak_student_to_teacher": 90,
+  "leak_teacher_to_student": 108,
+  "pollute": 4.83
+ }
+}

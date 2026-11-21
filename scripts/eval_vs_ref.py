@@ -106,6 +106,46 @@ def main() -> None:
             w_ok += u["end"] - u["start"]
         role_conf[(best["role"], hyp)] += 1
 
+    # ---------- 3d. 文本锚定的角色正确率 ----------
+    # 上面的分段级口径靠"时间重叠最大"配对，而真源的时间轴来自旧版切句；新版一旦
+    # 移动了句界（对齐保留停顿、局部换人复核重切），配对就会跟着漂，错的其实是尺子。
+    # 这里改用**文本**配对：对每个参考分段，找包含它字符双连字最多的系统句。
+    # 只统计能配上（覆盖率 ≥ 阈值）的分段，因此它度量的是"认出来的那句话给了谁"，
+    # 与时间轴漂移无关。配不上的分段单列，代表系统没产出这段文字。
+    def bigrams(s: str) -> set[str]:
+        return {s[i:i + 2] for i in range(len(s) - 1)} if len(s) >= 2 else {s}
+
+    hyp_text = [(u, bigrams(normalize_text(u["text"]))) for u in utts]
+    MATCH_MIN = 0.5
+    txt_ok = txt_all = 0
+    txt_nomatch = 0
+    txt_nomatch_ex: list[str] = []
+    for r in ref_utts:
+        rb = bigrams(normalize_text(r["text"]))
+        if not rb:
+            continue
+        best, best_score = None, 0.0
+        for u, hb in hyp_text:
+            if not hb:
+                continue
+            score = len(rb & hb) / len(rb)
+            if score > best_score:
+                best, best_score = u, score
+        if best is None or best_score < MATCH_MIN:
+            txt_nomatch += 1
+            if len(txt_nomatch_ex) < 8:
+                txt_nomatch_ex.append(r["text"][:16])
+            continue
+        txt_all += 1
+        txt_ok += role_of(best["speaker"], teacher) == r["role"]
+    text_match = {
+        "acc": round(txt_ok / max(1, txt_all), 4),
+        "n_matched": txt_all,
+        "n_nomatch": txt_nomatch,
+        "nomatch_ex": txt_nomatch_ex,
+        "match_min": MATCH_MIN,
+    }
+
     # ---------- 3. 文本：整篇 CER + 分角色 CER ----------
     hyp_all = normalize_text("".join(u["text"] for u in utts))
     ref_all = normalize_text("".join(p["text"] for g in ref_groups
@@ -146,19 +186,21 @@ def main() -> None:
     part_ok = part_all = 0
     part_conf: Counter[tuple[str, str]] = Counter()
     part_miss: list[dict] = []
+    # 逐参考分段先算一次"覆盖最多的系统句"，再按不同口径聚合——避免为每个子集
+    # 重复一遍 O(n_ref × n_hyp) 的双层循环。
+    per_ref: list[dict] = []
     for r in ref_utts:
-        mid = 0.5 * (r["start"] + r["end"])
         best, best_ov = None, 0.0
         for u in utts:
             ov = overlap(u["start"], u["end"], r["start"], r["end"])
             if ov > best_ov:
                 best, best_ov = u, ov
-        if best is None or best_ov <= 0:
-            part_all += 1
+        hyp_role = role_of(best["speaker"], teacher) if (best is not None and best_ov > 0) else None
+        per_ref.append({"r": r, "hyp": hyp_role})
+        part_all += 1
+        if hyp_role is None:
             part_miss.append({"text": r["text"][:20], "ref": r["role"], "hyp": None})
             continue
-        hyp_role = role_of(best["speaker"], teacher)
-        part_all += 1
         if hyp_role == r["role"]:
             part_ok += 1
         else:
@@ -169,19 +211,45 @@ def main() -> None:
     # 分段级还有一版"剔除拆分组"（approx_time）的口径：人工把一句话拆给两个人后，
     # 系统一句必然只能对上一半，这部分不公平，单列出来便于跨课比较。
     solid_ok = solid_all = 0
-    for r in ref_utts:
-        if r.get("approx_time"):
-            continue
-        best, best_ov = None, 0.0
-        for u in utts:
-            ov = overlap(u["start"], u["end"], r["start"], r["end"])
-            if ov > best_ov:
-                best, best_ov = u, ov
-        if best is None or best_ov <= 0:
-            solid_all += 1
+    for row in per_ref:
+        if row["r"].get("approx_time"):
             continue
         solid_all += 1
-        solid_ok += role_of(best["speaker"], teacher) == r["role"]
+        solid_ok += row["hyp"] == row["r"]["role"]
+
+    # 3c. 真源可信度分层。L6 的 302 个参考分段里只有 52 组是人工逐句核过的，
+    # 其余由 L6_role_model.json 依"系统文本 + 手机转写 + 话轮结构"三路判读填写。
+    # 与参考不符不一定等于系统错，所以按可信度分层再报一次，用来给出测量下界：
+    #   human      —— 人工核对组，最接近真值；
+    #   notlowconf —— 去掉 18 个模型自评低置信组后的主体。
+    # 两个子集都还带 approx_time 的拆分组，故与 solid 口径不可直接相加。
+    prov = ref.get("provenance") or {}
+    gprov: dict[int, str] = {}
+    for g in ref_groups:
+        if "provenance" in g:
+            gprov[int(g["index"])] = g["provenance"]
+    lowconf = set(int(i) for i in (prov.get("model_low_conf") or []))
+    human_ok = human_all = hc_ok = hc_all = 0
+    for row in per_ref:
+        gidx = int(row["r"].get("group", -1))
+        ok = row["hyp"] == row["r"]["role"]
+        if gprov.get(gidx, "human") == "human":
+            human_all += 1
+            human_ok += ok
+        if gidx not in lowconf:
+            hc_all += 1
+            hc_ok += ok
+    ref_trust = None
+    if prov:
+        ref_trust = {
+            "human_groups": prov.get("human_groups"),
+            "model_groups": prov.get("model_groups"),
+            "n_low_conf": len(lowconf),
+            "role_part_acc_human": round(human_ok / max(1, human_all), 4),
+            "n_human": human_all,
+            "role_part_acc_highconf": round(hc_ok / max(1, hc_all), 4),
+            "n_highconf": hc_all,
+        }
 
     # ---------- 4. 断句 ----------
     # 真源的分组边界来自被评测的那次分段，所以"并句/切句"在 baseline 上恒为 0，
@@ -257,6 +325,8 @@ def main() -> None:
         "role_part_n_solid": solid_all,
         "role_part_confusion": {f"ref{k[0]}_hyp{k[1]}": v for k, v in part_conf.items()},
         "role_part_wrong": part_miss[:12],
+        "ref_trust": ref_trust,
+        "role_text_match": text_match,
         "cer_all": round(cer_all, 4),
         "cer_role": cer_role,
         "segmentation": {
@@ -292,6 +362,13 @@ def main() -> None:
           f" | 剔除人工拆分组后 {result['role_part_acc_solid']:.1%}"
           f"（{solid_ok}/{solid_all}）"
           f" | 混淆 {result['role_part_confusion']}")
+    if ref_trust:        print(f"  真源可信度分层：人工核对组 {ref_trust['role_part_acc_human']:.1%}"
+              f"（{round(ref_trust['role_part_acc_human']*ref_trust['n_human'])}/{ref_trust['n_human']}）"
+              f" | 剔除 {ref_trust['n_low_conf']} 个低置信模型组后 "
+              f"{ref_trust['role_part_acc_highconf']:.1%}（{ref_trust['n_highconf']} 段）"
+              f" | 真源构成 人工 {ref_trust['human_groups']} 组 / 模型判读 {ref_trust['model_groups']} 组")
+    print(f"  文本锚定角色正确率 {text_match['acc']:.1%}"
+          f"（配对 {text_match['n_matched']} 段，配不上 {text_match['n_nomatch']} 段）")
     print(f"  CER 整篇 {result['cer_all']:.2%} | 教师侧 {cer_role['teacher']:.2%} | 学生侧 {cer_role['student']:.2%}")
     print(f"  断句 跨角色句 {cross_role}/{len(utts)} ({cross_role/max(1,len(utts)):.1%})"
           f" | 短句 {short_utt} | 句数 {len(utts)} vs 参考分段 {len(ref_utts)}")

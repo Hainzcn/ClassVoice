@@ -100,6 +100,10 @@ reports/assets/table_E1.md|.csv, fig_E1.png
 | MISS / FA / CONF | 漏检 / 虚警 / 说话人混淆，均以参考语音时长为分母 | 越低越好 |
 | CER | 字符级编辑距离 / 参考字数（去标点） | 越低越好 |
 | cpCER | 按说话人拼接后的编辑距离 / 参考总字数 | 越低越好 |
+| 分角色拼接字面准确率 | 1 − cpCER（同一角色名下的字与真源同类字直接比），归属错误双倍计入 | 越高越好 |
+| 文本锚定角色正确率 | 按字符双连字匹配最相似系统句后比对角色，不依赖时间轴 | 越高越好 |
+| 非并句行角色正确率 | 扣除"所配系统句含另一角色文本"的行后的行级正确率 | 越高越好；分类能力的口径 |
+| 并句致错 / 跨角色并句 | 因一句内含两人而判错的行数 / 句子数 | 越低越好；切分能力的口径 |
 | 边界 F1 | 边界点 ±200 ms 一对一匹配的 F1 | 越高越好 |
 | boundary_inside_ratio | 块边界落在语音内部的占比（不依赖 ASR 的分块质量证据） | 越低越好 |
 | RTF | 墙钟时间 / 音频时长 | 越低越好（R5 要求 ≤ 1/3） |
@@ -117,7 +121,7 @@ reports/assets/table_E1.md|.csv, fig_E1.png
 | E5 识别模型 | ✅ **已出数**（见 5.5）：Paraformer 2.43% vs SenseVoice 12.52%（同分块） |
 | E6 端到端效率 | ✅ **已出数**：L5 40.5 min，RTF 0.078（含句级重聚与切句）、显存峰值 3384 MB（R5 ≤1/3、R6 ≤8 GB 均达标） |
 | 真实模型联调 | ✅ 全部真实后端（FSMN-VAD / CAM++ / Paraformer / CT-Punc） |
-| 人工标注子集 | ✅ L5《二泉映月》190 段（`annot/L5_erquan/`）；L6 待标 |
+| 人工标注子集 | ✅ L5《二泉映月》190 段（`annot/L5_erquan/`）；L6 已逐行精校 314 行（`annot/L6_congcong_标注_简表.txt`） |
 
 > 全部数值来自 L5 全课（40.5 min）+ 真实后端 + 人工精校 190 段真源。
 > 参与对比的运行：`outputs/L5_reseg`（当前默认配置）、`outputs/exp_E1_fix30`、
@@ -267,6 +271,51 @@ L5 之外没有第二份人工真源，于是用三路信息拼了一份：人�
 **再次指向 1–3 s 短句**，与 L5 一致。
 
 原始记录：`reports/L6_congcong.md`、`reports/eval_L6_congcong.json`、`annot/L6_congcong/ref.json`。
+
+## 5.7 L6 四版本优化对照（精校真源，2026-11-22）
+
+这一节是"跨版本怎么比"的样板，也是本项目口径结论的来源。
+
+**真源。** `annot/L6_congcong_标注_简表.txt`，314 行，一行一句，`1`/`2` 前缀表示教师/学生，
+不含时间戳。它由作者按录音逐句校订，**不由任何一次运行的输出预填**——早期 302 段真源正是
+由旧运行转写预填的，残留错误与旧版本同向，导致 CER 排序反转（详见 ARCHITECTURE 4 节与
+`reports/L6_评审_精校真源.md`）。
+
+**运行。** 同一音频、同一后端（CAM++ / fsmn-vad / Paraformer-large / CT-Punc），四个代码版本：
+
+| 版本 | 代码 | 累计改动 |
+|---|---|---|
+| V0 | `57c21c4`（独立 worktree `work/base57`） | — |
+| V1 | `bd92566` | 句级重聚门控、混合话轮多次切换、保留真实停顿、空档补识别 |
+| V2 | 当前工作区默认配置 | 加不确定归属标记、短话轮复核 |
+| V3 | `configs/L6_boundary_review.yaml` | 再加接缝局部重识别 |
+
+**打分。** 三个脚本，都是文本口径，不看时间：
+
+```bash
+python scripts/eval_plain_ref.py --run outputs/l6_cur_default --json-out reports/eval_plain_l6_cur_default.json
+python scripts/eval_cpcer.py     --run outputs/l6_cur_default --json-out reports/cpcer_l6_cur_default.json
+python scripts/make_audit_table.py     # 逐行四色评审表 reports/L6_评审_逐行.html
+python scripts/summarize_plain_eval.py > reports/eval_plain_summary.json
+```
+
+**结果**（`reports/plain_bench.json`、`reports/cpcer_l6_*.json`）：
+
+| 指标 | V0 | V1 | V2 | V3 |
+|---|---|---|---|---|
+| 分角色拼接字面准确率 | 77.4% | 82.0% | 82.3% | **82.5%** |
+| 非并句行角色正确率 | 92.9% | 95.4% | **95.6%** | 95.6% |
+| 独立判错（行） | 13 | 7 | 7 | **7** |
+| 端到端行级正确率 | **86.4%** | 83.6% | 84.7% | 84.6% |
+| 跨角色并句（句） | **18** | 36 | 33 | 33 |
+| 整篇 CER | 7.25% | 4.15% | **4.10%** | 4.17% |
+
+**结论。** 判定能力（前两行）上升，切分粒度（后两行）下降，错误总量 79→76 行基本持平。
+所以报告里成组报数、分开归因，不把"端到端行级"当唯一结论。
+
+**注意。** V0 必须用 `git worktree` 取出 `57c21c4` 全树，不能只在 HEAD 上回滚几个文件——
+`bd92566` 已经包含第 1–4 项，回滚不彻底会得到"基线一样好"的假象。另外不要显式传
+`--config configs/base.yaml`，否则后端会静默退回 MFCC（ARCHITECTURE 5.11）。
 
 ## 6. 合成数据上的流程验证记录（仅供工程参考）
 

@@ -89,6 +89,13 @@ speaker:
     # 这个长度的音频不足以支撑"独立说话人"的判断，短段嵌入方差本身就有 0.4 上下的假距离。
     tiny_cluster_s: 8.0
     unknown_label: -1
+  timeline:
+    enabled: false      # 独立的局部声纹时间轴，可与默认聚类区间做 A/B
+    window_s: 1.4
+    hop_s: 0.35
+    min_similarity: 0.54
+    margin: 0.16
+    min_run_s: 0.7
   # 句级重聚：聚类发生在 ≤10 s 的分块单元上，单元嵌入一错，它覆盖的十几秒
   # 整段"翻面"（L5 1197 s 前后 36 s 被判给学生）。逐句重算嵌入，
   # 只有新簇声纹匹配且领先明显时才重赋标签，改动全量留痕
@@ -160,6 +167,7 @@ asr:
   max_sentence_chars: 60      # 单句最大字数，超出强制切句
   max_chars_per_cue: 32       # 单条字幕最大字数，超出则按时间等分
   mock_script_dir: data/scripts   # mock 后端的台词脚本目录（仅用于联调）
+  term_aliases: {}            # 可选等长字形映射，仅用于复核合并后的简短问句
   gap_recovery:
     enabled: true
     min_gap_s: 3.0         # 字幕空档的最小时长
@@ -269,6 +277,9 @@ runtime:
   track_memory: true
 
 metrics:
+  boundary_review:
+    enabled: true
+    speaker_seam_decode: false  # 复核同一识别片段内已有的换人边界
   # 教师角色推断：auto 走多信号加权打分（见 score_speaker_roles）；
   # spk1 固定第一个说话人（做消融时用）；none 不推断。
   teacher_role: auto

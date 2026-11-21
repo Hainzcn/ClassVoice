@@ -1,0 +1,198 @@
+{
+ "tag": "l6_seam_off",
+ "label": "L6 优化后 seam=off",
+ "run": "outputs/l6_seam_off",
+ "ref": "annot/L6_congcong/ref.json",
+ "teacher": "spk1",
+ "n_utt": 241,
+ "n_ref_groups": 279,
+ "comparable": [
+  "cer_all",
+  "cer_role",
+  "question",
+  "der.conf",
+  "turns",
+  "segmentation"
+ ],
+ "caveat": "真源时间来自旧版切句，MISS/FA/时长占比不可跨版本比较",
+ "der": {
+  "der": 19.65,
+  "miss": 3.385,
+  "fa": 7.113,
+  "conf": 9.152,
+  "n_ref_frames": 108630,
+  "ref_duration_s": 1086.3,
+  "n_ref_speakers": 2,
+  "n_hyp_speakers": 2,
+  "overlap_ratio": 0.0,
+  "mapping": {
+   "ref0": "hyp0",
+   "ref1": "hyp1"
+  },
+  "hop_s": 0.01
+ },
+ "der_collar1s": {
+  "der": 16.396,
+  "miss": 2.794,
+  "fa": 6.534,
+  "conf": 7.068,
+  "n_ref_frames": 73628,
+  "ref_duration_s": 736.28,
+  "n_ref_speakers": 2,
+  "n_hyp_speakers": 2,
+  "overlap_ratio": 0.0,
+  "mapping": {
+   "ref0": "hyp0",
+   "ref1": "hyp1"
+  },
+  "hop_s": 0.01
+ },
+ "role_label_acc_maxoverlap": 0.9138,
+ "ref_speech_s": 1086.3,
+ "role_confusion": {
+  "refteacher_hypteacher": 145,
+  "refstudent_hypteacher": 11,
+  "refstudent_hypstudent": 66,
+  "refteacher_hypstudent": 15
+ },
+ "role_part_acc": 0.8046,
+ "role_part_n": 302,
+ "role_part_acc_solid": 0.8588,
+ "role_part_n_solid": 255,
+ "role_part_confusion": {
+  "refstudent_hypteacher": 34,
+  "refteacher_hypstudent": 23
+ },
+ "role_part_wrong": [
+  {
+   "text": "老师好",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 10.7
+  },
+  {
+   "text": "匆匆",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 25.6
+  },
+  {
+   "text": "没有",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 51.8
+  },
+  {
+   "text": "请你",
+   "ref": "teacher",
+   "hyp": null
+  },
+  {
+   "text": "匆匆",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 125.4
+  },
+  {
+   "text": "匆匆",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 128.2
+  },
+  {
+   "text": "哎，真好意思有差别，读的节奏也不一样。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 151.9
+  },
+  {
+   "text": "茫茫然",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 398.4
+  },
+  {
+   "text": "茫茫然，匆匆零伶俐俐，还有",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 401.6
+  },
+  {
+   "text": "赤裸裸啊，还有白谢哦，是的哦，还吗？",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 412.0
+  },
+  {
+   "text": "斜斜",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 421.6
+  },
+  {
+   "text": "白白",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 427.9
+  }
+ ],
+ "ref_trust": {
+  "human_groups": 52,
+  "model_groups": 227,
+  "n_low_conf": 18,
+  "role_part_acc_human": 0.7273,
+  "n_human": 99,
+  "role_part_acc_highconf": 0.7986,
+  "n_highconf": 288
+ },
+ "role_text_match": {
+  "acc": 0.8546,
+  "n_matched": 282,
+  "n_nomatch": 20,
+  "nomatch_ex": [
+   "孩子们，匆什么意思？请你。",
+   "赤裸裸啊，还有白谢哦，是的哦，还",
+   "好，还有，请你来",
+   "哦，找对了，请你。",
+   "白白",
+   "渐",
+   "默",
+   "斜"
+  ],
+  "match_min": 0.5
+ },
+ "cer_all": 0.0834,
+ "cer_role": {
+  "teacher": 0.1386,
+  "student": 0.2039
+ },
+ "segmentation": {
+  "n_utt": 241,
+  "n_ref_groups": 279,
+  "cross_role_utt": 41,
+  "cross_role_ratio": 0.1701,
+  "short_utt": 23,
+  "covered_by": {
+   "teacher+student": 41,
+   "teacher": 137,
+   "student": 59,
+   "none": 4
+  }
+ },
+ "question": {
+  "tp": 48,
+  "fp": 39,
+  "fn": 6,
+  "precision": 0.5517,
+  "recall": 0.8889,
+  "n_ref": 54,
+  "n_hyp": 76
+ },
+ "turns": {
+  "system": 100,
+  "ref": 160
+ },
+ "rtf": 0.0574,
+ "gpu_mb": 3168.5,
+ "split_at_turn": 11
+}

@@ -368,6 +368,62 @@ process_request(..., model=dict) -> tuple            # 新增 model 参数，其
 任何输出文件；`_fail_fast_on_missing_key` 在真 provider 缺密钥时立即抛错，
 **不静默降级成 mock**。`tests/test_webapp_model_config.py` 里有逐字节搜索产物的断言。
 
+## §14 边界复核、独立时间轴与接缝重识别
+
+三处实现分属三个模块，但共享同一契约：**只在已有换人边界附近动作，不新造说话人，
+不越过相邻句**。
+
+```python
+# src/speaker/timeline.py
+refine_timeline(audio, sample_rate, units, labels, embeddings, embedder, *,
+                window_s=1.4, hop_s=0.35, min_similarity=0.54,
+                margin=0.16, min_run_s=0.7) -> tuple[list[Turn], dict]
+# 第二个返回值 stats 记录切分次数、被拒次数与覆盖不足段数
+
+# src/metrics/boundary_review.py
+review_boundaries(utterances, audio, sample_rate, embedder, centroids, *,
+                  particles=None, prefixes=None, transcribe=None,
+                  term_aliases=None, max_retries=6) -> tuple[list[Utterance], list[dict]]
+# 第二项为逐条改动日志，写入 metrics.quality.boundary_review
+
+# src/speaker/boundary_decode.py
+revise_speaker_seams(utterances, source_spans, audio, sample_rate, embedder,
+                     centroids, transcribe, *, regions=(), transcribe_ctc=None,
+                     particles=None, prefixes=None) -> tuple[list[Utterance], list[dict]]
+# 每条改动含 applied / reason / 前后时间与文本，未采纳的记 reason
+```
+
+契约：
+
+1. `refine_timeline` 的输入 `labels` 必须来自同一批 `embeddings`，否则拒跑；
+   覆盖不足的段标 `unknown`，**不得**按最近回合回填（回填会制造高置信度的错标）。
+2. `review_boundaries` 只处理 `_timed(u)` 且说话人已在 `centroids` 中的句子；
+   返回列表与输入等长或仅做句内拆分，`original` 文本拼回去要等于输入文本；
+   `term_aliases`（课文词表）只作用于复核命中的简短问句，不参与角色判定。
+3. `revise_speaker_seams` 只在 `speaker_seam_decode=true` 时被调用，且仅处理
+   "同一 ASR 跨度内被切开"的相邻异人句对；新时间戳越过左/右邻句、或文本拼回不还原
+   原文时，本次改动不采纳并记 `reason`，主链路沿用原结果（失败即降级）。
+
+评测脚本的契约（不属库代码，但接口同样固定）：
+
+```python
+# scripts/eval_plain_ref.py
+load_plain_ref(path) -> (list[{role, text}], n_aside)   # 只认 "1/2 空格 文本"，# 行为注释
+load_run(run_dir, teacher) -> list[{start, end, text, role}]
+align(ref, hyp, match_min) -> list[(i, j)]              # 字符双连字单调 DP，允许多行对一句
+cer_by_role(ref, hyp) -> dict                          # 每角色 sub/del/ins/dist/acc/recall
+evaluate(ref_path, run_dir, teacher, match_min) -> dict # acc / solo_acc / merge_err / cer / coverage
+
+# scripts/eval_cpcer.py
+cpcer(ref, hyp) -> dict    # 每角色 ref_chars/hyp_chars/sub/del/ins/dist/cpcer/acc/recall + overall
+```
+
+两脚本都只接受 `--ref/--run/--teacher/--json-out`（`eval_plain_ref` 另有 `--match-min`），
+默认真源为 `annot/L6_congcong_标注_简表.txt`，默认 `--teacher spk1`。
+
+`eval_plain_ref.py` 的对齐必须满足：得分低于 `match_min` 的配对一律丢弃，
+回溯不得"凭位置兜底"造配对（曾因此把零匹配算成匹配）。
+
 ---
 
 ## 附：改动检查清单

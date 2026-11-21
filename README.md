@@ -107,6 +107,12 @@ python scripts/align_ref.py --run outputs/xxx        # 真源对齐到该次运�
 python scripts/eval_vs_ref.py --run outputs/xxx --ref annot/L5_erquan/ref_aligned.json
 python scripts/compare_runs.py reports/eval_A.json reports/eval_B.json --out reports/opt_compare.md
 
+# 精校真源上的文本口径（不依赖时间轴，跨版本比较用这一套）
+python scripts/eval_plain_ref.py --run outputs/xxx --ref annot/L6_congcong_标注_简表.txt
+python scripts/eval_cpcer.py   --run outputs/xxx --ref annot/L6_congcong_标注_简表.txt
+python scripts/make_audit_table.py          # 逐行评审 HTML（对/判错/并句致错/漏句四色）
+python scripts/summarize_plain_eval.py      # 多版本汇总
+
 # 网页端（旧版 Gradio 回退入口）
 python -m src.app.webapp --config configs/base.yaml
 # 打开 http://127.0.0.1:7860
@@ -145,6 +151,22 @@ npm run dev
 > 范围可切到「完整课程」或「全部运行」。`simulated=true`（mock 后端）的运行
 > 与 `outputs/app/`（网页端临时上传）不会出现在列表里。
 
+### 用人工标注复核说话人话轮
+
+以相同音频分别运行正常流程和独立声学时间轴。后者使用 CAM++ 在 VAD 区间内复核换人，另存 `diarization_acoustic.rttm` 供检查。
+
+```powershell
+python scripts/run_pipeline.py --audio data/lecture/L6_congcong_50pct.mp3 --out outputs/l6_baseline --no-intermediate
+python scripts/run_pipeline.py --audio data/lecture/L6_congcong_50pct.mp3 --out outputs/l6_acoustic --no-intermediate --set speaker.timeline.enabled=true
+python scripts/eval_annotated_turns.py annot/L6_congcong/ref.json outputs/l6_baseline outputs/l6_acoustic
+```
+
+评测使用有明确时间范围的人工标注，报告角色正确、错分、未确定和未覆盖的时长占比。话轮匹配默认容差为 0.5 秒。
+
+《匆匆》可用 `--config configs/L6_boundary_review.yaml` 加载常见课文词的字形修正。该表只作用于边界复核合并的简短问句。
+
+同一识别片段里的换人位置有偏移时，可用 `--set metrics.boundary_review.speaker_seam_decode=true` 启用局部重识别。《匆匆》的配置已打开此项。它比较边界两侧的声纹，用重叠音频窗核对接缝文字，并用 SenseVoice 的 CTC 时间戳独立复核。采纳结果写入 `metrics.json` 的 `quality.boundary_review`。
+
 ## 3. 目录结构
 
 ```
@@ -152,19 +174,20 @@ configs/          基线配置与 E1–E6 实验配置（只写差异项）
 src/
   preprocess/     M1 解码、重采样、响度归一化、静音裁边、STFT
   segment/        M2 VAD（能量/ZCR、FSMN 适配）与自适应分块（改进点 A）
-  speaker/        声学特征、声纹嵌入（MFCC 超矢量 / CAM++）、分层聚类（改进点 B）、RTTM
+  speaker/        声学特征、声纹嵌入（MFCC 超矢量 / CAM++）、分层聚类（改进点 B）、RTTM、
+                  独立声学时间轴（timeline.py）与接缝重识别（boundary_decode.py）
   enhance/        改进点 C：SNR 估计、谱减、门控与回退判据
   asr/            识别后端抽象（mock / Paraformer / Whisper）与句级片段结构
   alignment/      改进点 D：强制对齐（asr_timestamp / acoustic / ctc）
   backends/       改进点 F：后端注册表、能力描述、设备与许可证元信息
   runtime/        改进点 G：内容寻址缓存、批处理、显存与峰值统计
-  metrics/        M5 结构化指标与四类导出
+  metrics/        M5 结构化指标、短话轮边界复核（boundary_review.py）与四类导出
   semantic/       两轮 LLM 语义校正（全局审查 -> 本地筛选 -> 局部校正 -> 约束重组）
   evaluate/       DER、CER、cpCER、边界 F1、重叠评测、扩展实验统一打分
   app/            M6 Gradio 页面与统一绘图风格
   pipeline.py     六层编排（含耗时、RTF、显存记录、对齐/重叠/可追溯元信息）
 scripts/           数据生成、单条流水线、批量实验（E1–E11）、制表、对齐基准与诊断
-tests/             单元/集成测试（pytest，87 条）
+tests/             单元/集成测试（pytest，177 条）
 tools/mdreport/    md → DOCX 排版工具（最终报告交付用）
 docs/              全部文档
   PLAN.md          项目计划书
@@ -173,12 +196,15 @@ docs/              全部文档
   PIPELINE_VISUALIZATION.md  多层流水线时间轴可视化用法与数据层说明
   INTERFACES.md    模块接口契约
   EXPERIMENTS.md   实验矩阵与结果口径
-  PROGRESS.md      进度记录与待办
+  PROGRESS.md      进度记录（按日期倒序）
+  NEXT_STEPS.md    交接用的下一步工作方向
   RELATED_WORK.md  相关工作与开源项目调研
   course/          课程原始要求（考核方案、报告模板）
 annot/             人工标注与真源（入库）
   L5_erquan_标注.xlsx   教师逐句精校的标注表（说话人 / 文本 / 是否提问）
   L5_erquan/            由标注表生成的评测真源：ref.json / ref.rttm / ref.txt
+  L6_congcong/          L6 真源：ref.json（302 段，带时刻）/ ref.txt / phone_ref.json（手机转写）
+  L6_congcong_标注_简表.txt/.html   逐行精校的纯文本结构表（314 行，1=老师 2=学生，无时间戳）
 data/              数据挂载点（不入库）；lecture/ 存 L1–L6 六份实录素材
 outputs/           流水线产物（不入库）
 reports/           跑测与 A/B 对比结果（入库，文档引用其数值）
@@ -202,7 +228,8 @@ work/              临时调试中间产物（不入库）
 | M5 指标 | ✅ 可用 | 时长结构、语速、提问、静默、应答延迟、话轮切换、重叠归属 |
 | 语义校正（两轮 LLM） | ⚠️ 实验性 | `src/semantic/`：第一轮全局审查只报问题、本地筛选、第二轮局部校正（keep/relabel/split/clean/uncertain）、约束校验失败即回退；`semantic.enabled` 默认关闭，mock provider 仅用于联调 |
 | M6 网页端 | ✅ 可用 | Gradio 6.32 实机验证（构建、启动、处理、四图渲染） |
-| 评测 | ✅ 可用 | DER（含三项分解 + excluding/including 双口径）、CER、cpCER、边界 F1、IoU、重叠 P/R/F1 |
+| 边界复核与接缝重识别 | ✅ 可用 | `metrics/boundary_review.py`：独立声学时间轴 + 短话轮复核；`speaker/boundary_decode.py`：换人边界局部重识别（L6 配置启用，默认关闭） |
+| 评测 | ✅ 可用 | DER（含三项分解 + excluding/including 双口径）、CER、cpCER、边界 F1、IoU、重叠 P/R/F1；另有不依赖时间轴的文本口径（文本锚定、分角色拼接字面准确率、非并句行正确率） |
 | 实验脚本 | ✅ 可用 | E1–E6 编排/汇总/制表；E7–E11 扩展实验与报告生成 |
 
 ## 5. 模型获取（国内源）

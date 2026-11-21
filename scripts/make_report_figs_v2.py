@@ -664,9 +664,83 @@ def fig_cross_lesson() -> Path:
     return save(fig, "fig4_6_cross_lesson")
 
 
+def fig_opt_ablation() -> Path:
+    """图 4-7：在精校真源上，两个不受断句影响的口径同向上升；
+    错误总量基本不变而构成改变——判错与漏句下降、并句致错上升。"""
+    tags = ["l6_base57", "l6_mid_bd9", "l6_cur_default", "l6_seam_on"]
+    xlab = ["V0\n优化前", "V1\n第 1–4 项", "V2\n第 1–6 项", "V3\n第 1–7 项"]
+    BENCH = json.loads((ROOT / "reports" / "plain_bench.json").read_text(encoding="utf-8"))
+    B = [BENCH[t] for t in tags]
+    C = [json.loads((ROOT / "reports" / f"cpcer_{t}.json").read_text(encoding="utf-8"))
+         for t in tags]
+
+    cp = [pct(c["overall"]["acc"]) for c in C]
+    solo = [pct(b["solo_acc"]) for b in B]
+    x = np.arange(len(B))
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(W, 2.58), layout="constrained")
+    fig.get_layout_engine().set(w_pad=2 / 72, h_pad=2 / 72, wspace=0.05)
+
+    # (a) 两个不受断句影响的口径同向上升
+    ax1.plot(x, solo, "-s", color=BLUE, lw=1.4, ms=3.6, zorder=3,
+             label="非并句行角色正确率（分类能力）")
+    ax1.plot(x, cp, "-o", color=HERO, lw=1.4, ms=4.0, zorder=4,
+             label="分角色拼接字面准确率（主口径）")
+    ax1.text(3.09, cp[-1], f"{cp[-1]:.1f}", color=HERO, fontsize=7,
+             va="center", ha="left", fontweight="bold")
+    ax1.text(3.09, solo[-1], f"{solo[-1]:.1f}", color=BLUE, fontsize=7,
+             va="center", ha="left", fontweight="bold")
+    ax1.annotate(f"+{cp[-1] - cp[0]:.1f} pt", xy=(1.62, 81.9), xytext=(1.02, 84.4),
+                 fontsize=6.4, color=HERO, fontweight="bold", ha="left", va="center",
+                 arrowprops=dict(arrowstyle="-|>", lw=0.6, color=HERO,
+                                 shrinkA=1, shrinkB=2, mutation_scale=6))
+    ax1.annotate(f"+{solo[-1] - solo[0]:.1f} pt", xy=(1.62, 95.6), xytext=(1.02, 91.0),
+                 fontsize=6.4, color=BLUE, fontweight="bold", ha="left", va="center",
+                 arrowprops=dict(arrowstyle="-|>", lw=0.6, color=BLUE,
+                                 shrinkA=1, shrinkB=2, mutation_scale=6))
+    ax1.set_xticks(x, xlab, fontsize=6.4)
+    ax1.set_xlim(-0.20, 3.52)
+    ax1.set_ylim(74.0, 98.4)
+    ax1.set_yticks([75, 80, 85, 90, 95])
+    ax1.set_ylabel("正确率 (%)")
+    ax1.set_title("两项不受断句影响的口径同向上升", loc="left", pad=2)
+    ax1.legend(loc="lower right", fontsize=6.1, handlelength=1.1,
+               borderaxespad=0.20, labelspacing=0.22)
+    plabel(ax1, "a")
+
+    # (b) 错误构成：总量持平，类型互换
+    cats = ["独立判错", "并句致错", "漏句"]
+    v0 = [B[0]["pure_err"], B[0]["merge_err"], B[0]["missed_lines"]]
+    v3 = [B[3]["pure_err"], B[3]["merge_err"], B[3]["missed_lines"]]
+    w = 0.34
+    xs = np.arange(3)
+    ax2.bar(xs - w / 2 - 0.01, v0, w, color=GREY_L, edgecolor=GREY_D, lw=0.6, zorder=3,
+            label="V0 优化前")
+    ax2.bar(xs + w / 2 + 0.01, v3, w, color=HERO, edgecolor=HERO, lw=0.6, zorder=3,
+            label="V3 全部七项")
+    for k, (a, b) in enumerate(zip(v0, v3)):
+        ax2.text(k - w / 2 - 0.01, a + 0.7, str(a), ha="center", va="bottom", fontsize=6.8)
+        ax2.text(k + w / 2 + 0.01, b + 0.7, str(b), ha="center", va="bottom", fontsize=6.8,
+                 fontweight="bold")
+        d = b - a
+        col = BLUE if d < 0 else HERO
+        ax2.text(k, max(a, b) + 4.2, f"{d:+d}", ha="center", va="bottom", fontsize=6.6,
+                 color=col, fontweight="bold")
+    ax2.set_xticks(xs, cats, fontsize=6.6)
+    ax2.set_xlim(-0.52, 2.52)
+    ax2.set_ylim(0, 50)
+    ax2.set_ylabel("行数")
+    ax2.set_title("错误构成：判错与漏句下降，并句上升", loc="left", pad=2)
+    ax2.legend(loc="upper left", bbox_to_anchor=(0.015, 0.97), fontsize=6.3,
+               handlelength=1.1, borderaxespad=0.0, labelspacing=0.22)
+    plabel(ax2, "b")
+
+    return save(fig, "fig4_7_opt_ablation")
+
+
 def main() -> int:
     fns = [fig_system, fig_role_evolution, fig_metric_tradeoff, fig_noise,
-           fig_threshold, fig_error_anatomy, fig_cross_lesson]
+           fig_threshold, fig_error_anatomy, fig_cross_lesson, fig_opt_ablation]
     for fn in fns:
         p = fn()
         print(f"-> {p.relative_to(ROOT)}")

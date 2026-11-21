@@ -1,0 +1,196 @@
+{
+ "tag": "l6_before",
+ "label": "L6 改动前（HEAD）",
+ "run": "outputs/l6_before",
+ "ref": "annot/L6_congcong/ref.json",
+ "teacher": "spk1",
+ "n_utt": 221,
+ "n_ref_groups": 279,
+ "comparable": [
+  "cer_all",
+  "cer_role",
+  "question",
+  "der.conf",
+  "turns",
+  "segmentation"
+ ],
+ "caveat": "真源时间来自旧版切句，MISS/FA/时长占比不可跨版本比较",
+ "der": {
+  "der": 68.506,
+  "miss": 4.196,
+  "fa": 24.328,
+  "conf": 39.982,
+  "n_ref_frames": 108630,
+  "ref_duration_s": 1086.3,
+  "n_ref_speakers": 2,
+  "n_hyp_speakers": 2,
+  "overlap_ratio": 0.0,
+  "mapping": {
+   "ref0": "hyp0",
+   "ref1": "hyp1"
+  },
+  "hop_s": 0.01
+ },
+ "der_collar1s": {
+  "der": 74.254,
+  "miss": 3.535,
+  "fa": 27.308,
+  "conf": 43.411,
+  "n_ref_frames": 73628,
+  "ref_duration_s": 736.28,
+  "n_ref_speakers": 2,
+  "n_hyp_speakers": 2,
+  "overlap_ratio": 0.0,
+  "mapping": {
+   "ref0": "hyp0",
+   "ref1": "hyp1"
+  },
+  "hop_s": 0.01
+ },
+ "role_label_acc_maxoverlap": 0.5368,
+ "ref_speech_s": 1086.3,
+ "role_confusion": {
+  "refteacher_hypteacher": 130,
+  "refstudent_hypteacher": 71,
+  "refteacher_hypstudent": 1
+ },
+ "role_part_acc": 0.6258,
+ "role_part_n": 302,
+ "role_part_acc_solid": 0.6706,
+ "role_part_n_solid": 255,
+ "role_part_confusion": {
+  "refstudent_hypteacher": 103,
+  "refteacher_hypstudent": 1
+ },
+ "role_part_wrong": [
+  {
+   "text": "老师好",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 10.7
+  },
+  {
+   "text": "匆匆",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 25.6
+  },
+  {
+   "text": "没有",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 51.8
+  },
+  {
+   "text": "请你",
+   "ref": "teacher",
+   "hyp": null
+  },
+  {
+   "text": "匆匆的匆就少了那一点",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 55.2
+  },
+  {
+   "text": "嗯就是很匆忙，做什么事嗯都赶着做，",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 112.3
+  },
+  {
+   "text": "匆匆",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 125.4
+  },
+  {
+   "text": "匆匆",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 128.2
+  },
+  {
+   "text": "感觉有什么不一样？请你",
+   "ref": "teacher",
+   "hyp": null
+  },
+  {
+   "text": "感觉一开始是比较缓慢的，读后面呃变得干净",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 134.3
+  },
+  {
+   "text": "本来一个匆已经很匆忙了，但是两个葱加在一",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 142.5
+  },
+  {
+   "text": "自由朗读课文读准字音，读通句子，边读边圈",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 182.5
+  }
+ ],
+ "ref_trust": {
+  "human_groups": 52,
+  "model_groups": 227,
+  "n_low_conf": 18,
+  "role_part_acc_human": 0.5455,
+  "n_human": 99,
+  "role_part_acc_highconf": 0.625,
+  "n_highconf": 288
+ },
+ "role_text_match": {
+  "acc": 0.6496,
+  "n_matched": 274,
+  "n_nomatch": 28,
+  "nomatch_ex": [
+   "所以写这两个字的时候，切勿匆忙，",
+   "赤裸裸啊，还有白谢哦，是的哦，还",
+   "哦，找对了，请你。",
+   "白白",
+   "渐",
+   "默",
+   "斜",
+   "轻"
+  ],
+  "match_min": 0.5
+ },
+ "cer_all": 0.2217,
+ "cer_role": {
+  "teacher": 0.2782,
+  "student": 0.3371
+ },
+ "segmentation": {
+  "n_utt": 221,
+  "n_ref_groups": 279,
+  "cross_role_utt": 60,
+  "cross_role_ratio": 0.2715,
+  "short_utt": 15,
+  "covered_by": {
+   "teacher+student": 60,
+   "teacher": 105,
+   "student": 37,
+   "none": 19
+  }
+ },
+ "question": {
+  "tp": 42,
+  "fp": 52,
+  "fn": 12,
+  "precision": 0.4468,
+  "recall": 0.7778,
+  "n_ref": 54,
+  "n_hyp": 75
+ },
+ "turns": {
+  "system": 2,
+  "ref": 160
+ },
+ "rtf": 0.0206,
+ "gpu_mb": 1993.1,
+ "split_at_turn": 0
+}

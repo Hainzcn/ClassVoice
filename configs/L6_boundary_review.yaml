@@ -1,0 +1,10 @@
+# 《匆匆》的课文用字，仅用于已确认需合并的简短问句。
+asr:
+  term_aliases:
+    头岑岑: 头涔涔
+    头层层: 头涔涔
+    泪姗姗: 泪潸潸
+
+metrics:
+  boundary_review:
+    speaker_seam_decode: true

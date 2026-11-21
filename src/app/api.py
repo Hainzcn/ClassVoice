@@ -79,6 +79,10 @@ def runs() -> list[dict[str, Any]]:
     # React 工作台把新上传的结果写入 outputs/app；这里必须纳入扫描，
     # 否则任务虽已完成，历史列表永远看不到刚生成的运行。
     for run in discover_runs("outputs", skip_dirs=()):
+        # app/csr_<uuid> 是上传接口的临时目录，音频指向系统临时文件、关页面即失效，
+        # 列入历史只会误导；命名运行（app/<名称>）要保留，否则刚跑完的任务看不到。
+        if run.rel.startswith("app/csr_"):
+            continue
         out.append({"id": run.rel, "label": run.label, "lesson": run.lesson,
                     "duration_s": run.duration_s, "n_utterances": run.n_utterances,
                     "n_speakers": run.n_speakers,

@@ -27,6 +27,7 @@ import numpy as np
 
 from .alignment import align_segments
 from .asr.base import ASRSegment
+from .asr.backends import SenseVoiceASR
 from .asr.recovery import recover_speech_gaps
 from .asr.seam import stitch_seam
 from .backends.registry import resolve_backends
@@ -49,10 +50,13 @@ from .runtime.cache import CachedEmbedder, cache_key, hash_array
 from .segment.chunker import Chunk, build_units, chunk_quality, make_chunks
 from .segment.vad import SpeechRegion, speech_coverage
 from .speaker.cluster import smooth_labels_by_time
+from .speaker.boundary_decode import revise_speaker_seams
 from .speaker.overlap import OverlapRegion, exclusive_durations
 from .speaker.recluster import relabel_by_centroid, turns_from_utterances
 from .speaker.resegment import resegment_by_speaker, speaker_centroids
 from .speaker.rttm import Turn, speaker_summary, units_to_turns, write_rttm
+from .speaker.timeline import refine_timeline
+from .metrics.boundary_review import review_boundaries
 from .utils import ensure_dir, fmt_dur, get_logger, set_seed, slugify, timer, write_json
 
 EPS = 1e-9
@@ -318,6 +322,7 @@ def run_pipeline(
     labels = np.full(len(units), -1, dtype=int)
     cluster_info: dict = {"strategy": "skipped", "n_speakers": 0}
     emb_dim = 0
+    timeline_refinement = {"enabled": False}
     embedder = None
     if units:
         with timer() as t:
@@ -339,8 +344,6 @@ def run_pipeline(
             "M3 说话人日志: %d 人（策略 %s）, 未知占比 %.1f%%",
             cluster_info["n_speakers"], cluster_info.get("strategy"), 100 * cluster_info.get("unknown_ratio", 0.0),
         )
-        event("diarization_completed", "diarization", "说话人分析完成", 0.32,
-              payload={"speakers": cluster_info.get("n_speakers", 0), "units": len(units)})
 
     # ---------------- M2' 分块 ---------------- #
     with timer() as t:
@@ -355,6 +358,24 @@ def run_pipeline(
 
     # ---------------- 说话人时间轴 ---------------- #
     turns = units_to_turns(units, labels) if units else []
+    if embedder is not None and bool(cfg.get_path("speaker.timeline.enabled", False)):
+        with timer() as timeline_timer:
+            turns, detail = refine_timeline(
+                audio, sr_cfg, units, labels, emb, embedder,
+                window_s=float(cfg.get_path("speaker.timeline.window_s", 1.4)),
+                hop_s=float(cfg.get_path("speaker.timeline.hop_s", 0.35)),
+                min_similarity=float(cfg.get_path("speaker.timeline.min_similarity", 0.54)),
+                margin=float(cfg.get_path("speaker.timeline.margin", 0.16)),
+                min_run_s=float(cfg.get_path("speaker.timeline.min_run_s", 0.7)),
+            )
+        timeline_refinement = {"enabled": True, **detail}
+        timings["speaker_timeline_s"] = round(timeline_timer["elapsed"], 3)
+        log.info("声学话轮细化: 调整 %d 个单元，新增 %d 处边界",
+                 detail["units_changed"], detail["new_boundaries"])
+    acoustic_turns = turns
+    if units:
+        event("diarization_completed", "diarization", "说话人分析完成", 0.32,
+              payload={"speakers": cluster_info.get("n_speakers", 0), "units": len(units)})
 
     # ---------------- 标点后端（识别后处理） ---------------- #
     asr_cfg_max_chars = int(cfg.get_path("asr.max_chars_per_cue", 32))
@@ -564,6 +585,7 @@ def run_pipeline(
 
     particles = list(cfg.get_path("metrics.question_particles", []) or [])
     prefixes = list(cfg.get_path("metrics.question_prefixes", []) or [])
+    source_spans = [(s.start, s.end) for s in all_segments if s.words]
     with timer() as t:
         utterances = build_utterances(
             all_segments,
@@ -635,6 +657,45 @@ def run_pipeline(
                 "句级重聚: 检查 %d 句, 修正 %d 句（短句跳过 %d, 孤立翻面拦住 %d）",
                 rs.n_checked, rs.n_changed, rs.n_skipped_short, rs.n_guarded,
             )
+
+        if (embedder is not None and caps["word_timestamps"]
+                and bool(cfg.get_path("metrics.boundary_review.enabled", True))):
+            def review_decode(start: float, end: float) -> list[ASRSegment]:
+                start, end = max(0.0, start), min(duration, end)
+                return _asr_call(
+                    audio[round(start * sr_cfg):round(end * sr_cfg)], start, (start, end),
+                    "boundary_review",
+                )
+            cent = speaker_centroids(audio, sr_cfg, utterances, embedder)
+            utterances, boundary_log = review_boundaries(
+                utterances, audio, sr_cfg, embedder, cent,
+                particles=particles, prefixes=prefixes,
+                transcribe=review_decode if not bundle.asr.spec.simulated else None,
+                term_aliases=dict(cfg.get_path("asr.term_aliases", {}) or {}),
+            )
+            if (not bundle.asr.spec.simulated
+                    and cfg.get_path("metrics.boundary_review.speaker_seam_decode", False)):
+                ctc = SenseVoiceASR(
+                    model_id=str(cfg.get_path("asr.sensevoice_model", "iic/SenseVoiceSmall")),
+                    device=str(cfg.get_path("asr.device", "auto")),
+                )
+
+                def review_ctc(start: float, end: float) -> list[ASRSegment]:
+                    start, end = max(0.0, start), min(duration, end)
+                    return ctc.transcribe_timed(audio[round(start * sr_cfg):round(end * sr_cfg)], sr_cfg, start)
+
+                with timer() as seam_timer:
+                    utterances, seam_changes = revise_speaker_seams(
+                        utterances, source_spans, audio, sr_cfg, embedder, cent, review_decode,
+                        regions=regions, transcribe_ctc=review_ctc, particles=particles, prefixes=prefixes,
+                    )
+                timings["speaker_seam_decode_s"] = round(seam_timer["elapsed"], 3)
+                boundary_log.extend(seam_changes)
+            if boundary_log:
+                turns = turns_from_utterances(utterances)
+                log.info("短话轮/断句复核: %d 处", len(boundary_log))
+        else:
+            boundary_log = []
 
         split_info["self_question_marked"] = suppress_self_questions(
             utterances,
@@ -728,7 +789,9 @@ def run_pipeline(
                            for r in chunk_records if r.get("enhance_applied")])) if any(
                 r.get("enhance_applied") for r in chunk_records) else 0.0, 4
         ),
+        "speaker_timeline": timeline_refinement,
         "asr_gap_recovery": gap_recovery,
+        "boundary_review": boundary_log,
         "segments_split_at_turn": split_info.get("segments_split", 0),
         "segments_merged_short": split_info.get("short_merged", 0),
         "self_question_marked": split_info.get("self_question_marked", 0),
@@ -815,6 +878,10 @@ def run_pipeline(
         )
         paths.update({f"optimized_{k}": v for k, v in optimized_paths.items()})
     paths["rttm"] = str(write_rttm(out_dir / "diarization.rttm", turns, file_id=audio_path.stem))
+    if timeline_refinement["enabled"]:
+        paths["acoustic_rttm"] = str(write_rttm(
+            out_dir / "diarization_acoustic.rttm", acoustic_turns, file_id=audio_path.stem,
+        ))
     paths["chunks"] = str(write_json(out_dir / "chunks.json", {
         "quality": quality, "chunks": chunk_records,
         "boundary_eval": boundary_metrics,

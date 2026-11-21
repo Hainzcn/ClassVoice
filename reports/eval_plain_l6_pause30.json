@@ -1,0 +1,40 @@
+{
+  "run": "l6_pause30",
+  "ref": "L6_congcong_标注_简表.txt",
+  "n_ref_lines": 314,
+  "n_ref_aside": 0,
+  "n_hyp_utt": 246,
+  "n_aligned": 287,
+  "coverage": 0.914,
+  "role_acc": 0.8118,
+  "n_role_err": 54,
+  "confusion": {
+    "teacher->teacher": 169,
+    "student->teacher": 37,
+    "student->student": 64,
+    "teacher->student": 17
+  },
+  "n_missed_ref": 27,
+  "missed_chars": 81,
+  "n_extra_hyp": 31,
+  "extra_chars": 478,
+  "cer": 0.0366,
+  "cer_n_char": 4096,
+  "n_merge_turn": 36,
+  "missed_examples": [
+    "老师好",
+    "没有",
+    "好，还有，请你来",
+    "渐渐",
+    "斜斜",
+    "渐"
+  ],
+  "extra_examples": [
+    "请你",
+    "默默呦。",
+    "哦，",
+    "是的",
+    "哦，还吗？",
+    "头涔涔泪潸潸呢？"
+  ]
+}

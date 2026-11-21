@@ -1,0 +1,40 @@
+{
+  "run": "l6_mid_bd9",
+  "ref": "L6_congcong_标注_简表.txt",
+  "n_ref_lines": 314,
+  "n_ref_aside": 0,
+  "n_hyp_utt": 256,
+  "n_aligned": 281,
+  "coverage": 0.8949,
+  "role_acc": 0.8363,
+  "n_role_err": 46,
+  "confusion": {
+    "teacher->teacher": 155,
+    "student->student": 80,
+    "student->teacher": 18,
+    "teacher->student": 28
+  },
+  "n_missed_ref": 33,
+  "missed_chars": 105,
+  "n_extra_hyp": 38,
+  "extra_chars": 519,
+  "cer": 0.0415,
+  "cer_n_char": 4096,
+  "n_merge_turn": 36,
+  "missed_examples": [
+    "老师好",
+    "没有",
+    "孩子们，匆什么意思？请你。",
+    "斜斜",
+    "白白",
+    "渐"
+  ],
+  "extra_examples": [
+    "拿起笔认认这一点。",
+    "请你",
+    "课文主要讲了什么？",
+    "默呦。",
+    "请你",
+    "对头层层。"
+  ]
+}

@@ -1171,3 +1171,129 @@ def test_allocate_drops_other_roles():
     flat = m.allocate(groups)
     assert [u["role"] for u in flat] == ["teacher"]
     assert abs((flat[0]["end"] - flat[0]["start"]) - 4.0) < 1e-6
+
+
+def test_acoustic_timeline_preserves_short_internal_turn_and_ignores_one_window():
+    from src.speaker.timeline import refine_timeline
+
+    units = [Unit(0, 0.0, 4.0, 0.0), Unit(1, 5.0, 8.0, 0.0)]
+    labels = np.array([0, 1])
+    embeddings = np.eye(2)
+
+    def check(support):
+        class Embedder:
+            def embed(self, audio, sample_rate, spans):
+                return np.array([[0.0, 1.0] if start in support or start >= 5.0 else [1.0, 0.0]
+                                 for start, _ in spans])
+
+        return refine_timeline(np.zeros(8 * SR), SR, units, labels, embeddings,
+                               Embedder(), window_s=1.0, hop_s=0.5)
+
+    turns, stats = check({1.0, 1.5, 2.0})
+    assert [(t.start, t.end, t.speaker) for t in turns] == [
+        (0.0, 1.25, "spk1"), (1.25, 2.75, "spk2"), (2.75, 4.0, "spk1"), (5.0, 8.0, "spk2"),
+    ]
+    assert stats["new_boundaries"] == 2
+    turns, stats = check({1.5})
+    assert len(turns) == 2 and stats["units_changed"] == 0
+
+
+def test_srt_prefers_true_pause_and_preserves_word_tokens():
+    from src.metrics.export import _split_cues
+
+    words = [{"text": text, "start": lo, "end": hi} for text, lo, hi in [
+        ("我们", 0.0, 0.3), ("来看", 0.3, 0.6), ("，", 0.6, 0.6),
+        ("燕子", 1.4, 1.6), ("飞走", 1.6, 1.9), ("了", 1.9, 2.0), ("。", 2.0, 2.0),
+    ]]
+    utterance = Utterance(0, 0.0, 2.0, "我们来看，燕子飞走了。", "spk1", words=words)
+    assert _split_cues(utterance, 6) == [(0.0, 0.6, "我们来看，"), (1.4, 2.0, "燕子飞走了。")]
+
+
+def test_annotation_evaluation_excludes_uncertain_reference_and_tracks_missing():
+    from scripts.eval_annotated_turns import evaluate
+
+    reference = {
+        "groups": [{"row": 1}, {"row": 2, "provenance": "human"}, {"row": 3, "provenance": "model"}],
+        "utterances": [
+            {"group": 1, "start": 0.0, "end": 2.0, "role": "teacher"},
+            {"group": 2, "start": 2.0, "end": 4.0, "role": "student"},
+            {"group": 2, "start": 4.0, "end": 5.0, "role": "teacher", "approx_time": True},
+            {"group": 3, "start": 5.0, "end": 6.0, "role": "student"},
+        ],
+    }
+    transcript = {"utterances": [
+        {"start": 0.0, "end": 2.0, "speaker": "spk1"},
+        {"start": 2.0, "end": 3.0, "speaker": "spk2"},
+        {"start": 3.0, "end": 3.5, "speaker": "unknown"},
+    ]}
+    result = evaluate(reference, transcript, "spk1")
+    assert result["reference_segments"] == 2
+    assert result["role_time_percent"] == {
+        "correct": 75.0, "wrong_role": 0.0, "uncertain": 12.5, "uncovered": 12.5,
+    }
+    assert result["matched_role_switches"] == result["reference_role_switches"] == 1
+
+def test_boundary_review_preserves_short_answers_between_teacher_turns():
+    from src.metrics.boundary_review import review_boundaries
+
+    turns = [("最后一位", 0.0, 1.1), ("三个字", 2.1, 3.0), ("哦，请你来", 3.0, 4.2),
+             ("两个", 5.4, 6.2), ("哦，还有吗？", 6.2, 7.6)]
+    words = [{"text": ch, "start": start + (end - start) * i / len(txt),
+              "end": start + (end - start) * (i + 1) / len(txt)}
+             for txt, start, end in turns for i, ch in enumerate(txt)]
+    full = Utterance(0, 0.0, 7.6, "".join(t[0] for t in turns), "spk1", words=words)
+    audio = np.ones(8 * SR, dtype=np.float32)
+    audio[int(2.1 * SR):int(3 * SR)] = -1
+    audio[int(5.4 * SR):int(6.2 * SR)] = -1
+    centers = {"spk1": np.array([1.0, 0.0]), "spk2": np.array([0.0, 1.0])}
+    parts, log = review_boundaries([full], audio, SR, _SpkEmbedder(), centers)
+    assert [p.text for p in parts] == [t[0] for t in turns]
+    assert [p.speaker for p in parts] == ["spk1", "spk2", "spk1", "spk2", "spk1"]
+    assert log[0]["method"] == "short_answers"
+    same, log = review_boundaries([full], np.ones_like(audio), SR, _SpkEmbedder(), centers)
+    assert [p.text for p in same] == [full.text] and log == []
+
+
+def test_boundary_review_restores_question_and_moves_short_prompt():
+    from src.metrics.boundary_review import review_boundaries
+
+    def part(index, text, start, step, speaker):
+        words = [{"text": ch, "start": start + i * step, "end": start + (i + 1) * step}
+                 for i, ch in enumerate(text)]
+        if text[-1] in "。？":
+            words[-1]["end"] = words[-1]["start"]
+        return Utterance(index, start, words[-1]["end"], text, speaker, words=words)
+
+    first = part(0, "请大家思考。", 0.0, 0.25, "spk1")
+    second = part(1, "课文讲了什么？", 1.28, 0.25, "spk1")
+    ans = part(2, "你说我觉得这样更好。", 4.0, 0.25, "spk2")
+    for word in ans.words[2:]:
+        word["start"] += 0.4
+        word["end"] += 0.4
+    ans.end = ans.words[-1]["end"]
+    audio = np.ones(8 * SR, dtype=np.float32)
+    audio[round(ans.words[2]["start"] * SR):] = -1
+    centers = {"spk1": np.array([1.0, 0.0]), "spk2": np.array([0.0, 1.0])}
+    parts, log = review_boundaries([first, second, ans], audio, SR, _SpkEmbedder(), centers)
+    assert [p.text for p in parts] == ["请大家思考课文讲了什么？", "你说", "我觉得这样更好。"]
+    assert [p.speaker for p in parts] == ["spk1", "spk1", "spk2"]
+    assert parts[0].is_question
+    assert {p["method"] for p in log} == {"short_prompt", "question_continuation"}
+
+def test_boundary_review_applies_optional_spellings_to_joined_question_only():
+    from src.metrics.boundary_review import review_boundaries
+
+    def timed(index, text, start, speaker):
+        words = [{"text": char, "start": start + i * 0.25,
+                  "end": start + (i + (char not in "。？")) * 0.25}
+                 for i, char in enumerate(text)]
+        return Utterance(index, start, words[-1]["end"], text, speaker, words=words)
+
+    utterances = [timed(0, "头层层泪。", 0.0, "spk1"), timed(1, "姗姗呢？", 1.02, "spk1"),
+                  timed(2, "我觉得头层层更美。", 3.5, "spk2")]
+    parts, _ = review_boundaries(
+        utterances, np.zeros(7 * SR), SR, _SpkEmbedder(), {},
+        term_aliases={"头层层": "头涔涔", "泪姗姗": "泪潸潸"},
+    )
+    assert [u.text for u in parts] == ["头涔涔泪潸潸呢？", "我觉得头层层更美。"]
+    assert "".join(w["text"] for w in parts[0].words) == parts[0].text

@@ -1,0 +1,185 @@
+{
+ "tag": "l5_cur",
+ "label": "L5 当前配置",
+ "run": "outputs/l5_cur",
+ "ref": "annot/L5_erquan/ref.json",
+ "teacher": "spk1",
+ "n_utt": 191,
+ "n_ref_groups": 179,
+ "comparable": [
+  "cer_all",
+  "cer_role",
+  "question",
+  "der.conf",
+  "turns",
+  "segmentation"
+ ],
+ "caveat": "真源时间来自旧版切句，MISS/FA/时长占比不可跨版本比较",
+ "der": {
+  "der": 21.956,
+  "miss": 11.301,
+  "fa": 4.548,
+  "conf": 6.107,
+  "n_ref_frames": 147132,
+  "ref_duration_s": 1471.32,
+  "n_ref_speakers": 2,
+  "n_hyp_speakers": 2,
+  "overlap_ratio": 0.0,
+  "mapping": {
+   "ref0": "hyp0",
+   "ref1": "hyp1"
+  },
+  "hop_s": 0.01
+ },
+ "der_collar1s": {
+  "der": 19.485,
+  "miss": 10.164,
+  "fa": 4.978,
+  "conf": 4.343,
+  "n_ref_frames": 119435,
+  "ref_duration_s": 1194.35,
+  "n_ref_speakers": 2,
+  "n_hyp_speakers": 2,
+  "overlap_ratio": 0.0,
+  "mapping": {
+   "ref0": "hyp0",
+   "ref1": "hyp1"
+  },
+  "hop_s": 0.01
+ },
+ "role_label_acc_maxoverlap": 0.9397,
+ "ref_speech_s": 1471.3,
+ "role_confusion": {
+  "refteacher_hypteacher": 97,
+  "refstudent_hypstudent": 69,
+  "refteacher_hypstudent": 9,
+  "refstudent_hypteacher": 14
+ },
+ "role_part_acc": 0.8579,
+ "role_part_n": 190,
+ "role_part_acc_solid": 0.9187,
+ "role_part_n_solid": 160,
+ "role_part_confusion": {
+  "refstudent_hypteacher": 15,
+  "refteacher_hypstudent": 9
+ },
+ "role_part_wrong": [
+  {
+   "text": "在一个倾盆大雨的下午，阿炳拿着二胡踏着步",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 335.9
+  },
+  {
+   "text": "这首曲子很让人悲伤。",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1191.5
+  },
+  {
+   "text": "为什么你的第一感受是什么？",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1194.0
+  },
+  {
+   "text": "正好你的第一感受是什么？",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1204.8
+  },
+  {
+   "text": "好你的第一感受是什么？",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1211.3
+  },
+  {
+   "text": "你看出来是什么，你的第一感受是什么？",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1221.2
+  },
+  {
+   "text": "其实啊课文当中就有一段文字，专门在写这一",
+   "ref": "teacher",
+   "hyp": null
+  },
+  {
+   "text": "起初，琴声委婉连绵，犹如山泉，从幽谷中蜿",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1303.2
+  },
+  {
+   "text": "你仿佛听到阿炳在对你说。",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1542.7
+  },
+  {
+   "text": "好，你也听到了，你仿佛还听到阿炳在对你说",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1571.1
+  },
+  {
+   "text": "高潮",
+   "ref": "student",
+   "hyp": "teacher",
+   "at": 1632.0
+  },
+  {
+   "text": "发现没有。",
+   "ref": "teacher",
+   "hyp": "student",
+   "at": 1835.0
+  }
+ ],
+ "ref_trust": null,
+ "role_text_match": {
+  "acc": 0.8877,
+  "n_matched": 187,
+  "n_nomatch": 3,
+  "nomatch_ex": [
+   "就在这个茫茫月夜月光如萤的晚上，",
+   "他拿起了那一把破旧的二胡，对着月",
+   "流水匆匆静影沉碧"
+  ],
+  "match_min": 0.5
+ },
+ "cer_all": 0.0256,
+ "cer_role": {
+  "teacher": 0.1437,
+  "student": 0.1372
+ },
+ "segmentation": {
+  "n_utt": 191,
+  "n_ref_groups": 179,
+  "cross_role_utt": 29,
+  "cross_role_ratio": 0.1518,
+  "short_utt": 6,
+  "covered_by": {
+   "teacher": 83,
+   "teacher+student": 29,
+   "student": 74,
+   "none": 5
+  }
+ },
+ "question": {
+  "tp": 15,
+  "fp": 14,
+  "fn": 7,
+  "precision": 0.5172,
+  "recall": 0.6818,
+  "n_ref": 22,
+  "n_hyp": 30
+ },
+ "turns": {
+  "system": 79,
+  "ref": 88
+ },
+ "rtf": 0.0571,
+ "gpu_mb": 3384.0,
+ "split_at_turn": 7
+}

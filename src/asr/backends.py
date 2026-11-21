@@ -356,7 +356,7 @@ _SENSE_TAG = re.compile(r"<\|[^|]*\|>")
 class SenseVoiceASR:
     """FunASR SenseVoiceSmall 后端。
 
-    与 Paraformer 的关键差别：**不输出词级时间戳**。因此每块只能给出一条
+    常规 `transcribe` 使用无时间戳的路径。因此每块只给出一条
     覆盖整块时长的片段，句子粒度退化为分块粒度。CER 仍然可比（整篇拼接后
     与粒度无关），但断句、话轮、跨角色句这类指标不能与 Paraformer 直接比，
     E5 的结论只落在 CER 上。
@@ -412,6 +412,23 @@ class SenseVoiceASR:
 
         result = model.generate(input=payload, language="zh", use_itn=False)
         return self._segments(result, offset, duration)
+
+    def transcribe_timed(self, audio: np.ndarray, sample_rate: int, offset: float) -> list[ASRSegment]:
+        """Use FunASR's CTC timestamps for a local alignment cross-check."""
+        result = self._ensure_model().generate(
+            input=audio, fs=sample_rate, language="zh", use_itn=False, output_timestamp=True,
+        )
+        item = result[0] if result else {}
+        tokens, times = item.get("words") or [], item.get("timestamp") or []
+        if not tokens or len(tokens) != len(times):
+            return []
+        words = [{"text": str(token), "start": round(offset + start / 1000, 3),
+                  "end": round(offset + end / 1000, 3)}
+                 for token, (start, end) in zip(tokens, times)]
+        return [ASRSegment(
+            words[0]["start"], words[-1]["end"], "".join(w["text"] for w in words),
+            words=words, timestamp_source="sensevoice_ctc",
+        )]
 
     def _segments(self, result, offset: float, duration: float) -> list[ASRSegment]:
         from .postprocess import restore_punctuation

@@ -14,10 +14,49 @@ from .teaching import Utterance
 
 
 def _split_cues(utt: Utterance, max_chars: int) -> list[tuple[float, float, str]]:
-    """把长句按字数切成多条字幕，时间按字数比例分配。"""
+    """拆分显示字幕，优先用词元时间戳、标点和停顿。"""
     text = utt.text.strip()
     if max_chars <= 0 or len(text) <= max_chars:
         return [(utt.start, utt.end, text)]
+
+    words = utt.words
+    if words and "".join(w["text"] for w in words) == text:
+        timed = []
+        first = 0
+        start = utt.start
+        while first < len(words):
+            size = 0
+            stop = first
+            candidates = []
+            while stop < len(words):
+                word = words[stop]
+                if stop > first and size + len(word["text"]) > max_chars:
+                    break
+                size += len(word["text"])
+                stop += 1
+                if stop == len(words) or size < max_chars * 0.6:
+                    continue
+                next_word = words[stop]
+                if next_word["text"][:1] in "，。！？；、,.!?;":
+                    continue
+                gap = float(next_word["start"]) - float(word["end"])
+                if word["text"][-1:] in "，。！？；、,.!?;" or gap >= 0.18:
+                    candidates.append((gap, stop))
+            if stop < len(words) and candidates:
+                _, stop = max(candidates)
+            # Keep punctuation with its preceding token, even at the display limit.
+            while stop < len(words) and words[stop]["text"][:1] in "，。！？；、,.!?;":
+                stop += 1
+            last_end = float(words[stop - 1]["end"])
+            end = utt.end if stop == len(words) else min(last_end, utt.end)
+            if end <= start:
+                break
+            timed.append((start, end, "".join(w["text"] for w in words[first:stop])))
+            first = stop
+            if first < len(words):
+                start = max(end, float(words[first]["start"]))
+        if first == len(words):
+            return timed
 
     pieces: list[str] = []
     buf = ""
