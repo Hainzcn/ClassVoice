@@ -91,3 +91,4 @@ exp_ext/
 frontend/node_modules/
 frontend/dist/
 frontend/tsconfig.tsbuildinfo
+docs/_build/preview/
