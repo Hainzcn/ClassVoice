@@ -69,11 +69,12 @@ python scripts/compare_runs.py reports/eval_L5_*.json --out reports/opt_compare.
    演示视频未开始；封面组员信息、分工说明、AI 工具声明仍需人工补。
 6. **后端升级已有正式路线**：见 `docs/UPGRADE_ROUTE.md`（2026-11-22 重排）。
    一句话：**先改切分与归属（可回收约 10 点），再改识别（约 4 点），最后做域内自适应**。
-   阶段是 P0 FireRedVAD/FireRedPunc → P1 端到端分人轨道（MOSS-Transcribe-Diarize 0.9B）
+   阶段是 P0 MTD 五分钟冒烟（Go/No-Go）→ P1 端到端分人轨道（MOSS-Transcribe-Diarize 0.9B）
    → P2 识别主干（Qwen3-ASR 1.7B 或 FireRedASR2-AED）→ P3 帧级归属裁判
    （Nemotron-3-Diarization，1 GB 显存）→ P4 域内微调（修 margin 0.012）。
-   VibeVoice-ASR 7B 在 8 GB 上不成立，路线里已删除。
-   算力账本与本机三条硬约束也在该文件第 2 节。
+   P0b 是旁支：FireRedVAD/FireRedPunc 只作对照，**不设默认**——FireRedPunc 全站累计
+   380 次下载 / 3 星标，社区撑不起关键路径。VibeVoice-ASR 7B 在 8 GB 上不成立，已删除。
+   算力账本、模型来源与热度核验（HF 镜像 API / ModelScope API / GitHub API 实测）见该文件第 2 节。
 
 ---
 
