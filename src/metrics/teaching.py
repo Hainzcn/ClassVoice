@@ -39,7 +39,7 @@ class Utterance:
     confidence: float = 1.0
     is_question: bool = False
     self_question: bool = False   # 设问（自问自答）：形式是疑问，实质不是提问
-    speaker_conf: float = 1.0     # 说话人归属可信度：本句时长中属于该说话人的比例
+    speaker_conf: float = 1.0     # 当前归属的时间覆盖比例或声纹匹配分数
     words: list[dict] = field(default_factory=list)  # 逐字时间戳（有则在 transcript.json 里导出）
     # ---- 强制对齐层（src/alignment）写入的溯源字段 ---- #
     word_spans: list[dict] = field(default_factory=list)  # 词组级时间戳
@@ -179,7 +179,7 @@ def suppress_self_questions(
     """
     n = 0
     for i, cur in enumerate(utterances):
-        if not cur.is_question:
+        if not cur.is_question or cur.speaker == "unknown":
             continue
         nxt = utterances[i + 1] if i + 1 < len(utterances) else None
         if nxt is None or nxt.speaker != cur.speaker:
@@ -197,62 +197,60 @@ def overlap(a_start: float, a_end: float, b_start: float, b_end: float) -> float
     return max(0.0, min(a_end, b_end) - max(a_start, b_start))
 
 
-def assign_speaker(segment: ASRSegment, turns: list[Turn], fallback: str = "unknown") -> str:
-    """按最大时间重叠把识别句归到说话人回合。"""
-    if not turns:
-        return fallback
-    best, best_overlap = fallback, 0.0
-    for turn in turns:
-        ov = overlap(segment.start, segment.end, turn.start, turn.end)
-        if ov > best_overlap:
-            best, best_overlap = turn.speaker, ov
-    if best_overlap <= 0:
-        # 无重叠时取最近回合，避免产生孤立的 unknown
-        nearest = min(turns, key=lambda t: min(abs(t.start - segment.end), abs(segment.start - t.end)))
-        return nearest.speaker
+def _speaker_coverage(start: float, end: float, turns: list[Turn]) -> dict[str, float]:
+    """累计各说话人与区间的交集，避免同一人的重叠回合重复计时。"""
+    coverage: dict[str, float] = {}
+    covered_until: dict[str, float] = {}
+    for turn in sorted(turns, key=lambda t: t.start):
+        if turn.speaker == "unknown":
+            continue
+        lo, hi = max(start, turn.start), min(end, turn.end)
+        added = hi - max(lo, covered_until.get(turn.speaker, start))
+        if added > 0:
+            coverage[turn.speaker] = coverage.get(turn.speaker, 0.0) + added
+            covered_until[turn.speaker] = hi
+    return coverage
+
+
+def _dominant_speaker(coverage: dict[str, float], duration: float) -> str | None:
+    ranked = sorted(coverage, key=coverage.__getitem__, reverse=True)
+    if not ranked:
+        return None
+    best = ranked[0]
+    second = coverage[ranked[1]] if len(ranked) > 1 else 0.0
+    if coverage[best] < 0.35 * duration or coverage[best] - second <= 0.05 * duration:
+        return None
     return best
 
 
-def _nearest_turn_speaker(t: float, turns: list[Turn]) -> str | None:
-    """取时间上最近的回合标签（WhisperX `fill_nearest` 的做法）。
-
-    没有这一步时，落在回合间隙里的字会拿到 None，于是同一句话内部出现
-    「spk1 -> None -> spk1」的假换人点，拆句逻辑会挑中这种位置下刀。
-    """
-    if not turns:
-        return None
-    return min(turns, key=lambda tr: min(abs(tr.start - t), abs(tr.end - t))).speaker
+def assign_speaker(segment: ASRSegment, turns: list[Turn], fallback: str = "unknown") -> str:
+    """按说话人累计时间覆盖，仅在覆盖和领先幅度足够时归属。"""
+    coverage = _speaker_coverage(segment.start, segment.end, turns)
+    return _dominant_speaker(coverage, segment.duration) or fallback
 
 
 def _turn_speaker_overlap(start: float, end: float, turns: list[Turn]) -> str | None:
-    """按重叠时长把一小段语音归到说话人回合（WhisperX 区间树等价物）。
-
-    用中点判定在回合边界附近很脆：相邻回合相差 100 ms 时，中点落在哪一侧
-    基本随机。改用整段重叠时长，边界抖动被摊平。
-    """
-    best, best_ov = None, 0.0
-    for turn in turns:
-        ov = overlap(start, end, turn.start, turn.end)
-        if ov > best_ov:
-            best, best_ov = turn.speaker, ov
-    if best is not None:
-        return best
-    return _nearest_turn_speaker(0.5 * (start + end), turns)
+    """逐字归属可跨越短空档，较远或相持的回合保持未确定。"""
+    coverage = _speaker_coverage(start, end, turns)
+    if coverage:
+        return _dominant_speaker(coverage, end - start)
+    candidates = [
+        (max(start - turn.end, turn.start - end, 0.0), turn.speaker)
+        for turn in turns if turn.speaker != "unknown"
+    ]
+    if not candidates:
+        return None
+    distance = min(gap for gap, _ in candidates)
+    nearest = {speaker for gap, speaker in candidates if abs(gap - distance) <= EPS}
+    return nearest.pop() if distance <= 0.35 and len(nearest) == 1 else None
 
 
 def _speaker_confidence(seg: ASRSegment, speaker: str, turns: list[Turn]) -> float:
-    """这条语句的语音时长里，有多大比例真的属于被赋予的那个说话人。
-
-    值低说明这句话横跨了两个人（课堂里极常见），是说话人标签不可信的信号。
-    与其静默地给个标签，不如把它显式记录下来供下游判断。
-    """
-    if not turns:
-        return 1.0
-    span = seg.duration
-    if span <= 1e-6:
-        return 1.0
-    own = sum(overlap(seg.start, seg.end, t.start, t.end) for t in turns if t.speaker == speaker)
-    return round(max(0.0, min(1.0, own / span)), 4)
+    """时间轴对当前标签的覆盖比例。"""
+    if seg.duration <= EPS:
+        return 0.0
+    own = _speaker_coverage(seg.start, seg.end, turns).get(speaker, 0.0)
+    return round(min(1.0, own / seg.duration), 4)
 
 
 def split_segments_by_turns(
@@ -275,9 +273,7 @@ def split_segments_by_turns(
 
     实现上有两个关键约束，都是被实测打出来的：
 
-    1. **只拆一次，拆在"最平衡"的那个换人点**。声纹回合本身带噪声，逐点全拆
-       会把「听完这首曲子 / ，你们的第一感受是 / 什么？」拆成三个碎片，
-       反而毁掉句子。改为在句内所有换人点里挑 min(左长, 右长) 最大的一个。
+    1. **每轮只在有连续话轮证据的候选中选一个切点**，最多递归 max_depth 层。
     2. **两侧都要够长**（>= min_part_s 且 >= min_part_chars），否则不拆。
        宁可漏拆，不可拆出"嗯/啊/什么？"这类不成句的片段。
     3. 短于 min_turn_s 的回合视为噪声，不产生换人点。
@@ -291,40 +287,51 @@ def split_segments_by_turns(
     if not turns or not segments:
         return segments, 0
 
-    usable = [t for t in turns if t.duration >= min_turn_s]
+    usable = [t for t in turns if t.duration >= min_turn_s and t.speaker != "unknown"]
 
     def _labels(seg: ASRSegment) -> list[str | None]:
-        return [
-            _turn_speaker_overlap(float(w["start"]), float(w["end"]), usable)
-            for w in seg.words
-        ]
+        labels = []
+        for word in seg.words:
+            if labels and not str(word["text"]).strip(PUNCT):
+                labels.append(labels[-1])
+            else:
+                labels.append(_turn_speaker_overlap(float(word["start"]), float(word["end"]), usable))
+        return labels
 
     def _split_once(seg: ASRSegment, depth: int, acc: list[ASRSegment]) -> bool:
-        if depth >= max_depth or not seg.words or len(seg.words) < 4:
+        if (depth >= max_depth or len(seg.words) < 4
+                or "".join(str(w["text"]) for w in seg.words).strip() != seg.text.strip()):
             return False
         labels = _labels(seg)
-        best: tuple[float, int, str | None, str | None] | None = None
+        best: tuple[float, int, str, str, tuple[float, float, float, float]] | None = None
         for i in range(1, len(seg.words)):
-            if labels[i] == labels[i - 1]:
+            spk_l, spk_r = labels[i - 1], labels[i]
+            if spk_l is None or spk_r is None or spk_l == spk_r:
                 continue
-            left = float(seg.words[i - 1]["end"]) - float(seg.words[0]["start"])
-            right = float(seg.words[-1]["end"]) - float(seg.words[i]["start"])
-            score = min(left, right)
+            l0, l1 = float(seg.words[0]["start"]), float(seg.words[i - 1]["end"])
+            r0, r1 = float(seg.words[i]["start"]), float(seg.words[-1]["end"])
+            score = min(l1 - l0, r1 - r0)
+            if score < min_part_s or i < min_part_chars or len(seg.words) - i < min_part_chars:
+                continue
+            left_start, right_end = i - 1, i
+            while left_start > 0 and labels[left_start - 1] == spk_l:
+                left_start -= 1
+            while right_end + 1 < len(labels) and labels[right_end + 1] == spk_r:
+                right_end += 1
+            l0 = float(seg.words[left_start]["start"])
+            r1 = float(seg.words[right_end]["end"])
+            cover_l = _speaker_coverage(l0, l1, usable).get(spk_l, 0.0)
+            cover_r = _speaker_coverage(r0, r1, usable).get(spk_r, 0.0)
+            if min(cover_l, cover_r) + EPS < min_part_s:
+                continue
             if best is None or score > best[0]:
-                best = (score, i, labels[i - 1], labels[i])
+                best = (score, i, spk_l, spk_r, (l0, l1, r0, r1))
         if best is None:
             return False
-        score, cut, spk_l, spk_r = best
-        if score < min_part_s:
-            return False
-        if cut < min_part_chars or len(seg.words) - cut < min_part_chars:
-            return False
+        _, cut, spk_l, spk_r, verify_spans = best
         if verify_sim is not None:
             try:
-                sim = float(verify_sim(
-                    float(seg.words[0]["start"]), float(seg.words[cut - 1]["end"]),
-                    float(seg.words[cut]["start"]), float(seg.words[-1]["end"]),
-                ))
+                sim = float(verify_sim(*verify_spans))
             except Exception:
                 sim = 1.0
             if sim >= max_sim:
@@ -429,10 +436,11 @@ def merge_short_segments(
             spk_cur = seg.speaker or assign_speaker(seg, turns)
             spk_prev = prev.speaker or assign_speaker(prev, turns)
             gap = seg.start - prev.end
-            if spk_cur == spk_prev and gap <= max_gap_s:
+            if spk_cur == spk_prev and spk_cur != "unknown" and gap <= max_gap_s:
                 prev.text = (prev.text + text).strip()
                 prev.end = round(max(prev.end, seg.end), 3)
                 prev.words.extend(seg.words)
+                prev.word_spans.extend(seg.word_spans)
                 n_merged += 1
                 continue
         out.append(seg)
@@ -447,6 +455,7 @@ def build_utterances(
     particles: list[str] | None = None,
     prefixes: list[str] | None = None,
     filter_self_questions: bool = False,
+    mark_self_questions: bool = True,
     self_question_gap_s: float = 3.0,
     split_at_turn: bool = True,
     split_stats: dict | None = None,
@@ -498,7 +507,7 @@ def build_utterances(
             )
         )
     # 设问永远打标，是否剔除由 filter_self_questions 决定（默认只打标）。
-    if out:
+    if out and mark_self_questions:
         n_self = suppress_self_questions(
             out, gap_s=self_question_gap_s, drop=filter_self_questions
         )
@@ -685,6 +694,7 @@ def compute_metrics(
     bins = float(cfg.get_path("metrics.timeline_bins_s", 30.0))
 
     speakers = sorted({u.speaker for u in utterances} | {t.speaker for t in turns})
+    known_speakers = [speaker for speaker in speakers if speaker != "unknown"]
     speech_total = sum(t.duration for t in turns) or EPS
 
     per_speaker: dict[str, dict] = {}
@@ -712,24 +722,28 @@ def compute_metrics(
 
     # --- 角色推断：多信号加权打分（见 score_speaker_roles 的说明） ---
     role_cfg = cfg.get_path("metrics.teacher_role", "auto")
-    role_info: dict = {"method": "disabled", "teacher": None, "students": speakers}
-    if role_cfg == "none" or not per_speaker:
-        teacher, students = None, speakers
+    role_info: dict = {"method": "disabled", "teacher": None, "students": known_speakers}
+    if role_cfg == "none" or not known_speakers:
+        teacher, students = None, known_speakers
     elif role_cfg == "spk1":
         teacher = "spk1"
-        students = [s for s in speakers if s != teacher]
+        students = [s for s in known_speakers if s != teacher]
         role_info = {"method": "fixed_spk1", "teacher": teacher, "students": students}
     else:
-        role_info = score_speaker_roles(utterances, per_speaker, turns, cfg)
+        known_stats = {speaker: per_speaker[speaker] for speaker in known_speakers}
+        role_info = score_speaker_roles(utterances, known_stats, turns, cfg)
         teacher = role_info.get("teacher")
-        students = role_info.get("students", [s for s in speakers if s != teacher])
+        students = role_info["students"]
 
     teacher_stats = per_speaker.get(teacher, {}) if teacher else {}
     student_ratio = sum(per_speaker[s]["ratio_of_speech"] for s in students) if students else 0.0
 
     # --- 话轮与互动 ---
     ordered = sorted(utterances, key=lambda u: u.start)
-    switches = sum(1 for a, b in zip(ordered, ordered[1:]) if a.speaker != b.speaker)
+    switches = sum(
+        1 for a, b in zip(ordered, ordered[1:])
+        if a.speaker != b.speaker and "unknown" not in (a.speaker, b.speaker)
+    )
     student_turns = sum(1 for u in ordered if u.speaker in students)
 
     # 教师提问 -> 学生开口的应答延迟
@@ -779,7 +793,7 @@ def compute_metrics(
             "speech_duration_s": round(speech_total, 3),
             "speech_ratio": round(speech_total / max(total_s, EPS), 4),
             "n_utterances": len(ordered),
-            "n_speakers": len(speakers),
+            "n_speakers": len(known_speakers),
             "teacher": teacher,
             "students": students,
             "teacher_talk_ratio_of_speech": round(teacher_stats.get("ratio_of_speech", 0.0), 4),

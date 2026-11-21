@@ -10,6 +10,8 @@ import shutil
 import tempfile
 import threading
 import uuid
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -42,6 +44,30 @@ def _model(raw: str | None) -> dict[str, Any]:
         raise HTTPException(400, "model 必须是合法 JSON")
 
 
+@app.post("/api/models")
+def list_models(model: dict[str, Any]) -> dict[str, Any]:
+    """按用户点击显式读取模型列表；密钥只存在当前请求栈，不进入任务注册表。"""
+    provider = str(model.get("provider") or "mock")
+    if provider == "mock":
+        return {"models": ["mock-semantic-v1"]}
+    base_url = str(model.get("base_url") or "").strip().rstrip("/")
+    api_key = str(model.get("api_key") or "").strip()
+    if not base_url or not api_key:
+        raise HTTPException(400, "读取真实模型列表需要 Base URL 和 API Key")
+    request = urllib.request.Request(
+        f"{base_url}/models", headers={"Authorization": f"Bearer {api_key}", "Accept": "application/json"}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        raise HTTPException(exc.code, "模型列表请求被服务商拒绝") from exc
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+        raise HTTPException(502, f"模型列表请求失败：{type(exc).__name__}") from exc
+    values = payload.get("data", []) if isinstance(payload, dict) else []
+    return {"models": [str(item.get("id")) for item in values if isinstance(item, dict) and item.get("id")]}
+
+
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -50,6 +76,8 @@ def health() -> dict[str, str]:
 @app.get("/api/runs")
 def runs() -> list[dict[str, Any]]:
     out = []
+    # React 工作台把新上传的结果写入 outputs/app；这里必须纳入扫描，
+    # 否则任务虽已完成，历史列表永远看不到刚生成的运行。
     for run in discover_runs("outputs", skip_dirs=()):
         out.append({"id": run.rel, "label": run.label, "lesson": run.lesson,
                     "duration_s": run.duration_s, "n_utterances": run.n_utterances,
@@ -109,11 +137,15 @@ async def create_new(audio: UploadFile = File(...), model: str | None = None) ->
 @app.post("/api/tasks/historical/{run_id:path}")
 def create_historical(run_id: str, model: dict[str, Any]) -> dict[str, Any]:
     sink = _register("historical_optimization")
-    label = next((r.label for r in discover_runs("outputs", skip_dirs=()) if r.rel == run_id), run_id)
-    values = [model.get(k) for k in ("enabled", "provider", "base_url", "model", "api_key", "effort", "style", "budget", "first_pass", "second_pass", "auto_apply")]
+    matched = next((r for r in discover_runs("outputs", skip_dirs=()) if r.rel == run_id), None)
+    # The optimizer's legacy entry point resolves Gradio labels through a
+    # process-local index. The React client has its own run list, so pass the
+    # concrete directory and let the entry point use it directly.
+    target = str(matched.path) if matched else run_id
+    values = [model.get(k) for k in ("enabled", "provider", "base_url", "model", "api_key", "effort", "style", "first_pass", "second_pass", "auto_apply", "correction_strength")]
 
     def work(bus: EventSink):
-        result = optimize_historical_run(label, *values, event_sink=bus)
+        result = optimize_historical_run(target, *values, event_sink=bus)
         _RESULTS[bus.task_id] = {"message": result, "result_dir": run_id}
         return result
 
@@ -129,6 +161,15 @@ def task(task_id: str) -> dict[str, Any]:
     payload = _task_json(sink)
     if result: payload["result"] = result
     return payload
+
+
+@app.post("/api/tasks/{task_id}/cancel")
+def cancel_task(task_id: str) -> dict[str, Any]:
+    sink = _TASKS.get(task_id)
+    if sink is None:
+        raise HTTPException(404, "任务不存在")
+    sink.request_cancel()
+    return _task_json(sink)
 
 
 @app.get("/api/tasks/{task_id}/events")

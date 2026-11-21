@@ -1,0 +1,145 @@
+{
+  "pdf": "reports\\figs\\fig4_1_role_evolution.pdf",
+  "auditable": true,
+  "verdict": "REVIEW REQUIRED",
+  "page_count": 1,
+  "visible_text_box_count": 66,
+  "text_trace_count": 85,
+  "stroke_path_count": 55,
+  "filled_region_count": 55,
+  "image_region_count": 0,
+  "summary": {
+    "fail": 0,
+    "warn": 5,
+    "contained_fill_overlays": 26,
+    "contained_image_overlays": 0
+  },
+  "thresholds": {
+    "text_inset_pt": 0.6,
+    "min_overlap_ratio": 0.05,
+    "clipping_tolerance_pt": 0.5
+  },
+  "findings": [
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 2 filled region(s)",
+      "text": "13",
+      "text_bbox": [
+        171.71397399902344,
+        230.28123474121094,
+        179.05418395996094,
+        236.88124084472656
+      ],
+      "other_text": null,
+      "other_bbox": [
+        159.78269958496094,
+        199.3416290283203,
+        191.02024841308594,
+        251.7445068359375
+      ],
+      "object_count": 2,
+      "object_indexes": [
+        50000,
+        53000
+      ]
+    },
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "目标 90%",
+      "text_bbox": [
+        191.321533203125,
+        19.795896530151367,
+        219.13607788085938,
+        26.352514266967773
+      ],
+      "other_text": null,
+      "other_bbox": [
+        27.02312469482422,
+        11.938751220703125,
+        198.82962036132812,
+        116.7445068359375
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        1000
+      ]
+    },
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "+跨角色拆分",
+      "text_bbox": [
+        381.3009948730469,
+        257.98040771484375,
+        418.1698913574219,
+        264.6379089355469
+      ],
+      "other_text": null,
+      "other_bbox": [
+        384.1822204589844,
+        180.1698455810547,
+        415.4197692871094,
+        392.3376159667969
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        69000
+      ]
+    },
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "人工 88",
+      "text_bbox": [
+        401.9321594238281,
+        159.134765625,
+        423.57916259765625,
+        165.59051513671875
+      ],
+      "other_text": null,
+      "other_bbox": [
+        251.4226531982422,
+        146.93875122070312,
+        423.2291564941406,
+        251.7445068359375
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        56000
+      ]
+    },
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "5.9",
+      "text_bbox": [
+        421.4197692871094,
+        95.09478759765625,
+        430.3167724609375,
+        101.49478149414062
+      ],
+      "other_text": null,
+      "other_bbox": [
+        251.4226531982422,
+        11.938751220703125,
+        423.2291564941406,
+        116.7445068359375
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        16000
+      ]
+    }
+  ]
+}

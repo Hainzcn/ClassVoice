@@ -113,6 +113,103 @@ def test_asr_timestamp_aligner_uses_initial_words():
     assert res.n_chars == 2
 
 
+def test_acoustic_alignment_preserves_asr_pause_between_characters():
+    from src.alignment.backends import AcousticAligner
+
+    audio = np.zeros(4 * SR, dtype=np.float32)
+    audio[:SR] = 0.2
+    audio[3 * SR:] = 0.2
+    words = [{"text": "甲", "start": 0.2, "end": 0.8},
+             {"text": "乙", "start": 3.0, "end": 3.7}]
+    result = AcousticAligner().align(audio, "甲乙", initial_timestamps=words,
+                                     interval=(0.0, 4.0), sample_rate=SR)
+    left, right = result.characters
+    assert left.end <= 0.8
+    assert right.start >= 3.0
+
+
+def test_gap_recovery_replaces_fragments_only_when_voiced_words_are_recovered():
+    from src.asr.base import ASRSegment
+    from src.asr.recovery import recover_speech_gaps
+    from src.segment.vad import SpeechRegion
+
+    original = [ASRSegment(0.0, 1.0, "燕"), ASRSegment(8.0, 9.0, "子")]
+    calls = []
+
+    def decode(start, end):
+        calls.append((start, end))
+        words = [{"text": char, "start": 3.0 + i * 0.4, "end": 3.3 + i * 0.4}
+                 for i, char in enumerate("看见燕子去了")]
+        return [ASRSegment(3.0, 5.3, "看见燕子去了", words=words)]
+
+    unchanged, log = recover_speech_gaps(original, [], 10.0, decode)
+    assert unchanged == original and log == [] and calls == []
+
+    recovered, log = recover_speech_gaps(original, [SpeechRegion(2.0, 6.5)], 10.0, decode)
+    assert [s.text for s in recovered] == ["看见燕子去了"]
+    assert log[0]["accepted"] and calls == [(0.0, 9.7)]
+
+    unchanged, log = recover_speech_gaps(original, [SpeechRegion(2.0, 6.5)], 10.0,
+                                          lambda *_: [])
+    assert unchanged == original and not log[0]["accepted"]
+
+    def unavailable(*_):
+        raise RuntimeError("retry failed")
+
+    unchanged, log = recover_speech_gaps(original, [SpeechRegion(2.0, 6.5)], 10.0, unavailable)
+    assert unchanged == original and log[0]["reason"] == "RuntimeError: retry failed"
+
+
+def test_gap_recovery_fills_remaining_voiced_gap_without_overwriting_recovered_words():
+    from src.asr.base import ASRSegment
+    from src.asr.recovery import recover_speech_gaps
+    from src.segment.vad import SpeechRegion
+
+    def phrase(start, text):
+        words = [{"text": char, "start": start + i * 0.2, "end": start + (i + 1) * 0.2}
+                 for i, char in enumerate(text)]
+        return ASRSegment(start, words[-1]["end"], text, words=words)
+
+    def decode(start, end):
+        if start == 0.0:
+            return [phrase(1.3, "前面这一段"), phrase(7.5, "看见燕子去了")]
+        return [phrase(3.1, "中间遗漏的语音")]
+
+    fixed, log = recover_speech_gaps(
+        [phrase(0.0, "燕"), phrase(8.9, "子")], [SpeechRegion(1.1, 8.7)], 10.0, decode,
+    )
+    assert [s.text for s in fixed] == ["前面这一段", "中间遗漏的语音", "看见燕子去了"]
+    assert log[0]["followup_chars"] == 7
+
+
+def test_gap_recovery_window_boundary_does_not_keep_punctuation_from_cut_words():
+    from src.asr.base import ASRSegment
+    from src.asr.recovery import _join_window_fragments, _window_segments
+
+    segment = ASRSegment(0.0, 0.8, "那个春天。", words=[
+        {"text": text, "start": start, "end": end}
+        for text, start, end in [("那", 0.0, 0.2), ("个", 0.2, 0.4), ("春", 0.4, 0.6),
+                                 ("天", 0.6, 0.8), ("。", 0.8, 0.8)]
+    ])
+    first = _window_segments([segment], 0.0, 0.2)
+    second = _window_segments([segment], 0.2, 0.8)
+    assert [s.text for s in first + second] == ["那", "个春天。"]
+    merged = _join_window_fragments(first + second)
+    assert [s.text for s in merged] == ["那个春天。"]
+    assert merged[0].words == segment.words
+
+
+def test_alignment_cache_key_depends_on_asr_word_timestamps():
+    from src.alignment.apply import _seg_key
+    from src.asr.base import ASRSegment
+
+    seg = ASRSegment(0.0, 1.0, "你好")
+    no_timestamps = _seg_key(seg, "acoustic", SR)
+    seg.words = [{"text": "你", "start": 0.1, "end": 0.3},
+                 {"text": "好", "start": 0.4, "end": 0.9}]
+    assert _seg_key(seg, "acoustic", SR) != no_timestamps
+
+
 def test_align_segments_records_fields_and_fallback():
     audio = tone(2.0, 200)
     seg = ASRSegment(start=0.0, end=2.0, text="同学们好",
@@ -202,6 +299,24 @@ def test_exclusive_durations_split_overlap():
     assert out["overlap_s"] == pytest.approx(2.0, abs=0.2)
     assert out["per_speaker_exclusive_s"]["spk1"] == pytest.approx(8.0, abs=0.2)
     assert out["unattributable_s"] == pytest.approx(out["overlap_s"], abs=0.01)
+
+
+def test_unknown_speech_counts_as_unattributable_without_inventing_a_role():
+    from src.metrics.teaching import compute_metrics
+    from src.speaker.recluster import turns_from_utterances
+
+    utterances = [Utterance(0, 0, 2, "老师发言", "spk1"),
+                  Utterance(1, 3, 5, "待确认的发言", "unknown")]
+    turns = turns_from_utterances(utterances)
+    summary = compute_metrics(utterances, turns, 6.0, load_config())["summary"]
+    assert summary["n_speakers"] == 1
+    assert summary["students"] == []
+    assert summary["speech_duration_s"] == 4.0
+    assert summary["turn_switches"] == 0
+
+    durations = exclusive_durations(turns, [], 6.0)
+    assert durations["per_speaker_exclusive_s"] == {"spk1": 2.0}
+    assert durations["unattributable_s"] == 2.0
 
 
 def test_utterance_marks_multiple_speakers():

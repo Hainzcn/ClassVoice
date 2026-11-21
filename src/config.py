@@ -166,6 +166,7 @@ _ENUMS = {
     "semantic.reasoning_effort": {"off", "low", "medium", "high"},
     "semantic.reasoning_style": {"auto", "openai", "deepseek", "qwen", "vllm", "none"},
     "semantic.response_format": {"json_object", "none"},
+    "semantic.correction_strength": {"conservative", "balanced", "aggressive", "maximal"},
 }
 
 
@@ -268,6 +269,7 @@ def describe(cfg: Cfg) -> dict:
         "semantic.max_context_segments",
         "semantic.auto_apply_threshold",
         "semantic.text_mode",
+        "semantic.correction_strength",
         # 思考强度只记档位与风格；base_url / api_key_env 是端点与变量名，不入摘要
         "semantic.reasoning_effort",
         "semantic.reasoning_style",

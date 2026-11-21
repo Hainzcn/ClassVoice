@@ -15,12 +15,8 @@ L5 上还有 28 条句子（14.9%）"一句话里含两个人"，合计 286 s，
 ## 怎么切
 
 句子内部按 `win_s` 滑窗（`hop_s` 步长）重算声纹，与各说话人质心比余弦，
-得到每个窗"更像谁"。再找切点 t，使左右两段的主导说话人不同且各自证据足够：
-
-    score(t) = (左段 A 优势) + (右段 B 优势)
-
-取最大者，超过 `switch_margin` 才真的切。文本用 **词级时间戳**分配
-（Paraformer 带 words），跨界词按中点归属。
+得到每个窗的候选说话人。两侧各自需要有足够多的窗口支持不同说话人，
+随后在靠近变更点的字词边界上，对两侧音频再做一次声纹核对。
 
 ## 保守规则
 
@@ -31,7 +27,7 @@ L5 上还有 28 条句子（14.9%）"一句话里含两个人"，合计 286 s，
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -45,6 +41,7 @@ class ResegResult:
     n_skipped_short: int = 0
     n_no_switch: int = 0
     splits: list[dict] = field(default_factory=list)
+    split_spans: set[tuple[float, float]] = field(default_factory=set)
 
     def summary(self) -> dict:
         return {
@@ -96,16 +93,61 @@ def speaker_centroids(audio, sample_rate, utterances, embedder, *, min_seg_s: fl
     return out
 
 
-def _window_embeddings(audio, sr, start: float, end: float, win_s: float, hop_s: float):
-    starts, spans = [], []
+def _windows(start: float, end: float, win_s: float, hop_s: float) -> list[tuple[float, float]]:
+    spans = []
     t = start
     while t + win_s <= end + 1e-6:
         spans.append((t, t + win_s))
-        starts.append(t)
         t += hop_s
-    if not spans:                      # 句子比窗还短：整句当一个窗
-        return np.array([0.5 * (start + end)]), [(start, end)]
-    return np.array(starts), spans
+    return spans
+
+
+def _pause_parts(words, embedder, audio, sample_rate, centroids, *,
+                 pause_s, min_part_s, min_similarity, margin):
+    """Classify pause-delimited groups together, allowing A → B → A."""
+    from ..metrics.teaching import PUNCT_LEADING, count_chars
+
+    cuts = [0]
+    for i in range(1, len(words)):
+        if (words[i]["text"].strip().lstrip(PUNCT_LEADING)
+                and words[i]["start"] - words[i - 1]["end"] >= pause_s):
+            cuts.append(i)
+    if len(cuts) < 2:
+        return []
+    cuts.append(len(words))
+    groups = [words[lo:hi] for lo, hi in zip(cuts, cuts[1:])]
+    spans = [(part[0]["start"], part[-1]["end"]) for part in groups]
+    if any(hi - lo < min_part_s or count_chars("".join(w["text"] for w in part)) < 2
+           for (lo, hi), part in zip(spans, groups)):
+        return []
+
+    sims = _l2(np.asarray(embedder.embed(audio, sample_rate, spans), dtype=np.float64)) @ centroids.T
+    winners = sims.argmax(axis=1)
+    top = sims[np.arange(len(winners)), winners]
+    second = np.partition(sims, -2, axis=1)[:, -2]
+    if len(set(winners)) < 2:
+        return []
+
+    confident = (top >= min_similarity) & (top - second >= margin)
+    if not confident.all():
+        # A reliable return to the same voice can separate an intervening turn
+        # even if two other clusters compete for its identity.
+        if len(winners) != 3 or winners[0] != winners[2] or not (confident[0] and confident[2]):
+            return []
+        if (winners[1] == winners[0] or top[1] < min_similarity
+                or top[1] - sims[1, winners[0]] < 2 * margin):
+            return []
+        if top[1] - second[1] < margin / 2:
+            winners[1], top[1] = -1, 0.0
+
+    merged: list[tuple[list[dict], int, float]] = []
+    for group, winner, sim in zip(groups, winners, top):
+        if merged and merged[-1][1] == winner:
+            previous, _, previous_sim = merged.pop()
+            merged.append((previous + group, int(winner), float(min(previous_sim, sim))))
+        else:
+            merged.append((group, int(winner), float(sim)))
+    return merged
 
 
 def resegment_by_speaker(
@@ -120,12 +162,18 @@ def resegment_by_speaker(
     min_split_s: float = 3.5,
     min_part_s: float = 0.9,
     switch_margin: float = 0.10,
+    min_similarity: float = 0.45,
+    pause_s: float = 0.65,
+    min_pause_part_s: float = 0.60,
+    pause_margin: float = 0.10,
+    question_particles: list[str] | None = None,
+    question_prefixes: list[str] | None = None,
 ) -> ResegResult:
     """对跨角色句做句内说话人变更点检测并原地拆分 `utterances`。
 
     返回结果里的 `splits` 可审计（切点、左右段标签、两侧证据强度）。
     """
-    from ..metrics.teaching import Utterance
+    from ..metrics.teaching import PUNCT_LEADING, count_chars, is_question
 
     result = ResegResult()
     if not utterances:
@@ -138,103 +186,145 @@ def resegment_by_speaker(
     mat = np.vstack([centroids[s] for s in names])
 
     new_list: list = []
-    span_s = len(audio) / float(sample_rate)
+    audio_end = len(audio) / float(sample_rate)
+    side_margin = switch_margin / 2
+
+    def append_part(u, words, speaker, similarity, start, end):
+        text = "".join(w["text"] for w in words).strip()
+        new_list.append(replace(
+            u, start=start, end=end, speaker=speaker, text=text, words=words,
+            speaker_conf=round(float(np.clip(similarity, 0.0, 1.0)), 4),
+            is_question=is_question(text, question_particles, question_prefixes),
+            self_question=False,
+            word_spans=[w for w in u.word_spans if start <= w["start"] and w["end"] <= end],
+        ))
+        result.split_spans.add((start, end))
+
     for u in utterances:
-        dur = float(u.end) - float(u.start)
-        if dur < min_split_s or u.speaker == "unknown":
-            if dur < min_split_s:
-                result.n_skipped_short += 1
+        dur = u.end - u.start
+        if dur < min_split_s:
+            result.n_skipped_short += 1
             new_list.append(u)
             continue
+
+        words = u.words
+        if len(words) < 4 or "".join(w["text"] for w in words).strip() != u.text:
+            new_list.append(u)
+            continue
+
         result.n_scanned += 1
+        groups = _pause_parts(words, embedder, audio, sample_rate, mat,
+                              pause_s=pause_s, min_part_s=min_pause_part_s,
+                              min_similarity=min_similarity, margin=pause_margin)
+        if groups:
+            for part, winner, similarity in groups:
+                speaker = names[winner] if winner >= 0 else "unknown"
+                append_part(u, part, speaker, similarity, part[0]["start"], part[-1]["end"])
+            result.n_split += 1
+            result.splits.append({
+                "start": round(u.start, 3), "end": round(u.end, 3), "old": u.speaker,
+                "method": "pause",
+                "parts": [
+                    {"start": round(part[0]["start"], 3), "end": round(part[-1]["end"], 3),
+                     "speaker": names[winner] if winner >= 0 else "unknown",
+                     "similarity": round(similarity, 4),
+                     "text": "".join(w["text"] for w in part).strip()}
+                    for part, winner, similarity in groups
+                ],
+            })
+            continue
 
-        win_starts, spans = _window_embeddings(audio, sample_rate, float(u.start),
-                                              float(u.end), win_s, hop_s)
-        if len(spans) < 2:
+        spans = _windows(max(0.0, u.start), min(audio_end, u.end), win_s, hop_s)
+        if len(spans) < 4:
+            result.n_no_switch += 1
             new_list.append(u)
             continue
-        spans = [(max(0.0, s), min(span_s, e)) for s, e in spans]
-        emb = _l2(np.asarray(embedder.embed(audio, sample_rate, spans), dtype=np.float64))
-        sims = emb @ mat.T                     # (n_win, n_spk)
-
+        sims = _l2(np.asarray(embedder.embed(audio, sample_rate, spans), dtype=np.float64)) @ mat.T
+        winners = sims.argmax(axis=1)
         best = None
-        n = len(spans)
-        for k in range(1, n):
+        for k in range(2, len(spans) - 1):
             left = sims[:k].mean(0)
             right = sims[k:].mean(0)
-            for a in range(len(names)):
-                for b in range(len(names)):
-                    if a == b:
-                        continue
-                    score = float((left[a] - left[b]) + (right[b] - right[a]))
-                    if best is None or score > best[0]:
-                        best = (score, k, a, b)
+            a, b = int(left.argmax()), int(right.argmax())
+            if a == b or min(left[a], right[b]) < min_similarity:
+                continue
+            if (np.count_nonzero(winners[:k] == a) <= k / 2
+                    or np.count_nonzero(winners[k:] == b) <= (len(spans) - k) / 2):
+                continue
+            left_gain = left[a] - np.partition(left, -2)[-2]
+            right_gain = right[b] - np.partition(right, -2)[-2]
+            if min(left_gain, right_gain) < side_margin:
+                continue
+            cut = 0.25 * sum((*spans[k - 1], *spans[k]))
+            if min(cut - u.start, u.end - cut) < min_part_s:
+                continue
+            score = float(left_gain + right_gain)
+            if best is None or score > best[0]:
+                best = (score, cut, a, b)
+
         if best is None:
-            new_list.append(u)
-            continue
-        score, k, a, b = best
-        # 切点取第一个"右段窗"的中心：窗起点会系统性偏早半个窗（2 s 窗偏 1 s）
-        cut = float(0.5 * (spans[k][0] + spans[k][1]))
-        left_lab, right_lab = names[a], names[b]
-        if (score < switch_margin or cut - u.start < min_part_s
-                or u.end - cut < min_part_s or right_lab == u.speaker and left_lab == u.speaker):
             result.n_no_switch += 1
             new_list.append(u)
             continue
 
-        words = list(getattr(u, "words", []) or [])
-        left_words = [w for w in words
-                      if (0.5 * (w.get("start", 0) + w.get("end", 0))) < cut]
-        right_words = [w for w in words
-                       if (0.5 * (w.get("start", 0) + w.get("end", 0))) >= cut]
-        left_text = "".join(w.get("text", "") for w in left_words)
-        right_text = "".join(w.get("text", "") for w in right_words)
-        if len(left_words) < 2 or len(right_words) < 2 or not left_text or not right_text:
+        score, cut, a, b = best
+        boundaries = []
+        for i in range(1, len(words)):
+            if not words[i]["text"].strip() or words[i]["text"].lstrip()[0] in PUNCT_LEADING:
+                continue
+            left_end, right_start = float(words[i - 1]["end"]), float(words[i]["start"])
+            gap = right_start - left_end
+            distance = abs(cut - (left_end + right_start) / 2)
+            if gap < -EPS or distance > max(0.4, hop_s):
+                continue
+            if min(left_end - u.start, u.end - right_start) < min_part_s:
+                continue
+            boundaries.append((distance - min(gap, hop_s) / 2, i))
+
+        if not boundaries:
             result.n_no_switch += 1
             new_list.append(u)
             continue
 
-        left_end = float(left_words[-1].get("end", cut))
-        right_start = float(right_words[0].get("start", cut))
-        new_list.append(Utterance(
-            index=int(getattr(u, "index", len(new_list))),
-            start=float(u.start), end=left_end, text=left_text,
-            speaker=left_lab, confidence=float(getattr(u, "confidence", 1.0)),
-            is_question=bool(getattr(u, "is_question", False)),
-            self_question=bool(getattr(u, "self_question", False)),
-            speaker_conf=float(getattr(u, "speaker_conf", 1.0)),
-            words=left_words,
-        ))
-        new_list.append(Utterance(
-            index=int(getattr(u, "index", len(new_list))) + 10000,
-            start=right_start, end=float(u.end), text=right_text,
-            speaker=right_lab, confidence=float(getattr(u, "confidence", 1.0)),
-            is_question=bool(getattr(u, "is_question", False)),
-            self_question=bool(getattr(u, "self_question", False)),
-            speaker_conf=float(getattr(u, "speaker_conf", 1.0)),
-            words=right_words,
-        ))
+        _, i = min(boundaries)
+        left_words, right_words = words[:i], words[i:]
+        left_text = "".join(w["text"] for w in left_words).strip()
+        right_text = "".join(w["text"] for w in right_words).strip()
+        left_end, right_start = float(left_words[-1]["end"]), float(right_words[0]["start"])
+        if min(count_chars(left_text), count_chars(right_text)) < 2:
+            result.n_no_switch += 1
+            new_list.append(u)
+            continue
+
+        check_spans = [(max(0.0, u.start, left_end - win_s), left_end),
+                       (right_start, min(audio_end, u.end, right_start + win_s))]
+        check = _l2(np.asarray(embedder.embed(audio, sample_rate, check_spans), dtype=np.float64)) @ mat.T
+        if (tuple(check.argmax(axis=1)) != (a, b) or min(check[0, a], check[1, b]) < min_similarity
+                or np.min(np.diff(np.partition(check, -2, axis=1)[:, -2:], axis=1)) < side_margin):
+            result.n_no_switch += 1
+            new_list.append(u)
+            continue
+
+        append_part(u, left_words, names[a], check[0, a], u.start, left_end)
+        append_part(u, right_words, names[b], check[1, b], right_start, u.end)
         result.n_split += 1
         result.splits.append({
-            "start": round(float(u.start), 2),
-            "end": round(float(u.end), 2),
-            "cut": round(cut, 2),
+            "start": round(u.start, 3),
+            "end": round(u.end, 3),
+            "cut": round((left_end + right_start) / 2, 3),
             "old": u.speaker,
-            "left": left_lab,
-            "right": right_lab,
+            "left": names[a],
+            "right": names[b],
             "score": round(score, 4),
+            "left_similarity": round(float(check[0, a]), 4),
+            "right_similarity": round(float(check[1, b]), 4),
             "left_text": left_text[:40],
             "right_text": right_text[:40],
         })
 
     if result.n_split:
-        # 切分改变了句数，index 必须重排：右半段临时用 +10000 只是为了避免
-        # 与左半段撞号，落到产物里就该是 0..N-1 的连续编号。
-        new_list.sort(key=lambda u: float(u.start))
+        new_list.sort(key=lambda u: u.start)
         for i, u in enumerate(new_list):
-            try:
-                u.index = i
-            except Exception:      # pragma: no cover - 只读实现不该出现
-                pass
+            u.index = i
         utterances[:] = new_list
     return result

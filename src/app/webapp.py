@@ -34,8 +34,9 @@ from src.app.runs import (  # noqa: E402
 from src.config import load_config  # noqa: E402
 from src.pipeline import load_script, run_pipeline  # noqa: E402
 from src.utils import get_logger  # noqa: E402
-from src.app.events import EventSink  # noqa: E402
+from src.app.events import EventSink, TaskCancelled  # noqa: E402
 from src.app.task_runner import iter_task_events  # noqa: E402
+from src.semantic.providers import resolve_reasoning_style  # noqa: E402
 
 #: 历史结果下拉框的 label → 运行目录。label 里带了相对路径，保证唯一。
 _RUN_INDEX: dict[str, Path] = {}
@@ -85,9 +86,8 @@ def build_model_overrides(model: dict | None) -> list[str]:
     out.append(f"semantic.reasoning_effort={_q(effort)}")
     style = str(model.get("style") or "auto").strip()
     out.append(f"semantic.reasoning_style={style}")
-    budget = model.get("budget")
-    if budget not in (None, ""):
-        out.append(f"semantic.reasoning_budget_tokens={int(float(budget))}")
+    strength = str(model.get("correction_strength") or "balanced").strip()
+    out.append(f"semantic.correction_strength={strength}")
     temperature = model.get("temperature")
     if temperature not in (None, ""):
         out.append(f"semantic.temperature={float(temperature)}")
@@ -136,6 +136,11 @@ def describe_model_config(model: dict | None, cfg_path: str | None = None) -> st
     enabled = bool(cfg.get_path("semantic.enabled", False))
     effort = str(cfg.get_path("semantic.reasoning_effort", "off"))
     style = str(cfg.get_path("semantic.reasoning_style", "auto"))
+    effective_style = resolve_reasoning_style(
+        style,
+        str(cfg.get_path("semantic.base_url", "")),
+        str(cfg.get_path("semantic.model", "")),
+    )
 
     lines = [
         "| 项 | 值 |",
@@ -144,7 +149,7 @@ def describe_model_config(model: dict | None, cfg_path: str | None = None) -> st
         f"| 接口协议 | `{provider}` |",
         f"| Base URL | `{cfg.get_path('semantic.base_url', '')}` |",
         f"| 模型 | `{cfg.get_path('semantic.model', '')}` |",
-        f"| 思考强度 | `{effort}` / 风格 `{style}` |",
+        f"| 思考强度 | `{effort}` / 风格 `{style}`（实际 `{effective_style}`） |",
         f"| 两轮 | 审查 {bool(cfg.get_path('semantic.first_pass_enabled', True))} / "
         f"校正 {bool(cfg.get_path('semantic.second_pass_enabled', True))} |",
         f"| API Key | {key_source(model, cfg)} |",
@@ -158,6 +163,8 @@ def describe_model_config(model: dict | None, cfg_path: str | None = None) -> st
         notes.append("`mock` 不读思考强度，该设置只在真实 provider 下生效。")
     if enabled and provider in REAL_PROVIDERS and effort != "off" and style == "deepseek":
         notes.append("DeepSeek 只有开/关，`low/medium/high` 都会被映射成开启思考。")
+    if style == "auto":
+        notes.append(f"思考字段风格已按模型和 Base URL 自动判断为 `{effective_style}`。")
     if not enabled:
         notes.append("关闭时产物与声学流水线完全一致，不生成 `review_log.json`。")
     body = "\n".join(lines)
@@ -331,7 +338,9 @@ def process_request(
     try:
         cfg_local = load_config(cfg_path, overrides)
         _fail_fast_on_missing_key(cfg_local)
-        event("config_validated", "config", "配置校验完成", 0.03)
+        event("config_validated", "config", "配置校验完成", 0.03,
+              payload={"provider": cfg_local.get_path("semantic.provider", "mock"),
+                       "model": cfg_local.get_path("semantic.model", "")})
         out_root = Path(cfg_local.get_path("io.out_dir", "outputs")) / "app"
         script = load_script(Path(audio_file).with_suffix(".script.json"))
 
@@ -479,25 +488,14 @@ def optimize_historical_run(
     api_key: str,
     effort: str,
     style: str,
-    budget: float,
     first_pass: bool,
     second_pass: bool,
     threshold: float,
+    correction_strength: str = "balanced",
     cfg_path: str | None = None,
     event_sink=None,
 ) -> str:
     """在已有 transcript.json 上运行语义校正并写入独立优化版文件。"""
-    if not label:
-        return "请选择一条历史运行。"
-    path = _RUN_INDEX.get(label)
-    if path is None:
-        _refresh_runs("全部运行")
-        path = _RUN_INDEX.get(label)
-    if path is None:
-        return "历史运行已不存在，请刷新列表。"
-    if not sem_on:
-        return "请先在“新分析”的模型设置中启用 LLM 转译优化。"
-
     def event(kind, stage, message, progress_value=None, level="info", payload=None):
         if event_sink is None:
             return
@@ -507,6 +505,23 @@ def optimize_historical_run(
         else:
             event_sink(kind=kind, stage=stage, progress=progress_value, level=level,
                        message=message, payload=payload or {})
+
+    if not label:
+        event("task_failed", "task", "请选择一条历史运行。", level="error")
+        return "请选择一条历史运行。"
+    # React API passes a concrete run path because its history index is kept
+    # separately from the legacy Gradio label index. Accept both forms.
+    direct_path = Path(label)
+    path = direct_path if direct_path.exists() else _RUN_INDEX.get(label)
+    if path is None:
+        _refresh_runs("全部运行")
+        path = _RUN_INDEX.get(label)
+    if path is None:
+        event("task_failed", "task", "历史运行已不存在，请刷新列表。", level="error")
+        return "历史运行已不存在，请刷新列表。"
+    if not sem_on:
+        event("task_failed", "config", "LLM 转译优化未启用。", level="error")
+        return "请先在“新分析”的模型设置中启用 LLM 转译优化。"
 
     event("task_created", "task", "历史优化任务已创建", 0.0,
           payload={"task_type": "historical_optimization"})
@@ -520,8 +535,9 @@ def optimize_historical_run(
     model = {
         "enabled": sem_on, "provider": provider, "base_url": base_url,
         "model": model_name, "api_key": api_key, "effort": effort,
-        "style": style, "budget": budget, "first_pass": first_pass,
+        "style": style, "first_pass": first_pass,
         "second_pass": second_pass, "auto_apply": threshold,
+        "correction_strength": correction_strength,
     }
     overrides = build_model_overrides(model)
     env_name = stage_ui_key(api_key)
@@ -531,9 +547,12 @@ def optimize_historical_run(
     try:
         cfg = load_config(cfg_path, overrides)
         _fail_fast_on_missing_key(cfg)
-        event("config_validated", "config", "配置校验完成", 0.1)
+        event("config_validated", "config", "配置校验完成", 0.1,
+              payload={"provider": cfg.get_path("semantic.provider", "mock"),
+                       "model": cfg.get_path("semantic.model", "")})
         view = load_run(path)
         if not view.utterances:
+            event("task_failed", "input", "该运行缺少 transcript.json，无法优化。", level="error")
             return "该运行缺少 transcript.json，无法优化。"
         sem = run_semantic_correction(
             copy.deepcopy(view.utterances), copy.deepcopy(view.turns), cfg,
@@ -559,6 +578,8 @@ def optimize_historical_run(
         event("task_completed", "task", "历史优化任务完成", 1.0, level="success",
               payload={"result_dir": str(path), "variant": "optimized"})
         return f"已生成优化版：{Path(paths['json']).name}。切换“显示版本”为 optimized 即可查看。"
+    except TaskCancelled:
+        raise
     except Exception as exc:  # 页面应显示可读错误
         event("task_failed", "task", f"历史优化失败：{exc}", None, "error",
               {"fallback": "original", "error_type": type(exc).__name__})
@@ -576,14 +597,14 @@ def build_app(cfg_path: str | None = None):
     cfg = load_config(cfg_path)
 
     def process(audio_file, teacher_mode, sem_on, provider, base_url, model_name,
-                api_key, effort, style, budget, first_pass, second_pass,
+                api_key, effort, style, first_pass, second_pass,
                 threshold, variant, progress=gr.Progress()):
         if not audio_file:
             raise gr.Error("请先上传音频文件")
         model = {
             "enabled": sem_on, "provider": provider, "base_url": base_url,
             "model": model_name, "api_key": api_key, "effort": effort,
-            "style": style, "budget": budget, "first_pass": first_pass,
+            "style": style, "first_pass": first_pass, 
             "second_pass": second_pass, "auto_apply": threshold,
         }
         def execute(sink):
@@ -601,11 +622,11 @@ def build_app(cfg_path: str | None = None):
                 yield (*value, _task_progress_markdown(event), _event_log_markdown(events))
 
     def check(sem_on, provider, base_url, model_name, api_key, effort, style,
-              budget, first_pass, second_pass, threshold):
+              first_pass, second_pass, threshold):
         model = {
             "enabled": sem_on, "provider": provider, "base_url": base_url,
             "model": model_name, "api_key": api_key, "effort": effort,
-            "style": style, "budget": budget, "first_pass": first_pass,
+            "style": style, "first_pass": first_pass,
             "second_pass": second_pass, "auto_apply": threshold,
         }
         try:
@@ -656,10 +677,6 @@ def build_app(cfg_path: str | None = None):
                     STYLE_CHOICES,
                     value=str(cfg.get_path("semantic.reasoning_style", "auto")),
                     label="思考字段风格",
-                )
-                budget = gr.Number(
-                    value=int(cfg.get_path("semantic.reasoning_budget_tokens", 0)),
-                    precision=0, label="思考预算 tokens",
                 )
             with gr.Row():
                 first_pass = gr.Checkbox(
@@ -774,7 +791,7 @@ def build_app(cfg_path: str | None = None):
                         files_out = gr.File(label="下载产物", file_count="multiple")
 
                 _model_inputs = [sem_on, provider, base_url, model_name, api_key,
-                                 effort, style, budget, first_pass, second_pass, threshold]
+                                 effort, style, first_pass, second_pass, threshold]
                 check_btn.click(check, inputs=_model_inputs, outputs=config_status)
                 def optimize_history_stream(label, *values):
                     def execute(sink):

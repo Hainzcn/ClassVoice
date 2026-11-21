@@ -6,7 +6,7 @@ import threading
 from dataclasses import dataclass
 from typing import Any, Callable, Iterator
 
-from .events import EventSink, TaskEvent
+from .events import EventSink, TaskCancelled, TaskEvent
 
 
 @dataclass
@@ -26,6 +26,10 @@ def iter_task_events(task_type: str, fn: Callable[[EventSink], Any], *, sink: Ev
     def worker() -> None:
         try:
             result.value = fn(bus)
+        except TaskCancelled as exc:
+            result.error = exc
+            if bus.snapshot().status != "cancelled":
+                bus.emit("task_cancelled", stage="task", level="warning", message=str(exc), payload={})
         except BaseException as exc:  # 交给调用方呈现
             result.error = exc
             bus.emit("task_failed", stage="task", level="error", message=str(exc),
@@ -40,6 +44,8 @@ def iter_task_events(task_type: str, fn: Callable[[EventSink], Any], *, sink: Ev
         if event is None:
             break
         yield event, None
+    if result.error is not None and bus.snapshot().status == "cancelled":
+        return
     if result.error is not None and bus.snapshot().status != "failed":
         yield bus.emit("task_failed", stage="task", level="error", message=str(result.error),
                        payload={"error_type": type(result.error).__name__}), None

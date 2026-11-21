@@ -90,13 +90,13 @@ speaker:
     tiny_cluster_s: 8.0
     unknown_label: -1
   # 句级重聚：聚类发生在 ≤10 s 的分块单元上，单元嵌入一错，它覆盖的十几秒
-  # 整段"翻面"（L5 1197 s 前后 36 s 被判给学生）。改为逐句重算嵌入、与簇心比
-  # 余弦，只对「两个簇分不开」或「与本簇也不像」的句子重赋标签，改动全量留痕
+  # 整段"翻面"（L5 1197 s 前后 36 s 被判给学生）。逐句重算嵌入，
+  # 只有新簇声纹匹配且领先明显时才重赋标签，改动全量留痕
   # （recluster_log.json）。评估口径：分段级角色正确率、跨角色句、话轮切换。
   recluster:
     enabled: true
-    margin: 0.05          # top1 - top2 小于该值 -> 两个簇分不开，按 top1 重判（扫描最优）
-    sim_floor: 0.45       # top1 低于该值 -> 与本簇都不像，按 top1 重判
+    margin: 0.05          # 最佳簇必须比次佳簇至少高出该值
+    sim_floor: 0.45       # 最佳簇相似度低于此值时保留原归属
     switch_margin: 0.08   # 与"自己那一簇"相似度比最佳簇低出该值 -> 判为标签翻面，改判（扫描最优）
     min_seg_s: 1.5        # 短于此的句子嵌入不稳，不重判（沿用邻域标签）
     centroid_min_seg_s: 3.0   # 簇心只用长句估计，短句嵌入方差大
@@ -120,7 +120,11 @@ speaker:
     hop_s: 0.4            # 滑窗步长（也是切点的时间分辨率）
     min_split_s: 3.5      # 短于此不切：两段都太短，声纹不可靠
     min_part_s: 0.9       # 每段最短时长，避免切出"啊""嗯"
-    switch_margin: 0.30   # 左右两段的主导说话人差异，扫描最优（L5：86.8% -> 89.5%）
+    switch_margin: 0.30   # 两侧各自超过次佳说话人的最小优势为此值的一半
+    min_similarity: 0.45  # 两侧声纹与各自候选簇的最低相似度
+    pause_s: 0.65        # 停顿足够明显时先按停顿区间联合归属
+    min_pause_part_s: 0.60 # 有明确停顿的短应答可以独立归属
+    pause_margin: 0.10   # 每个停顿分段的最小声纹领先幅度
 
 enhance:
   mode: gated                 # none | full | gated（改进点 C）
@@ -156,6 +160,12 @@ asr:
   max_sentence_chars: 60      # 单句最大字数，超出强制切句
   max_chars_per_cue: 32       # 单条字幕最大字数，超出则按时间等分
   mock_script_dir: data/scripts   # mock 后端的台词脚本目录（仅用于联调）
+  gap_recovery:
+    enabled: true
+    min_gap_s: 3.0         # 字幕空档的最小时长
+    min_speech_s: 1.5      # 空档内 VAD 检出的最少语音
+    window_s: 11.0         # 补识别核心窗，带少量上下文
+    max_repairs: 4         # 每段录音最多复跑的异常区间
   # ---- 接缝去重：解决长段讲授里「找不到静音、硬切落词中间」的截断问题 ---- #
   seam_dedupe: true           # 相邻块重叠部分若重复，保留更完整的一条
   seam_min_match: 4           # 视为重复的最短公共子串（净字符数）
@@ -333,19 +343,21 @@ semantic:
   # auto 按 base_url / model 猜；猜不中按 openai 处理。字段形态差异很大，故显式可覆盖：
   #   openai   -> reasoning_effort（并省略 temperature，o 系只接受默认值）
   #   deepseek -> thinking.type=enabled（只有开关，无档位）
-  #   qwen     -> enable_thinking + thinking_budget
+  #   qwen     -> enable_thinking + 按思考强度自动选择内部预算
   #   vllm     -> chat_template_kwargs.enable_thinking
   reasoning_style: auto       # auto | openai | deepseek | qwen | vllm | none
-  reasoning_budget_tokens: 0  # 仅 qwen 生效；0 = 按档位预设（1k/4k/8k）
+  # 思考预算不在界面暴露，由 provider 根据四档思考强度自动选择。
+  correction_strength: balanced # conservative | balanced | aggressive | maximal
   # 部分网关（deepseek-reasoner 等）不接受 response_format，改 none 退回文本解析
   response_format: json_object # json_object | none
-  timeout_s: 60.0
+  # 思考模型和极致三阶段需要更长的服务端生成时间；provider 仍会按思考/修正档位自动提高下限。
+  timeout_s: 180.0
   first_pass_enabled: true    # 关掉后改用"纯声学置信度"嫌疑池（不猜语义）
   second_pass_enabled: true
   # 声纹归属/识别置信度低于该值的句子才进入嫌疑池（第一轮关闭时作为唯一依据）
   min_confidence: 0.6
   # 单次请求最多携带多少段（含上下文）。长课按窗口切分，段号全局唯一不变
-  max_context_segments: 60
+  max_context_segments: 180
   context_segments: 2         # 第二轮每侧附带的上下文句数
   merge_gap_segments: 1       # 相邻问题区间合并的段距（1 = 相邻即合并）
   # 第二轮置信度低于该值时只记录、不落盘改写，标 needs_review 交人工

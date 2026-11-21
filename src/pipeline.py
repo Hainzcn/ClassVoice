@@ -27,6 +27,7 @@ import numpy as np
 
 from .alignment import align_segments
 from .asr.base import ASRSegment
+from .asr.recovery import recover_speech_gaps
 from .asr.seam import stitch_seam
 from .backends.registry import resolve_backends
 from .config import Cfg, describe
@@ -38,6 +39,7 @@ from .metrics.teaching import (
     Utterance,
     build_utterances,
     compute_metrics,
+    suppress_self_questions,
     overlap as overlap_s,
     timeline_matrix,
 )
@@ -130,8 +132,8 @@ def _make_split_verifier(audio, sample_rate: int, embedder):
         return None
 
     def verify(l0: float, l1: float, r0: float, r1: float) -> float:
-        a = _safe_embed(embedder, audio, sample_rate, l0, min(l1, l0 + 8.0))
-        b = _safe_embed(embedder, audio, sample_rate, r0, min(r1, r0 + 8.0))
+        a = _safe_embed(embedder, audio, sample_rate, max(l0, l1 - 3.0), l1)
+        b = _safe_embed(embedder, audio, sample_rate, r0, min(r1, r0 + 3.0))
         if a is None or b is None or a.size == 0 or b.size == 0:
             return 1.0
         na, nb = np.linalg.norm(a), np.linalg.norm(b)
@@ -501,6 +503,25 @@ def run_pipeline(
     event("asr_completed", "asr", "语音识别完成", 0.58,
           payload={"segments": len(all_segments), "backend": bundle.asr.spec.name})
 
+    gap_recovery: list[dict] = []
+    if (caps["word_timestamps"] and not bundle.asr.spec.simulated
+            and cfg.get_path("asr.gap_recovery.enabled", True)):
+        def transcribe_window(start: float, end: float) -> list[ASRSegment]:
+            samples = audio[round(start * sr_cfg):round(end * sr_cfg)]
+            return _asr_call(samples, start, (start, end), "gap_recovery")
+
+        with timer() as recovery_timer:
+            all_segments, gap_recovery = recover_speech_gaps(
+                all_segments, regions, duration, transcribe_window,
+                min_gap_s=float(cfg.get_path("asr.gap_recovery.min_gap_s", 3.0)),
+                min_speech_s=float(cfg.get_path("asr.gap_recovery.min_speech_s", 1.5)),
+                window_s=float(cfg.get_path("asr.gap_recovery.window_s", 11.0)),
+                max_repairs=int(cfg.get_path("asr.gap_recovery.max_repairs", 4)),
+            )
+        timings["gap_recovery_s"] = round(recovery_timer["elapsed"], 3)
+        log.info("语音漏识别复核: 检查 %d 处，采纳 %d 处",
+                 len(gap_recovery), sum(entry["accepted"] for entry in gap_recovery))
+
     # 标点后端：规则 / CT-Punc（CT-Punc 在识别内挂载时这里是 no-op）
     all_segments = bundle.punctuation.apply(all_segments)
 
@@ -541,20 +562,51 @@ def run_pipeline(
     if split_at_turn:
         split_verify = _make_split_verifier(audio, sr_cfg, embedder)
 
+    particles = list(cfg.get_path("metrics.question_particles", []) or [])
+    prefixes = list(cfg.get_path("metrics.question_prefixes", []) or [])
     with timer() as t:
         utterances = build_utterances(
             all_segments,
             turns,
             min_duration=float(cfg.get_path("metrics.min_utterance_s", 0.3)),
-            particles=list(cfg.get_path("metrics.question_particles", []) or []),
-            prefixes=list(cfg.get_path("metrics.question_prefixes", []) or []),
-            filter_self_questions=bool(cfg.get_path("metrics.self_question_filter", False)),
-            self_question_gap_s=float(cfg.get_path("metrics.self_question_gap_s", 1.0)),
+            particles=particles,
+            prefixes=prefixes,
+            mark_self_questions=False,
             split_at_turn=split_at_turn,
             split_stats=split_info,
             split_verify=split_verify,
             min_sentence_chars=int(cfg.get_path("metrics.min_sentence_chars", 4)),
         )
+
+        protected_spans: set[tuple[float, float]] = set()
+        # ---- 跨角色句拆分：句内找说话人变更点，按词级时间戳分文本 ----
+        if resegment_enabled and embedder is not None:
+            cent = speaker_centroids(audio, sr_cfg, utterances, embedder)
+            if len(cent) >= 2:
+                rg = resegment_by_speaker(
+                    audio, sr_cfg, utterances, embedder, cent,
+                    win_s=float(cfg.get_path("speaker.resegment.win_s", 2.0)),
+                    hop_s=float(cfg.get_path("speaker.resegment.hop_s", 0.4)),
+                    min_split_s=float(cfg.get_path("speaker.resegment.min_split_s", 3.5)),
+                    min_part_s=float(cfg.get_path("speaker.resegment.min_part_s", 0.9)),
+                    switch_margin=float(cfg.get_path("speaker.resegment.switch_margin", 0.30)),
+                    min_similarity=float(cfg.get_path("speaker.resegment.min_similarity", 0.45)),
+                    pause_s=float(cfg.get_path("speaker.resegment.pause_s", 0.65)),
+                    min_pause_part_s=float(cfg.get_path("speaker.resegment.min_pause_part_s", 0.60)),
+                    pause_margin=float(cfg.get_path("speaker.resegment.pause_margin", 0.10)),
+                    question_particles=particles,
+                    question_prefixes=prefixes,
+                )
+                reseg_info = {"enabled": True, **rg.summary()}
+                reseg_splits = list(rg.splits)
+                protected_spans = rg.split_spans
+                if rg.n_split:
+                    turns = turns_from_utterances(utterances)
+                    reseg_info["turns_rebuilt"] = len(turns)
+                log.info(
+                    "跨角色句拆分: 扫描 %d 句, 切出 %d 句（无切换点 %d, 太短跳过 %d）",
+                    rg.n_scanned, rg.n_split, rg.n_no_switch, rg.n_skipped_short,
+                )
 
         # ---- 句级重聚：不再相信分块单元的标签，逐句与簇心比对 ----
         if bool(cfg.get_path("speaker.recluster.enabled", True)) and embedder is not None:
@@ -572,6 +624,7 @@ def run_pipeline(
                 guard_isolated=bool(cfg.get_path("speaker.recluster.guard_isolated", True)),
                 isolated_switch_margin=float(cfg.get_path("speaker.recluster.isolated_switch_margin", 0.25)),
                 isolated_sim_cur=float(cfg.get_path("speaker.recluster.isolated_sim_cur", 0.50)),
+                protected_spans=protected_spans,
             )
             recluster_info = {"enabled": True, **rs.summary()}
             recluster_changes = list(rs.changes)
@@ -583,27 +636,11 @@ def run_pipeline(
                 rs.n_checked, rs.n_changed, rs.n_skipped_short, rs.n_guarded,
             )
 
-        # ---- 跨角色句拆分：句内找说话人变更点，按词级时间戳分文本 ----
-        if resegment_enabled and embedder is not None:
-            cent = speaker_centroids(audio, sr_cfg, utterances, embedder)
-            if len(cent) >= 2:
-                rg = resegment_by_speaker(
-                    audio, sr_cfg, utterances, embedder, cent,
-                    win_s=float(cfg.get_path("speaker.resegment.win_s", 2.0)),
-                    hop_s=float(cfg.get_path("speaker.resegment.hop_s", 0.4)),
-                    min_split_s=float(cfg.get_path("speaker.resegment.min_split_s", 3.5)),
-                    min_part_s=float(cfg.get_path("speaker.resegment.min_part_s", 0.9)),
-                    switch_margin=float(cfg.get_path("speaker.resegment.switch_margin", 0.30)),
-                )
-                reseg_info = {"enabled": True, **rg.summary()}
-                reseg_splits = list(rg.splits)
-                if rg.n_split:
-                    turns = turns_from_utterances(utterances)
-                    reseg_info["turns_rebuilt"] = len(turns)
-                log.info(
-                    "跨角色句拆分: 扫描 %d 句, 切出 %d 句（无切换点 %d, 太短跳过 %d）",
-                    rg.n_scanned, rg.n_split, rg.n_no_switch, rg.n_skipped_short,
-                )
+        split_info["self_question_marked"] = suppress_self_questions(
+            utterances,
+            gap_s=float(cfg.get_path("metrics.self_question_gap_s", 1.0)),
+            drop=bool(cfg.get_path("metrics.self_question_filter", False)),
+        )
 
         # 保留语义校正前的声学版本。语义层在副本上运行，绝不覆盖原始转写。
         original_utterances = copy.deepcopy(utterances)
@@ -691,6 +728,7 @@ def run_pipeline(
                            for r in chunk_records if r.get("enhance_applied")])) if any(
                 r.get("enhance_applied") for r in chunk_records) else 0.0, 4
         ),
+        "asr_gap_recovery": gap_recovery,
         "segments_split_at_turn": split_info.get("segments_split", 0),
         "segments_merged_short": split_info.get("short_merged", 0),
         "self_question_marked": split_info.get("self_question_marked", 0),
@@ -784,6 +822,16 @@ def run_pipeline(
     paths["units"] = str(write_json(out_dir / "units.json", {
         "n_units": len(units),
         "units": [u.to_dict() for u in units],
+    }))
+    # Keep stage-level timelines so offline diagnostics can compare each layer
+    # without rerunning model inference.
+    paths["vad"] = str(write_json(out_dir / "vad.json", {
+        "sample_rate": sr_cfg,
+        "duration_s": round(duration, 3),
+        "regions": [r.to_dict() for r in regions],
+    }))
+    paths["asr_segments"] = str(write_json(out_dir / "asr_segments.json", {
+        "segments": [s.to_dict() for s in all_segments],
     }))
     paths["config"] = str(write_json(out_dir / "config_used.json", {
         **cfg.to_dict(), "_resolved_backends": bundle.describe(),
@@ -897,7 +945,7 @@ def _mark_overlap_attribution(utterances: list[Utterance],
         frac = min(1.0, covered / span)
         spk = sorted({s for r in regions
                       for s in r.speakers
-                      if overlap_s(utt.start, utt.end, r.start, r.end) > 0.05})
+                      if s != "unknown" and overlap_s(utt.start, utt.end, r.start, r.end) > 0.05})
         if frac >= 0.2 and len(spk) >= 2:
             utt.speakers = spk
             utt.overlap_unresolved = True

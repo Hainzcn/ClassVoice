@@ -4,15 +4,14 @@
 
 现在聚类发生在 **VAD 分块单元**上（≤10 s）。单元嵌入一错，它覆盖的那十几秒
 时间轴就整段"翻面"——L5《二泉映月》1197 s 前后 36 s 整段被判给学生，就是这么来的。
-句级重聚不再相信单元标签，改为**逐句重算嵌入**、与各簇心比余弦，只对
-"离谁都近"或"离谁都远"的句子重新赋标签。
+句级重聚逐句重算嵌入，只在候选簇与音频匹配且明显优于其他簇和当前簇时重判。
 
 ## 判定规则
 
 对每条时长 ≥ `min_seg_s` 的句子：
 
-    top1 - top2 < margin      -> 两个簇分不开，按 top1 重判（默认 0.08）
-    top1 < sim_floor          -> 与本簇也不像，按 top1 重判（默认 0.45）
+    top1 >= sim_floor 且 top1 - top2 >= margin
+    已有标签另需满足 top1 - sim_current > switch_margin
 
 短句（< `min_seg_s`，默认 1.5 s）嵌入不稳，不参与重判，沿用它所在时间邻域的
 标签——这正是"短句嵌入方差本身就有 0.4 上下假距离"那条教训。
@@ -26,7 +25,6 @@
 
 1. **不消灭说话人**：重判后若某个说话人的总时长跌到 `min_cluster_s` 以下，
    撤销把他改走的那些句子（课堂上"学生只说了 20 秒"是合理的，直接改没不合理）。
-2. **只改低置信**：margin 足够大且 top1 够像的句子一概不动，宁可漏改。
 
 ## 与时间轴的一致性
 
@@ -81,8 +79,6 @@ def turns_from_utterances(
     turns: list[Turn] = []
     cur: Turn | None = None
     for utt in sorted(utterances, key=lambda u: u.start):
-        if utt.speaker == UNKNOWN:
-            continue
         if cur is not None and cur.speaker == utt.speaker and utt.start - cur.end <= max_gap_s:
             cur.end = max(cur.end, utt.end)
         else:
@@ -114,6 +110,7 @@ def relabel_by_centroid(
     guard_isolated: bool = True,
     isolated_switch_margin: float = 0.25,
     isolated_sim_cur: float = 0.50,
+    protected_spans: set[tuple[float, float]] | None = None,
 ) -> ReclusterResult:
     """逐句重算嵌入并与簇心比较，对低置信句重赋标签（原地修改 utterances）。"""
     result = ReclusterResult()
@@ -128,8 +125,6 @@ def relabel_by_centroid(
     idx: list[int] = []
     durations: list[float] = []
     for i, utt in enumerate(utterances):
-        if utt.speaker == UNKNOWN:
-            continue
         lo = max(0, int(round(utt.start * sample_rate)))
         hi = min(len(audio), int(round(utt.end * sample_rate)))
         if hi - lo < int(0.2 * sample_rate):
@@ -180,6 +175,8 @@ def relabel_by_centroid(
         if durations_arr[row] < min_seg_s:
             result.n_skipped_short += 1
             continue
+        if protected_spans and (utt.start, utt.end) in protected_spans:
+            continue
         result.n_checked += 1
         order = np.argsort(sims[row])[::-1]
         top1, top2 = int(order[0]), int(order[1])
@@ -188,18 +185,11 @@ def relabel_by_centroid(
         col_cur = kept_col.get(utt.speaker)
         s_cur = float(sims[row][col_cur]) if col_cur is not None else 0.0
 
-        reason = ""
-        if best != utt.speaker:
-            if s1 < sim_floor:
-                reason = "low_similarity"          # 与本簇都不像，只能取最近的
-            elif (s1 - s2) < margin:
-                reason = "ambiguous"               # 两个簇分不开
-            elif (s1 - s_cur) > switch_margin:
-                # 最有判别力的一条：与"自己那一簇"明显不像、与另一簇明显更像。
-                # 声纹局部翻面就是这种形态——原规则只救模糊句，救不了它。
-                reason = "label_mismatch"
-        if not reason:
+        if best == utt.speaker or s1 < sim_floor or s1 - s2 < margin:
             continue
+        if utt.speaker != UNKNOWN and (col_cur is None or s1 - s_cur <= switch_margin):
+            continue
+        reason = "unknown_resolved" if utt.speaker == UNKNOWN else "label_mismatch"
 
         # 邻域一致性：把一句"夹在同类句子中间、自己也自成一类"的话翻面，
         # 等于抹平一次真实的师生交替。这种孤立翻面要更强证据：
@@ -242,6 +232,7 @@ def relabel_by_centroid(
         utt = utterances[i]
         old = utt.speaker
         utt.speaker = new
+        utt.speaker_conf = round(float(np.clip(s1, 0.0, 1.0)), 4)
         result.n_changed += 1
         result.changes.append({
             "index": int(getattr(utt, "index", i)),

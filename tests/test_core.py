@@ -381,6 +381,33 @@ def _segs_with_words(text, start, spk_map):
     return words
 
 
+def test_assign_speaker_uses_total_coverage_and_leaves_uncertain_unassigned():
+    from src.asr.base import ASRSegment
+    from src.metrics.teaching import assign_speaker
+    from src.speaker.rttm import Turn
+
+    turns = [Turn(0, 3, "spk1"), Turn(3, 7, "spk2"), Turn(7, 10, "spk1")]
+    assert assign_speaker(ASRSegment(0, 10, "一段话"), turns) == "spk1"
+    assert assign_speaker(ASRSegment(2, 4, "一段话"), turns) == "unknown"
+    assert assign_speaker(ASRSegment(30, 32, "一段话"), turns) == "unknown"
+
+
+def test_paraformer_keeps_sentence_timestamps_with_punctuation():
+    from src.asr.backends import ParaformerASR
+
+    stamps = [[100, 300], [400, 750]]
+    parser = ParaformerASR("unused")
+    for info in ({"timestamp": stamps}, {}):
+        result = parser._parse_item({
+            "timestamp": stamps + [[900, 1000]],
+            "sentence_info": [{"text": "你好。", "start": 100, "end": 750, **info}],
+        }, offset=10)
+        assert result[0].timestamp_source == "asr_timestamp"
+        assert [(w["text"], w["start"], w["end"]) for w in result[0].words] == [
+            ("你", 10.1, 10.3), ("好", 10.4, 10.75), ("。", 10.75, 10.75),
+        ]
+
+
 def test_split_segments_by_turns_splits_balanced_boundary():
     from src.asr.base import ASRSegment
     from src.metrics.teaching import split_segments_by_turns
@@ -459,11 +486,12 @@ def test_split_segments_by_turns_uses_overlap_not_midpoint():
     from src.metrics.teaching import _turn_speaker_overlap
 
     turns = [Turn(0.0, 1.0, "spk1"), Turn(1.0, 2.0, "spk2")]
-    # 一个字 0.9~1.1，两侧各 0.1 s，平局时按首个最大者；再造一个明确偏斜的
+    # 有明显时间优势时才归属。
     assert _turn_speaker_overlap(0.85, 1.05, turns) == "spk1"
     assert _turn_speaker_overlap(0.95, 1.15, turns) == "spk2"
-    # 完全落在间隙里时回退到最近回合，而不是返回 None
-    assert _turn_speaker_overlap(5.0, 5.2, turns) in {"spk1", "spk2"}
+    assert _turn_speaker_overlap(0.9, 1.1, turns) is None
+    assert _turn_speaker_overlap(2.1, 2.2, turns) == "spk2"
+    assert _turn_speaker_overlap(5.0, 5.2, turns) is None
 
 
 def test_split_moves_leading_punctuation_to_left():
@@ -845,13 +873,13 @@ def test_relabel_skips_short_sentences():
 def test_relabel_does_not_eliminate_a_speaker():
     """若重判会把某个说话人改到消失（总时长 < min_cluster_s），撤销该改动。
 
-    场景：学生 12 s（3 句，簇心可信），但这 3 句嵌入与教师一致（回声/重叠被标成
-    学生）。重判会把它们全改成教师 —— "学生 12 s"是真实发言，不能被改没。
+    场景：学生簇里 8 s 更像教师，改走后低于 10 s 的保护下限。
     """
     from src.speaker.recluster import relabel_by_centroid
 
     spans = [(i * 4.0, (i + 1) * 4.0) for i in range(8)]
     audio = np.full(int(spans[-1][1] * SR) + SR, 0.5, dtype=np.float32)
+    audio[:4 * SR] = -0.5
     utterances = [Utterance(index=i, start=s_, end=e_, text="句子", speaker="spk1")
                   for i, (s_, e_) in enumerate(spans)]
     for i in (0, 1, 2):
@@ -860,6 +888,24 @@ def test_relabel_does_not_eliminate_a_speaker():
                               centroid_min_seg_s=3.0, min_cluster_s=10.0)
     assert res.n_reverted >= 1
     assert sum(1 for u in utterances if u.speaker == "spk2") == 3
+
+
+def test_relabel_requires_strong_evidence_and_can_resolve_unknown():
+    from src.speaker.recluster import relabel_by_centroid
+
+    spans = [(0, 12), (12, 24), (24, 26), (26, 28), (28, 30)]
+    labels = ["spk1", "spk2", "spk1", "spk1", "unknown"]
+    utterances = [Utterance(i, start, end, "句子", label, speaker_conf=0.0)
+                  for i, ((start, end), label) in enumerate(zip(spans, labels))]
+    embeddings = _ScriptedEmbedder({
+        0: [1, 0, 0], 12: [0, 1, 0], 24: [0.706, 0.708, 0],
+        26: [0.2, 0.22, 0.95], 28: [0, 1, 0],
+    })
+    res = relabel_by_centroid(np.zeros(30 * SR), SR, utterances, embeddings)
+    assert [u.speaker for u in utterances] == ["spk1", "spk2", "spk1", "spk1", "spk2"]
+    assert res.n_changed == 1
+    assert res.changes[0]["reason"] == "unknown_resolved"
+    assert utterances[-1].speaker_conf == 1.0
 
 
 def test_turns_from_utterances_merges_adjacent_same_speaker():
@@ -998,6 +1044,67 @@ def test_resegment_keeps_monologue_intact():
                                _SwitchEmbedder(99.0), cent, switch_margin=0.10)
     assert res.n_split == 0
     assert len(utts) == 1 and utts[0].speaker == "spk1"
+
+
+@pytest.mark.parametrize("middle, second_speaker", [
+    ([0, 1, 0], "spk2"),
+    ([0, 0.75, 0.68], "spk2"),
+    ([0, 0.72, 0.70], "unknown"),
+])
+def test_resegment_handles_two_switches_around_short_paused_turns(middle, second_speaker):
+    from src.speaker.resegment import resegment_by_speaker
+
+    intervals = [(0.0, 0.8), (2.0, 5.2), (6.2, 7.4)]
+    texts = ["请你", "学生回答", "看准了。"]
+    words = []
+    vectors = {}
+    for (start, end), text, vector in zip(intervals, texts, ([1, 0, 0], middle, [1, 0, 0])):
+        vectors[start] = vector
+        step = (end - start) / len(text)
+        words.extend({"text": char, "start": start + i * step, "end": start + (i + 1) * step}
+                     for i, char in enumerate(text))
+    utterances = [Utterance(0, 0.0, 7.4, "".join(texts), "spk2", words=words)]
+    centroids = {"spk1": np.array([1, 0, 0]), "spk2": np.array([0, 1, 0]),
+                 "spk3": np.array([0, 0, 1])}
+    result = resegment_by_speaker(np.zeros(8 * SR), SR, utterances,
+                                  _ScriptedEmbedder(vectors), centroids)
+    assert result.n_split == 1
+    assert [u.text for u in utterances] == texts
+    assert [u.speaker for u in utterances] == ["spk1", second_speaker, "spk1"]
+    assert result.split_spans == {(u.start, u.end) for u in utterances}
+
+
+def test_resegment_keeps_monologue_with_varying_similarity():
+    from src.speaker.resegment import resegment_by_speaker
+
+    utt = Utterance(0, 0, 8, "字" * 20, "spk1", words=_words_for(0, 8))
+    utterances = [utt]
+    centroids = {"spk1": np.array([0, -1]), "spk2": np.array([0, 1])}
+    vectors = {round(i * 0.4, 3): [0, -1] if i < 6 else [0.995, -0.1]
+               for i in range(16)}
+    result = resegment_by_speaker(np.zeros(8 * SR), SR, utterances,
+                                  _ScriptedEmbedder(vectors), centroids, switch_margin=0.3)
+    assert result.n_split == 0
+    assert utterances == [utt]
+
+
+def test_resegment_keeps_alignment_and_recomputes_question_per_piece():
+    from src.speaker.resegment import resegment_by_speaker
+
+    words = _words_for(0, 8)
+    words[9]["text"] = "？"
+    text = "".join(w["text"] for w in words)
+    utterances = [Utterance(0, 0, 8, text, "spk1", is_question=True, speaker_conf=0.2,
+                            words=words, timestamp_source="asr_timestamp", alignment_confidence=0.8)]
+    centroids = {"spk1": np.array([1, 0]), "spk2": np.array([0, 1])}
+    result = resegment_by_speaker(np.zeros(8 * SR), SR, utterances,
+                                  _SwitchEmbedder(4.0), centroids)
+    assert result.n_split == 1
+    assert "".join(u.text for u in utterances) == text
+    assert [u.timestamp_source for u in utterances] == ["asr_timestamp"] * 2
+    assert [u.alignment_confidence for u in utterances] == [0.8, 0.8]
+    assert [u.is_question for u in utterances] == [True, False]
+    assert [u.speaker_conf for u in utterances] == [1.0, 1.0]
 
 
 def test_resegment_skips_short_and_too_few_words():

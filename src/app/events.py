@@ -73,6 +73,7 @@ class EventSink:
         self._events: list[TaskEvent] = []
         self._lock = threading.RLock()
         self._listeners: list[Callable[[TaskEvent], None]] = []
+        self._cancel = threading.Event()
 
     @property
     def task_id(self) -> str:
@@ -96,6 +97,11 @@ class EventSink:
             self.state.stage = stage
             self.state.message = message
             if kind == "task_created": self.state.status = "queued"
+            elif kind == "task_cancelled":
+                self.state.status, self.state.finished_at = "cancelled", event.timestamp
+            elif self.state.status == "cancelled":
+                # 取消已经对外生效；后台线程稍后返回时不能把状态改回处理中。
+                pass
             elif kind == "task_failed":
                 self.state.status, self.state.error = "failed", message
                 self.state.finished_at = event.timestamp
@@ -111,6 +117,23 @@ class EventSink:
             except Exception:
                 pass
         return event
+
+    def request_cancel(self) -> bool:
+        """请求停止任务，并立即向订阅者广播终态。"""
+        with self._lock:
+            if self.state.status in ("completed", "failed", "cancelled"):
+                return False
+            self._cancel.set()
+        self.emit("task_cancelled", stage="task", level="warning", message="已请求停止，正在终止当前 LLM 调用",
+                  payload={"requested": True})
+        return True
+
+    def is_cancelled(self) -> bool:
+        return self._cancel.is_set()
+
+    def raise_if_cancelled(self) -> None:
+        if self.is_cancelled():
+            raise TaskCancelled("任务已由用户停止")
 
     def snapshot(self) -> TaskState:
         with self._lock:
@@ -129,3 +152,7 @@ def emit_progress(sink: EventSink | Callable | None, value: float, message: str,
         sink.emit(kind, stage=stage, progress=value, message=message)
     else:
         sink(value, desc=message)
+
+
+class TaskCancelled(RuntimeError):
+    """领域任务收到用户停止请求。"""

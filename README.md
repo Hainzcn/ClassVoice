@@ -55,6 +55,7 @@ python -m pytest tests -q
 | `diarization.rttm` | 说话人时间轴（标准 RTTM，可直接送 md-eval） |
 | `chunks.json` | 分块明细（块长、切分原因、SNR、是否增强、回退决策） |
 | `units.json` | VAD 单元与说话人标签（诊断用） |
+| `vad.json` / `asr_segments.json` | VAD 区间与 ASR 句级中间时间轴（诊断用） |
 | `timeline.json` | 时间轴矩阵（可视化数据源） |
 | `config_used.json` | 本次运行完整配置（复现依据） |
 | `run.log` | 运行日志 |
@@ -70,6 +71,20 @@ python scripts/run_pipeline.py --audio lesson01.m4a \
 python scripts/run_pipeline.py --audio data/synthetic/classroom.wav \
     --ref-rttm data/synthetic/classroom.rttm \
     --script data/synthetic/classroom.script.json
+
+# 独立多层时间轴：分析指定原始时间区间并生成 PNG（PowerShell）
+python scripts/visualize_pipeline.py `
+    --audio lesson01.m4a `
+    --start 50 --end 70 `
+    --config configs/base.yaml `
+    --out outputs/lesson01_50_70_timeline.png
+
+# 已有运行目录时跳过推理，直接绘图
+python scripts/visualize_pipeline.py `
+    --audio lesson01.m4a `
+    --start 50 --end 70 `
+    --run-dir outputs/lesson01_50_70 `
+    --out outputs/lesson01_50_70_timeline.png
 
 # 批量实验（E1–E6）
 python scripts/run_experiments.py --exp E1 --data data/real
@@ -154,6 +169,8 @@ tools/mdreport/    md → DOCX 排版工具（最终报告交付用）
 docs/              全部文档
   PLAN.md          项目计划书
   ARCHITECTURE.md  架构、数据流、算法细节
+  OPTIMIZATION_LOG.md  说话人分类、断句与漏识别补偿的已实现优化记录
+  PIPELINE_VISUALIZATION.md  多层流水线时间轴可视化用法与数据层说明
   INTERFACES.md    模块接口契约
   EXPERIMENTS.md   实验矩阵与结果口径
   PROGRESS.md      进度记录与待办
@@ -273,6 +290,7 @@ asr:     { backend: paraformer }
 
 - `docs/PLAN.md` — 项目计划书
 - `docs/ARCHITECTURE.md` — 架构、数据流、算法细节、关键取舍与踩坑记录
+- `docs/OPTIMIZATION_LOG.md` — 说话人分类、断句与漏识别补偿的已实现优化记录
 - `docs/INTERFACES.md` — 模块接口契约（供 5 人分工并行开发）
 - `docs/EXPERIMENTS.md` — 实验矩阵、运行方式、结果口径与现状
 - `docs/PROGRESS.md` — 进度与待办

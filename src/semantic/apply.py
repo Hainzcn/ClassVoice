@@ -18,6 +18,15 @@ from .constraints import check_correction
 from .types import DECISION_ACOUSTIC, DECISION_SEMANTIC, Correction, SegmentView
 
 
+def _resolve_operation_speaker(value: object, role_map: dict[str, str] | None, fallback: str = "") -> str:
+    """Resolve Chinese role aliases to the original acoustic speaker id."""
+    raw = str(value or "")
+    aliases = {"老师": "teacher", "teacher": "teacher", "学生": "student", "student": "student"}
+    if raw in aliases:
+        return str((role_map or {}).get(aliases[raw]) or fallback)
+    return str((role_map or {}).get(raw) or raw or fallback)
+
+
 @dataclass
 class ApplyResult:
     utterances: list[Utterance] = field(default_factory=list)
@@ -40,6 +49,95 @@ class ApplyResult:
             "changed": self.changed,
             "action_counts": dict(self.action_counts),
         }
+
+
+def apply_tool_operations(utterances: list[Utterance], operations: list[dict], *,
+                          auto_apply_threshold: float = 0.75,
+                          role_map: dict[str, str] | None = None) -> ApplyResult:
+    """应用新协议工具操作。行号仍指向原始输入，时间轴由本地对象保留。"""
+    out = list(utterances)
+    for u in out:
+        setattr(u, "_semantic_source_line", int(getattr(u, "index", 0)) + 1)
+    result = ApplyResult(action_counts={})
+    for op in operations:
+        try:
+            tool = str(op.get("tool", "keep")); start = int(op.get("line_start")); end = int(op.get("line_end", start))
+            confidence = float(op.get("confidence", 0.0))
+        except (TypeError, ValueError):
+            result.n_reverted += 1; _bump(result.action_counts, "reverted"); continue
+        if tool == "keep" or confidence < auto_apply_threshold:
+            result.n_pending += 1; _bump(result.action_counts, "pending"); continue
+        targets = [u for u in out if start <= int(getattr(u, "_semantic_source_line", getattr(u, "index", -1) + 1)) <= end]
+        if not targets:
+            result.n_reverted += 1; _bump(result.action_counts, "reverted"); continue
+        speaker = op.get("speaker")
+        resolved_speaker = _resolve_operation_speaker(speaker, role_map, targets[0].speaker)
+        if tool == "reassign_speaker":
+            if speaker not in ("老师", "学生", "teacher", "student") or not resolved_speaker:
+                result.n_reverted += 1; _bump(result.action_counts, "reverted"); continue
+            for u in targets:
+                u.original = u.text; u.cleaned = u.text; u.speaker = resolved_speaker; u.speakers = [resolved_speaker]
+                u.semantic_action = "reassign_speaker"; u.semantic_confidence = confidence; u.decision_source = DECISION_SEMANTIC
+            result.n_applied += 1; result.changed = True; _bump(result.action_counts, tool); continue
+        if tool in ("rewrite_text", "replace_range"):
+            pieces = op.get("segments") or []
+            if tool == "rewrite_text":
+                text = str(op.get("text") or (pieces[0].get("text") if pieces else ""))
+                pieces = [{"speaker": speaker or targets[0].speaker, "text": text}]
+            if tool == "replace_range" and len(pieces) != len(targets):
+                # 范围替换允许一变多、多变一或删除；时间轴按原范围均匀切分，
+                # 词级数据只在一对一改写时保留，避免伪造词边界。
+                base, last = targets[0], targets[-1]
+                span_start, span_end = float(base.start), float(last.end)
+                duration = max(0.001, span_end - span_start)
+                old = list(targets)
+                created: list[Utterance] = []
+                if pieces:
+                    for i, piece in enumerate(pieces):
+                        text = str(piece.get("text", "")).strip()
+                        if not text:
+                            continue
+                        a = span_start + duration * i / len(pieces)
+                        b = span_start + duration * (i + 1) / len(pieces)
+                        speaker_name = _resolve_operation_speaker(piece.get("speaker"), role_map, base.speaker)
+                        created.append(replace(base, start=a, end=b, text=text,
+                                               speaker=speaker_name, speakers=[speaker_name], words=[], word_spans=[],
+                                               original=base.text, cleaned=text,
+                                               semantic_action=tool, semantic_confidence=confidence,
+                                               decision_source=DECISION_SEMANTIC, needs_review=False))
+                out = [u for u in out if u not in old] + created
+                result.n_applied += 1; result.changed = True; _bump(result.action_counts, tool); continue
+            for u, piece in zip(targets, pieces):
+                text = str(piece.get("text", "")).strip()
+                if not text: continue
+                u.original = u.text; u.cleaned = text; u.text = text
+                if piece.get("speaker") in ("老师", "学生", "teacher", "student"):
+                    u.speaker = _resolve_operation_speaker(piece["speaker"], role_map, u.speaker); u.speakers = [u.speaker]
+                u.semantic_action = tool; u.semantic_confidence = confidence; u.decision_source = DECISION_SEMANTIC
+            result.n_applied += 1; result.changed = True; _bump(result.action_counts, tool); continue
+        if tool == "merge_lines":
+            text = str(op.get("text") or "" ).strip() or "".join(u.text for u in targets)
+            base = targets[0]; base.original = base.text; base.cleaned = text; base.text = text
+            if speaker in ("老师", "学生", "teacher", "student") and resolved_speaker: base.speaker = resolved_speaker; base.speakers = [base.speaker]
+            base.end = targets[-1].end; base.words = [w for u in targets for w in (u.words or [])]
+            setattr(base, "_semantic_source_line", start)
+            out = [u for u in out if u not in targets or u is base]
+            base.semantic_action = tool; base.semantic_confidence = confidence; base.decision_source = DECISION_SEMANTIC
+            result.n_applied += 1; result.changed = True; _bump(result.action_counts, tool); continue
+        if tool == "split_line" and len(targets) == 1:
+            indices = op.get("split_word_indices") or []
+            if len(indices) == 1:
+                pieces = _split_utterance(targets[0], int(indices[0]), confidence=confidence, reason=str(op.get("reason", "")), particles=None, prefixes=None)
+                if len(pieces) == 2:
+                    for piece in pieces:
+                        setattr(piece, "_semantic_source_line", start)
+                    out = [p for u in out for p in (pieces if u is targets[0] else [u])]
+                    result.n_applied += 1; result.changed = True; _bump(result.action_counts, tool); continue
+        result.n_reverted += 1; _bump(result.action_counts, "reverted")
+    for i, u in enumerate(sorted(out, key=lambda x: (x.start, x.end))): u.index = i
+    result.utterances = sorted(out, key=lambda x: (x.start, x.end))
+    result.records = [{"tool": op.get("tool"), "line_start": op.get("line_start"), "line_end": op.get("line_end"), "status": "processed"} for op in operations]
+    return result
 
 
 def _bump(counts: dict, key: str) -> None:

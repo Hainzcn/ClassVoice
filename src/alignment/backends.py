@@ -108,7 +108,7 @@ class AcousticAligner:
         weight = self._activity(energy)
 
         chars = chars_from_words(initial_timestamps or []) if initial_timestamps else []
-        if len(chars) != len(text):
+        if "".join(c.char for c in chars) != text:
             # 时间戳与文本长度不一致（丢了字/带标点）时退回按活动分配
             chars = []
         asr_bounds = None
@@ -123,7 +123,7 @@ class AcousticAligner:
         bounds = self._snap_bounds(bounds, weight, hop_s, n_frames, asr_bounds)
         start_t, end_t = self._snap_edges(bounds, weight, hop_s, n_frames)
 
-        spans = self._spans(text, bounds, weight, hop_s, t_lo)
+        spans = self._spans(text, bounds, weight, hop_s, t_lo, chars)
         voiced = [s for s in spans if not s.silent]
         confidence = float(np.mean([s.confidence for s in voiced])) if voiced else 0.0
 
@@ -234,20 +234,33 @@ class AcousticAligner:
     _edge_shift: int = 0
 
     def _spans(self, text: str, bounds: np.ndarray, weight: np.ndarray,
-               hop_s: float, offset: float) -> list[CharSpan]:
+               hop_s: float, offset: float, initial: list[CharSpan]) -> list[CharSpan]:
         """展开为逐字时间；标点零宽（与前一个字共享端点）。"""
         voiced = [i for i, ch in enumerate(text) if ch not in SILENT_CHARS]
-        voiced_bounds = {k: bounds[k] for k in range(len(bounds))}
+        # 长停顿两侧有各自的字边界，能量吸附时也要保留空档。
+        gap_edges = {}
+        if initial:
+            for k, (left, right) in enumerate(zip(voiced, voiced[1:])):
+                end = initial[left].end - offset
+                start = initial[right].start - offset
+                if start - end >= max(self.search_ms / 1000.0 * 2, 0.25):
+                    gap_edges[k + 1] = (end, start)
         spans: list[CharSpan] = []
         k = 0
         for i, ch in enumerate(text):
             if ch in SILENT_CHARS:
-                anchor = bounds[min(k, len(bounds) - 1)]
+                anchor = spans[-1].end - offset if spans else bounds[0]
                 spans.append(CharSpan(index=i, char=ch, start=offset + anchor,
                                       end=offset + anchor, confidence=1.0,
                                       silent=True, source="acoustic_activity"))
                 continue
-            lo, hi = voiced_bounds.get(k, 0.0), voiced_bounds.get(k + 1, voiced_bounds.get(k, 0.0))
+            lo, hi = float(bounds[k]), float(bounds[k + 1])
+            if k in gap_edges:
+                lo = max(lo, gap_edges[k][1])
+            if k + 1 in gap_edges:
+                hi = min(hi, gap_edges[k + 1][0])
+            if spans:
+                lo = max(lo, spans[-1].end - offset)
             if hi <= lo:
                 hi = lo + hop_s
             lo_f = int(round(lo / hop_s))

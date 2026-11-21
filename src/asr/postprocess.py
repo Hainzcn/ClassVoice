@@ -22,7 +22,9 @@ PAUSE_PUNCT = "，、"
 SILENT_CHARS = set("，。？！、；：“”‘’（）《》…—~,.?!;:\"'()<>[]{} \t\n")
 
 
-def align_tokens(text: str, timestamps_ms: list) -> list[tuple[str, float, float]]:
+def align_tokens(
+    text: str, timestamps_ms: list, *, allow_interpolation: bool = True
+) -> list[tuple[str, float, float]]:
     """把字符与时间戳对齐，返回 [(char, start_s, end_s)]。
 
     中文 Paraformer 基本一字一 token。但挂了标点模型（CT-Punc）之后，文本里的
@@ -58,6 +60,9 @@ def align_tokens(text: str, timestamps_ms: list) -> list[tuple[str, float, float
             cursor = float(e) / 1000.0
             out.append((c, float(s) / 1000.0, cursor))
         return out
+
+    if not allow_interpolation:
+        return []
 
     # 兜底：按长度比例把时间轴均分
     t0 = float(stamps[0][0]) / 1000.0
@@ -145,6 +150,10 @@ def restore_punctuation(segments: list[ASRSegment]) -> list[ASRSegment]:
         if not text:
             continue
         if text[-1] not in "。！？；，、" and text[-1] not in ".!?;,":
-            text += "？" if any(m in text for m in QUESTION_MARKERS) else "。"
+            punct = "？" if any(m in text for m in QUESTION_MARKERS) else "。"
+            text += punct
+            if seg.words:
+                end = float(seg.words[-1]["end"])
+                seg.words.append({"text": punct, "start": end, "end": end})
         seg.text = normalize_text(text)
     return segments

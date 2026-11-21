@@ -361,16 +361,18 @@ def exclusive_durations(turns: Sequence[Turn], overlap_regions: Sequence[Overlap
         arr = per_speaker.setdefault(turn.speaker, np.zeros(n, dtype=bool))
         arr[lo:hi] = True
     ov = overlap_mask(overlap_regions, n, hop_s) & speech
+    unknown = per_speaker.pop("unknown", None)
+    unattributable = ov | unknown if unknown is not None else ov
     total_speech = float(speech.sum() * hop_s)
     out = {
         "speech_s": round(total_speech, 2),
         "overlap_s": round(float(ov.sum() * hop_s), 2),
-        "exclusive_s": round(float((speech & ~ov).sum() * hop_s), 2),
+        "exclusive_s": round(float((speech & ~unattributable).sum() * hop_s), 2),
         "per_speaker_exclusive_s": {
-            spk: round(float((arr & speech & ~ov).sum() * hop_s), 2)
+            spk: round(float((arr & ~unattributable).sum() * hop_s), 2)
             for spk, arr in sorted(per_speaker.items())
         },
-        "unattributable_s": round(float(ov.sum() * hop_s), 2),
+        "unattributable_s": round(float(unattributable.sum() * hop_s), 2),
     }
     out["overlap_ratio_of_speech"] = round(out["overlap_s"] / max(EPS, total_speech), 4)
     return out

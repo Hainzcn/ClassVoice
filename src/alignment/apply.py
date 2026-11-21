@@ -21,7 +21,8 @@ from ..asr.base import ASRSegment
 
 
 def _seg_key(seg: ASRSegment, backend: str, sample_rate: int) -> str:
-    raw = f"{backend}|{sample_rate}|{seg.start:.3f}|{seg.end:.3f}|{seg.text}"
+    initial = [(word.get("text"), word.get("start"), word.get("end")) for word in seg.words]
+    raw = f"preserve_gaps_v2|{backend}|{sample_rate}|{seg.start:.3f}|{seg.end:.3f}|{seg.text}|{initial!r}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
 
 

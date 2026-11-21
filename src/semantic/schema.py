@@ -31,7 +31,7 @@ class SchemaError(ValueError):
 
 SCHEMA_FIRST_PASS: dict = {
     "type": "object",
-    "required": ["segments"],
+    "required": [],
     "properties": {
         "segments": {
             "type": "array",
@@ -49,12 +49,17 @@ SCHEMA_FIRST_PASS: dict = {
             },
         },
         "summary": {"type": "string"},
+        "topic": {"type": "string"},
+        "regions": {"type": "array", "items": {"type": "object", "required": ["start_line", "end_line", "problem"], "properties": {
+            "start_line": {"type": "integer"}, "end_line": {"type": "integer"},
+            "problem": {"type": "string"}, "issue_types": {"type": "array", "items": {"type": "string", "enum": list(ISSUE_TYPES)}}
+        }}},
     },
 }
 
 SCHEMA_SECOND_PASS: dict = {
     "type": "object",
-    "required": ["segments"],
+    "required": [],
     "properties": {
         "segments": {
             "type": "array",
@@ -74,7 +79,38 @@ SCHEMA_SECOND_PASS: dict = {
                 },
             },
         },
+        "operations": {"type": "array", "items": {"type": "object", "required": ["tool"], "properties": {
+            "tool": {"type": "string", "enum": ["keep", "rewrite_text", "merge_lines", "split_line", "reassign_speaker", "replace_range"]},
+            # 单行工具可使用 line；范围工具使用 line_start/line_end。应用层负责最终范围校验。
+            "line": {"type": "integer"}, "line_start": {"type": "integer"}, "line_end": {"type": "integer"},
+            "speaker": {"type": ["string", "null"]}, "text": {"type": "string"},
+            "confidence": {"type": "number"}, "reason": {"type": "string"},
+            "split_word_indices": {"type": "array", "items": {"type": "integer"}},
+            "segments": {"type": "array", "items": {"type": "object", "required": ["speaker", "text"], "properties": {"speaker": {"type": "string"}, "text": {"type": "string"}}}}
+        }}}
     },
+}
+
+# The maximal workflow has three different contracts. Keeping them separate
+# prevents a provider from learning range/speaker fields from the generic
+# second-pass schema and echoing them in the text phase.
+SCHEMA_MAXIMAL_TEXT: dict = {
+    "type": "object", "properties": {"operations": {"type": "array", "items": {"type": "object",
+        "required": ["tool"], "properties": {"tool": {"type": "string", "enum": ["rewrite_text", "keep"]},
+        "line": {"type": "integer"}, "text": {"type": "string"}, "confidence": {"type": "number"}}}}}
+}
+SCHEMA_MAXIMAL_SPLIT: dict = {
+    "type": "object", "properties": {"operations": {"type": "array", "items": {"type": "object",
+        "required": ["tool"], "properties": {"tool": {"type": "string", "enum": ["merge_lines", "split_line", "keep"]},
+        "line": {"type": "integer"}, "line_start": {"type": "integer"}, "line_end": {"type": "integer"},
+        "text": {"type": "string"}, "confidence": {"type": "number"},
+        "split_word_indices": {"type": "array", "items": {"type": "integer"}}}}}}
+}
+SCHEMA_MAXIMAL_SPEAKER: dict = {
+    "type": "object", "properties": {"operations": {"type": "array", "items": {"type": "object",
+        "required": ["tool"], "properties": {"tool": {"type": "string", "enum": ["reassign_speaker", "keep"]},
+        "line": {"type": "integer"}, "speaker": {"type": "string", "enum": ["老师", "学生"]},
+        "confidence": {"type": "number"}}}}}
 }
 
 

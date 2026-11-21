@@ -8,13 +8,16 @@ async function json<T>(url: string, init?: RequestInit): Promise<T> {
   return response.json()
 }
 export const api = {
+  models: (model: Record<string, unknown>) => json<{ models: string[] }>("/api/models", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(model) }),
   runs: () => json<Run[]>('/api/runs'),
   run: (id: string, variant: string) => json<any>(`/api/runs/${encodeURIComponent(id)}?variant=${variant}`),
   task: (id: string) => json<Task & { events: Event[] }>(`/api/tasks/${id}`),
-  create: (file: File, model: Record<string, string | boolean>) => {
+  eventsUrl: (id: string) => `/api/tasks/${encodeURIComponent(id)}/events`,
+  cancel: (id: string) => json<Task & { events: Event[] }>(`/api/tasks/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
+  create: (file: File, model: Record<string, unknown>) => {
     const form = new FormData(); form.append('audio', file); form.append('model', JSON.stringify(model))
     return json<Task>('/api/tasks/new', { method: 'POST', body: form })
   },
-  optimize: (id: string, model: Record<string, string | boolean>) =>
+  optimize: (id: string, model: Record<string, unknown>) =>
     json<Task>(`/api/tasks/historical/${encodeURIComponent(id)}`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(model) }),
 }

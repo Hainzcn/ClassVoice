@@ -281,7 +281,7 @@ class ParaformerASR:
                 Path(tmp_path).unlink(missing_ok=True)
 
     def _generate(self, model, payload: str, offset: float) -> list[ASRSegment]:
-        from .postprocess import restore_punctuation, tokens_to_segments
+        from .postprocess import align_tokens, restore_punctuation, tokens_to_segments
 
         kwargs = dict(input=payload, batch_size_s=self.batch_size_s, pred_timestamp=True)
         if self.hotword:
@@ -295,7 +295,7 @@ class ParaformerASR:
 
     def _parse_item(self, item: dict, offset: float) -> list[ASRSegment]:
         """把 FunASR 单条返回体解析为句级片段（批推理时逐项复用）。"""
-        from .postprocess import restore_punctuation, tokens_to_segments
+        from .postprocess import align_tokens, restore_punctuation, tokens_to_segments
 
         # 情形一：挂了标点模型，funasr 会直接给出句级 sentence_info
         sentences = item.get("sentence_info") or []
@@ -305,12 +305,24 @@ class ParaformerASR:
                 text = normalize_text(str(sent.get("text", "")))
                 if not text:
                     continue
-                start = float(sent.get("start", 0)) / 1000.0 + offset
-                end = float(sent.get("end", 0)) / 1000.0 + offset
-                segments.append(
-                    ASRSegment(start=start, end=max(end, start + 0.05), text=text,
-                               speaker=None)
-                )
+                start_ms = float(sent.get("start", 0))
+                end_ms = float(sent.get("end", 0))
+                start = start_ms / 1000.0 + offset
+                end = end_ms / 1000.0 + offset
+                stamps = sent.get("timestamp") or [
+                    stamp for stamp in (item.get("timestamp") or [])
+                    if isinstance(stamp, (list, tuple)) and len(stamp) >= 2
+                    and start_ms <= float(stamp[0]) <= float(stamp[1]) <= end_ms
+                ]
+                tokens = align_tokens(text, stamps, allow_interpolation=False)
+                words = [
+                    {"text": char, "start": round(lo + offset, 3), "end": round(hi + offset, 3)}
+                    for char, lo, hi in tokens
+                ]
+                segments.append(ASRSegment(
+                    start=start, end=max(end, start + 0.05), text=text, words=words,
+                    timestamp_source="asr_timestamp" if words else "",
+                ))
             return segments
 
         # 情形二：只有整块文本 + 逐字时间戳，按停顿切句

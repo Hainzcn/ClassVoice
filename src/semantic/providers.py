@@ -74,8 +74,16 @@ class MockProvider:
     def complete_json(self, *, system, user, schema, payload, tag="") -> dict:
         self.calls.append(tag)
         if payload.get("task") == "second_pass":
+            if not any(region.get("primary") for region in payload.get("regions") or []):
+                return {"operations": []}
             return {"segments": self._second_pass(payload)}
         return {"segments": self._first_pass(payload), "summary": "mock 规则审查"}
+
+    def complete_json_messages(self, *, messages, schema, payload, tag="") -> dict:
+        """兼容顺序修复会话；mock 只按当前 payload 产生确定性结果。"""
+        return self.complete_json(system=messages[0]["content"],
+                                  user=messages[-1]["content"], schema=schema,
+                                  payload=payload, tag=tag)
 
     # -- 第一轮 ----------------------------------------------------------- #
     def _first_pass(self, payload: dict) -> list[dict]:
@@ -231,7 +239,7 @@ class OpenAICompatProvider:
 
     def __init__(self, *, model: str, base_url: str = "https://api.openai.com/v1",
                  api_key_env: str = "OPENAI_API_KEY", temperature: float = 0.0,
-                 timeout_s: float = 60.0, name: str = "openai_compatible",
+                 timeout_s: float = 180.0, name: str = "openai_compatible",
                  reasoning_effort: str = "off", reasoning_style: str = "auto",
                  reasoning_budget_tokens: int = 0, json_mode: bool = True):
         self.name = name
@@ -273,13 +281,13 @@ class OpenAICompatProvider:
             return {"chat_template_kwargs": {"enable_thinking": True}}, False
         return {}, False
 
-    def build_body(self, system: str, user: str) -> dict:
+    def build_body(self, system: str, user: str, *, messages: list[dict] | None = None) -> dict:
         """组装 /chat/completions 请求体。**不含密钥**，可直接写日志排查。"""
         extra, drop_temperature = self.reasoning_fields()
         body: dict[str, Any] = {"model": self.model}
         if not drop_temperature:
             body["temperature"] = self.temperature
-        body["messages"] = [
+        body["messages"] = messages or [
             {"role": "system", "content": system},
             {"role": "user", "content": user},
         ]
@@ -306,10 +314,19 @@ class OpenAICompatProvider:
         }
 
     def complete_json(self, *, system, user, schema, payload, tag="") -> dict:
+        return self._complete_messages(
+            [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            payload=payload,
+        )
+
+    def complete_json_messages(self, *, messages, schema, payload, tag="") -> dict:
+        return self._complete_messages(messages, payload=payload)
+
+    def _complete_messages(self, messages: list[dict], *, payload: dict) -> dict:
         key = os.environ.get(self.api_key_env, "").strip()
         if not key:
             raise ProviderError(f"缺少环境变量 {self.api_key_env}，无法调用 {self.name}")
-        body = self.build_body(system, user)
+        body = self.build_body(messages[0]["content"], messages[-1]["content"], messages=messages)
         req = urllib.request.Request(
             f"{self.base_url}/chat/completions",
             data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
@@ -377,7 +394,11 @@ def get_provider(cfg, *, min_confidence: float = 0.6) -> LLMProvider:
             base_url=str(cfg.get_path("semantic.base_url", "https://api.openai.com/v1")),
             api_key_env=str(cfg.get_path("semantic.api_key_env", "OPENAI_API_KEY")),
             temperature=float(cfg.get_path("semantic.temperature", 0.0)),
-            timeout_s=float(cfg.get_path("semantic.timeout_s", 60.0)),
+            timeout_s=max(
+                float(cfg.get_path("semantic.timeout_s", 180.0)),
+                300.0 if str(cfg.get_path("semantic.reasoning_effort", "off")) != "off" else 0.0,
+                420.0 if str(cfg.get_path("semantic.correction_strength", "balanced")) == "maximal" else 0.0,
+            ),
             name=name,
             reasoning_effort=str(cfg.get_path("semantic.reasoning_effort", "off")),
             reasoning_style=str(cfg.get_path("semantic.reasoning_style", "auto")),

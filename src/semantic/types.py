@@ -28,8 +28,8 @@ ISSUE_TYPES: tuple[str, ...] = (
 
 PRIORITIES: tuple[str, ...] = ("high", "medium", "low")
 
-# 第二轮允许的动作，只有这五个
-ACTIONS: tuple[str, ...] = ("keep", "relabel", "split", "clean", "uncertain")
+# 第二轮允许的动作。旧动作保留兼容已有 review_log，新协议使用语义化工具。
+ACTIONS: tuple[str, ...] = ("keep", "relabel", "split", "clean", "uncertain", "rewrite_text", "merge_lines", "split_line", "reassign_speaker", "replace_range")
 
 # 第一轮的建议动作：允许 none，表示"仅提示、无需改动"
 SUGGESTED_ACTIONS: tuple[str, ...] = ACTIONS + ("none",)
@@ -97,12 +97,13 @@ class SegmentView:
         return payload
 
     def to_line(self) -> str:
-        """第一轮用的紧凑行格式：一行一句，整篇塞得进上下文。"""
-        flag = " 问" if self.is_question else ""
-        return (
-            f"[{self.segment_id}] {self.start:.1f}-{self.end:.1f}s "
-            f"{self.speaker}(conf={self.confidence:.2f},spk={self.speaker_conf:.2f}){flag}: {self.text}"
-        )
+        """第一轮用的紧凑语料格式；时间、置信度和内部 id 不进入模型上下文。"""
+        return f"{self.index + 1} {self.text_role}:{self.text}"
+
+    @property
+    def text_role(self) -> str:
+        """保守角色占位；编排层会在发送前按 role_map 映射真实角色。"""
+        return self.speaker if self.speaker in ("老师", "学生") else self.speaker
 
 
 @dataclass
