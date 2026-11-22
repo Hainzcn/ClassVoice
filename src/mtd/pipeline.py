@@ -390,6 +390,53 @@ def run_mtd_pipeline(
     )
     metrics = compute_metrics(utterances, turns, duration, cfg)
 
+    # ---------------- 重叠 / 抢话统计（可选，默认关） ---------------- #
+    # 一直为 null 的抢话率在这里补上：用 Nemotron 帧级分人，**先分人再判重叠**
+    # （两路同时过阈值），不是"任意两路同时激活"——空闲 slot 常驻 0.4，后者虚高 100 倍。
+    # 只改统计，不动 utterances / turns，所以转录与 CER 不受影响。
+    if bool(cfg.get_path("mtd.overlap_stats", False)):
+        if sr != 16000:
+            log.warning("重叠统计需要 16 kHz，当前 %d Hz，跳过", sr)
+        else:
+            from ..evaluate.overlap import overlap_stats as ov_stats
+            from ..speaker.overlap import build_overlap, exclusive_durations
+
+            with timer() as t_ov:
+                detector = build_overlap(cfg)
+                ov_regions = detector.detect(
+                    audio, sr, turns=turns,
+                    teacher=(metrics.get("summary") or {}).get("teacher"),
+                )
+            timings["overlap_s"] = round(t_ov["elapsed"], 3)
+            summary = metrics.get("summary") or {}
+            ex = exclusive_durations(turns, ov_regions, duration)
+            per = ex.get("per_speaker_exclusive_s", {})
+            teacher_id = summary.get("teacher")
+            metrics["overlap"] = {
+                "enabled": True,
+                "backend": detector.spec.name,
+                "stats": ov_stats(ov_regions, duration,
+                                  float(summary.get("speech_duration_s") or 0.0)),
+                "teaching": {
+                    "speech_s": ex["speech_s"],
+                    "overlap_s": ex["overlap_s"],
+                    "overlap_ratio_of_speech": ex["overlap_ratio_of_speech"],
+                    "teacher_exclusive_s": per.get(teacher_id, 0.0) if teacher_id else None,
+                    "student_exclusive_s": round(
+                        sum(v for k, v in per.items() if k != teacher_id), 2
+                    ) if teacher_id else None,
+                    "unattributable_s": ex["unattributable_s"],
+                },
+                "regions": [r.to_dict() for r in ov_regions],
+                # "0 段" 不等于 "没有同时发声"：这里给未经最小时长过滤的帧级原始数。
+                # 本课 2333 s 里两路同时 ≥0.5 的有 6 帧（0.06 s），达不到 0.1 s 的最小区间。
+                "frames": getattr(detector, "last_frame_stats", None),
+            }
+            log.info("重叠统计: %d 段 / %.2f s（占语音 %.3f%%），抢话检测 %.1f s",
+                     len(ov_regions), sum(r.duration for r in ov_regions),
+                     float(metrics["overlap"]["teaching"]["overlap_ratio_of_speech"] or 0) * 100,
+                     timings["overlap_s"])
+
     # ---------------- 产物 ---------------- #
     meta = {
         "pipeline": "mtd",

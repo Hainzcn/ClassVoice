@@ -1,9 +1,11 @@
 """重叠语音检测（NEXT.md 第三项改进）。
 
-三个后端：
+四个后端：
 
     disabled  关闭（默认）。此时所有重叠指标输出 null + 原因，而不是 0；
     heuristic 双基频 + 谱平坦度证据，无需任何权重；
+    nemotron  Nemotron-3-Diarization 的 10 ms 帧级分人，**先分人再判重叠**
+              （需要 turns 做通道映射；本课实测 0.007%，24 秒一遍）；
     pyannote  pyannote.audio overlapped-speech-detection 适配器
               （需 pip install pyannote.audio 与模型权重，缺失即报错）。
 
@@ -303,6 +305,57 @@ class PyannoteOverlapDetector:
         return HeuristicOverlapDetector._attach_speakers(out, turns) if turns else out
 
 
+class NemotronOverlapDetector:
+    """Nemotron-3-Diarization 的 10 ms 帧级分人 + 同时发声检测。
+
+    与 pyannote/heuristic 两个后端的本质差别：它**先分人再判重叠**——两路概率
+    同时过阈值才算重叠，因此不会把"一个人音量大"误判成两人。代价是需要 `turns`
+    做通道映射（slot 编号跨窗会漂），没有 turns 直接返回空。
+
+    实测（L6，2333 s）：重叠 0.06 s / 占语音 0.007%，模型 24 秒一遍。
+    见 `reports/mtd_p3_诊断.md`。
+    """
+
+    name = "nemotron"
+
+    def __init__(self, model_dir: str | Path | None = None, device: str = "auto",
+                 win_s: float = 300.0, hop_s: float = 290.0, thresh: float = 0.5,
+                 min_duration_s: float = 0.1, merge_gap_s: float = 0.2) -> None:
+        from ..backends.base import BackendSpec
+
+        self._inner = None
+        self._kwargs = dict(
+            model_dir=model_dir or Path(__file__).resolve().parents[2]
+            / "models" / "hf" / "Nemotron-3-Diarization",
+            device=device, win_s=win_s, hop_s=hop_s, thresh=thresh,
+            min_duration_s=min_duration_s, merge_gap_s=merge_gap_s,
+        )
+        self.spec = BackendSpec(
+            kind="overlap", name="nemotron", version="transformers>=5.18",
+            device=device, supported_sample_rates=(16000,),
+            supports_word_timestamps=True, supports_streaming=False,
+            supports_batching=True, license="openmdw-1.1（允许商用）",
+            model=str(self._kwargs["model_dir"]),
+            notes="nvidia/Nemotron-3-Diarization，10 ms 帧、8 人；需要 turns 做通道映射",
+        )
+
+    def _ensure(self):
+        if self._inner is None:
+            from .nemotron import NemotronDiarizer
+
+            self._inner = NemotronDiarizer(**self._kwargs)
+        return self._inner
+
+    @property
+    def last_frame_stats(self) -> dict | None:
+        """最近一次 detect 的帧级统计（未经最小时长过滤）。"""
+        return self._inner.last_frame_stats if self._inner is not None else None
+
+    def detect(self, audio, sample_rate: int, *, regions=None,
+               turns=None, teacher: str | None = None) -> list[OverlapRegion]:
+        return self._ensure().detect(audio, sample_rate, turns=turns, teacher=teacher)
+
+
 def build_overlap(cfg):
     """按配置构造重叠检测器。"""
     from ..backends.base import BackendUnavailable
@@ -322,6 +375,18 @@ def build_overlap(cfg):
             f0_min_hz=float(cfg.get_path("overlap.f0_min_hz", 70.0)),
             f0_max_hz=float(cfg.get_path("overlap.f0_max_hz", 400.0)),
         )
+    if name == "nemotron":
+        return NemotronOverlapDetector(
+            # 本地权重目录。刻意不用 overlap.model——那个键在 base.yaml 里是
+            # pyannote 的 HF id，直接拿来当路径会找错目录。
+            model_dir=cfg.get_path("overlap.model_dir", None),
+            device=str(cfg.get_path("overlap.device", "auto")),
+            win_s=float(cfg.get_path("overlap.win_s", 300.0)),
+            hop_s=float(cfg.get_path("overlap.hop_s", 290.0)),
+            thresh=float(cfg.get_path("overlap.thresh", 0.5)),
+            min_duration_s=float(cfg.get_path("overlap.min_duration_s", 0.1)),
+            merge_gap_s=float(cfg.get_path("overlap.merge_gap_s", 0.2)),
+        )
     if name == "pyannote":
         return PyannoteOverlapDetector(
             model_id=str(cfg.get_path("overlap.model", "pyannote/overlapped-speech-detection")),
@@ -331,7 +396,7 @@ def build_overlap(cfg):
         )
     raise BackendUnavailable(
         "overlap", name, "未注册的重叠检测后端",
-        "可选: disabled / heuristic / pyannote",
+        "可选: disabled / heuristic / nemotron / pyannote",
     )
 
 

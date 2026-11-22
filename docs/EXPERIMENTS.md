@@ -532,6 +532,14 @@ cpCER 对归属错双倍计罚，所以这一处把行级的收益全抵掉了�
 详见 `reports/mtd_p3_诊断.md`；复现脚本 `scripts/p3_diarize.py` / `p3_frame_vote.py` /
 `p3_pair_audit.py`。
 
+**接入方式（同日）**：推理抽到 `src/speaker/nemotron.py`，`scripts/p3_diarize.py` 与
+overlap 后端共用一份。`configs/E13_mtd_p1c.yaml` 开 `mtd.overlap_stats: true` +
+`overlap.name: nemotron`（`base.yaml` 仍 disabled），`metrics.json` 得到 `overlap` 块：
+`teaching.overlap_ratio_of_speech` 抢话率、师生独占时长、`frames.both_frames` 帧级原始数。
+**`overlap_count: 0` 不等于没有同时发声**——6 帧（0.06 s）达不到 0.1 s 的最小区间，
+所以另落 `frames` 字段；读 metrics 以 `frames.both_frames` 为准。检测耗时 11.8 s，
+产物 transcript 逐句不变（347 句、行级 97.45%、CER 4.64% 全部不动）。
+
 ## 6. 合成数据上的流程验证记录（仅供工程参考）
 
 以下是 W1 用 4 分钟合成课堂录音（3 人、SNR 16 dB）验证流程时得到的结果，

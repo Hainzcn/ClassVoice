@@ -154,19 +154,44 @@ P1c 已经把「198 字串位」的旧账消掉 87%。剩下 69 字全部**不�
 
 ---
 
-## 5. 下一步建议
+## 5. 已接入 metrics（2026-11-22 同日）
 
-1. **P3 收尾**：把抢话率接进 `metrics.json`（`backends.overlap` 从 disabled 换成这个模型，
-   或干脆独立统计项），这是产品指标，不涉及精度风险。
+抢话率不再是 `null`，`outputs/l6_mtd_p1c/metrics.json` 新增 `overlap` 块：
+
+| 字段 | 值 | 说明 |
+|---|---|---|
+| `enabled` / `backend` | `true` / `nemotron` | 后端名可追溯 |
+| `stats.overlap_count` | 0 | 达标的连续重叠区（≥0.1 s） |
+| `teaching.overlap_ratio_of_speech` | 0.0 | 抢话率（教学口径，0=没检测到可归属的重叠段） |
+| `teaching.teacher_exclusive_s` / `student_exclusive_s` | 816.89 / 475.74 | 各自独占时长 |
+| `frames` | `both_frames: 0`（2416 s 全课） | **帧级原始数，未经最小时长过滤** |
+| `timings.overlap_s` | 11.8 s | 检测耗时 |
+
+**为什么两处数字不同（3.1 节 6 帧 vs 这里 0 帧）**：pipeline 的音频是预处理后的
+（响度归一化 + 静音裁剪），与 `decode` 原始音频有细微差异，6 帧落在阈值边上归零；
+且 pipeline 覆盖全课 2416 s（含尾部旁白），诊断只到 2333 s。两者都是"几乎没有重叠"，
+不改变结论。
+
+**`overlap_count: 0` 不等于"完全没有同时发声"**——所以额外落 `frames` 字段，
+给出未过滤的帧数。读 metrics 时以 `frames.both_frames` 为准，`0 段`只表示
+没有**持续 ≥0.1 s** 的重叠段。
+
+实现上抽了 `src/speaker/nemotron.py`（分窗、逐窗 slot 指派、重叠切分），
+`scripts/p3_diarize.py` 与 overlap 后端共用同一份，避免两套实现漂移。
+配置：`configs/E13_mtd_p1c.yaml` 的 `mtd.overlap_stats: true` + `overlap.name: nemotron`；
+`base.yaml` 仍是 `disabled`，主链默认路径不受影响（且 `run_mtd.py` 不构造后端注册表，
+这个 name 不会让主链 `caps["overlap_metrics"]` 变 true）。
+
+## 6. 后续建议
+
+1. ~~把抢话率接进 `metrics.json`~~ —— 已完成，见上节。
 2. **剩余 3 个真错**：都是「老师引导语 + 学生跟读」的并句，需要的是**字级边界**
    而不是帧级归属——回到规划第 2 步（量字边界误差、必要时上 ForcedAligner）。
    注意 P1c 的探针已经说明：oracle「只翻标签」上界就是 98.55%，剩下必须切。
 3. **P2 识别主干**仍然是最大的一块：CER 4.64% 里 38 行漏句、单字跟读（`斜斜`/`白白`/`渐渐`）
    都比角色问题更大，且 cpCER 学生侧 del 106 字主要来自这里。
 
----
-
-## 6. 复现
+## 7. 复现
 
 ```bash
 # 全课帧级概率 + 重叠区（24 s）

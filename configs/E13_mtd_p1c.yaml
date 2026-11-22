@@ -25,3 +25,22 @@ mtd:
   resplit: false
   # 并句上限：raw 原子合并后仍不允许一句超过 25 s（与 parse.merge_adjacent 一致）
   max_utterance_s: 25.0
+  # 抢话 / 重叠统计（可选）：用 Nemotron 帧级分人，先分人再判重叠。
+  # 只写 metrics["overlap"]，不动 utterances/turns，所以 CER 与角色都不受影响。
+  # 本课实测 0.06 s / 占语音 0.007%，模型 24 秒一遍（见 reports/mtd_p3_诊断.md）。
+  overlap_stats: true
+
+# 与 base.yaml 的 overlap 段合并：backend 换 nemotron，阈值按诊断口径。
+# 注意 run_mtd.py 不构造后端注册表，这里的 name 只被 mtd 侧读到，不会让主链
+# 的 caps["overlap_metrics"] 变 true。
+overlap:
+  name: nemotron
+  # 本地权重目录（base.yaml 的 overlap.model 是 pyannote 的 HF id，不能当路径用）
+  model_dir: models/hf/Nemotron-3-Diarization
+  device: auto
+  win_s: 300
+  hop_s: 290
+  thresh: 0.5
+  # base.yaml 里是 0.25（heuristic 的碎片阈值）；帧级模型 10 ms 精度，放宽到 0.1
+  min_duration_s: 0.10
+  merge_gap_s: 0.20
