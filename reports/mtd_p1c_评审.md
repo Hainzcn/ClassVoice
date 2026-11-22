@@ -23,20 +23,29 @@
 
 | 口径 | 主链 V2 | MTD P1b | **MTD P1c** |
 |---|---|---|---|
-| 句数 | 258 | 278 | 347 |
+| 句数（裁切后） | 243 | 270 | 335 |
 | 覆盖 | **89.5%** | 87.9% | 87.6% |
-| 行级角色 | 84.7% | 88.4% | **97.4%** |
+| 行级角色 | 84.7% | 88.4% | **97.5%** |
 | 角色错行 | 43 | 32 | **7** |
 | 并句致错 | 33 | 23 | **4** |
-| 老师→学生错 | — | 11 | **2** |
-| 学生→老师错 | — | 21 | **5** |
+| 老师→学生错 | 27 | 11 | **2** |
+| 学生→老师错 | 16 | 21 | **5** |
 | 整篇 CER | **4.10%** | 4.64% | **4.64%** |
-| cpCER 总 | 82.3% | 80.6% | **91.1%** |
-| cpCER 老师 / 学生 | 83.8 / 80.5 | 81.6 / 79.3 | **91.5 / 90.7** |
+| cpCER | 82.1% | 80.4% | **90.9%** |
+| cpCER 老师 / 学生 | 83.8 / 80.0 | 81.6 / 78.8 | **91.5 / 90.2** |
 
-四项验收门全部一次通过，且都是大幅通过（行级 97.4 ≥ 91、学生 90.7 ≥ 82、cpCER 91.1 ≥ 82.3、
+四项验收门全部一次通过，且都是大幅通过（行级 97.5 ≥ 91、学生 90.2 ≥ 82、cpCER 90.9 ≥ 82.3、
 CER 4.64% 逐位不动）。cpCER 已越过主链 8.8 点——上一轮判断的"8.8 pt 串位缺口"，
 至少有一大半不是串位，是**行边界被合并层吃掉**。
+
+> **评测窗口（2026-11-22 修订）**：`data/lecture/L6_congcong.mp3` 尾部 2333.3 s 起粘了一段
+> 与课堂无关的 12 句视频旁白（讲公开课，472 字），是上传素材的失误，真源里没有。
+> 三版统一按 `--cut-end 2333.0` 裁掉（只裁系统侧，真源不动），否则这段会被记成"系统多出来的字"：
+> P1c 的 `extra_chars` 从 821 虚高到 406。裁切不影响 CER / 行级 / 覆盖（那几项本来就只在
+> 对齐区间内统计），只修正"多余字"与 cpCER——cpCER 反而降 0.2 点，因为原来 cpCER 的自动窗口
+> （末句对上真源的结尾 +1 s）顺带排掉了没标注的「左转，向老师。老师再见。」，现在这句回来了，
+> 记 2 处插入。数字变小了，但这是对的口径。
+
 
 ## 2. 做法
 
@@ -60,8 +69,10 @@ MTD 每窗从 `S01` 重新编号，同一个人可能被映射成不同角色而
 
 | 项 | P1b | P1c |
 |---|---|---|
-| 多余句（句 / 字） | 65 / 704（68/704） | **101 / 821** |
+| 多余句（句 / 字） | 60 / 289 | **89 / 406** |
 | 漏句（行 / 字） | 38 / 120 | 39 / **168** |
+
+（均为 `--cut-end 2333.0` 口径；不裁尾部旁白时是 68/704 与 101/821，差额 415 字全在尾部旁白。）
 
 两处变差，但**不是内容丢了**：整课文本逐字对比 P1b 与 P1c **完全相同**（4948 字符，
 首个差异位置不存在），全篇 CER 也都是 4.64%。原因是行级对齐只允许"多行真源 → 同一系统句"，
@@ -100,16 +111,21 @@ P1c 之后再跑一次（`--run outputs/l6_mtd_p1c`），oracle A 上界升到 *
 conda run -n torch python scripts/run_mtd.py --audio data/lecture/L6_congcong.mp3 \
     --out outputs/l6_mtd_p1c --reuse outputs/l6_mtd_fresh --config configs/E13_mtd_p1c.yaml \
     --hotwords "朱自清, 匆匆, 一去不复返, 杨柳枯了"
-conda run -n torch python scripts/eval_plain_ref.py --run outputs/l6_mtd_p1c --json-out reports/eval_plain_l6_mtd_p1c.json
-conda run -n torch python scripts/eval_cpcer.py --run outputs/l6_mtd_p1c --json-out reports/cpcer_l6_mtd_p1c.json
-conda run -n torch python -m pytest tests -q      # 208 passed
+conda run -n torch python scripts/eval_plain_ref.py --run outputs/l6_mtd_p1c \
+    --cut-end 2333.0 --json-out reports/eval_plain_l6_mtd_p1c.json
+conda run -n torch python scripts/eval_cpcer.py --run outputs/l6_mtd_p1c \
+    --cut-end 2333.0 --json-out reports/cpcer_l6_mtd_p1c.json
+conda run -n torch python -m pytest tests -q      # 211 passed
 ```
+
+`--cut-end` 默认 `None`（不裁），只在 L6 显式传；不裁的原口径结果留在
+`reports/*_notrim.json` 里备查。主链 V2 与 P1b 已按同一窗口重跑，上表可比。
 
 ## 7. 下一步
 
 1. **全局维特比降级为可选**。角色错从 32 降到 7，且 7 处全在段内，链式全局约束救不了它们；
    继续做 DP 的边际收益约 1–2 行，不值得排在 P3 前面。
-2. **P3 帧级裁判**：198 字串位的说法要改口径——P1c 之后 cpCER 91.1%，
+2. **P3 帧级裁判**：198 字串位的说法要改口径——P1c 之后 cpCER 90.9%，
    真正的剩余缺口是段内 7 行 + 单字跟读漏句，目标改成"这 7 行 + 跟读行"。
 3. **P2 换主干**：漏句 39 行仍在，CER 4.64% 也比主链高 0.54 点，仍是 Qwen3-ASR 的活。
 4. `backends.overlap` 仍未开，抢话比例没标定；P3 前先把它打开做诊断。

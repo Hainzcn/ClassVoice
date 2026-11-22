@@ -60,16 +60,25 @@ def main() -> None:
     ap.add_argument("--ref", default=str(ROOT / "annot" / "L6_congcong_标注_简表.txt"))
     ap.add_argument("--run", required=True)
     ap.add_argument("--teacher", default="spk1")
+    ap.add_argument("--cut-end", type=float, default=None,
+                    help="显式裁切秒数（录音尾部有无关素材时）；不给则用『最后一句对上真源的结尾+1s』")
     ap.add_argument("--json-out", default=None)
     args = ap.parse_args()
 
     ref, _ = E.load_plain_ref(Path(args.ref))
     hyp = E.load_run(Path(args.run), args.teacher)
     pairs = E.align(ref, hyp, 0.4)                      # 只为定课堂时间范围
-    cut = max(hyp[j]["end"] for _, j in pairs)
-    hyp = [h for h in hyp if h["start"] <= cut + 1]      # 剔掉片尾视频旁白
+    n_raw = len(hyp)
+    if args.cut_end is None:
+        cut = max(hyp[j]["end"] for _, j in pairs)
+        hyp = [h for h in hyp if h["start"] <= cut + 1]  # 剔掉片尾视频旁白
+    else:
+        cut = float(args.cut_end)
+        hyp = [h for h in hyp if h["start"] < cut]
     res = {"run": Path(args.run).name, "ref": Path(args.ref).name, "n_hyp": len(hyp),
-           "cut_s": round(cut, 1), **cpcer(ref, hyp)}
+           "n_hyp_dropped": n_raw - len(hyp), "cut_s": round(cut, 1),
+           "cut_mode": "explicit" if args.cut_end is not None else "auto",
+           **cpcer(ref, hyp)}
     print(json.dumps(res, ensure_ascii=False, indent=2))
     if args.json_out:
         Path(args.json_out).write_text(json.dumps(res, ensure_ascii=False, indent=2),

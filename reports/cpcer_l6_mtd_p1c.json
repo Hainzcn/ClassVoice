@@ -1,8 +1,10 @@
 {
   "run": "l6_mtd_p1c",
   "ref": "L6_congcong_标注_简表.txt",
-  "n_hyp": 334,
-  "cut_s": 2325.7,
+  "n_hyp": 335,
+  "n_hyp_dropped": 12,
+  "cut_s": 2333.0,
+  "cut_mode": "explicit",
   "teacher": {
     "ref_chars": 2277,
     "hyp_chars": 2287,
@@ -17,22 +19,22 @@
   },
   "student": {
     "ref_chars": 1819,
-    "hyp_chars": 1744,
+    "hyp_chars": 1753,
     "sub": 33,
     "del": 106,
-    "ins": 31,
-    "dist": 170,
-    "cpcer": 0.0935,
-    "acc": 0.9065,
+    "ins": 40,
+    "dist": 179,
+    "cpcer": 0.0984,
+    "acc": 0.9016,
     "recall": 0.9417,
-    "char_prec": 0.9822
+    "char_prec": 0.9772
   },
   "overall": {
     "ref_chars": 4096,
-    "dist": 364,
-    "cpcer": 0.0889,
-    "acc": 0.9111,
+    "dist": 373,
+    "cpcer": 0.0911,
+    "acc": 0.9089,
     "recall": 0.9597,
-    "acc_macro": 0.9106
+    "acc_macro": 0.9082
   }
 }
