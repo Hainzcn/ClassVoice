@@ -272,3 +272,87 @@ def test_resplit_keeps_segment_when_halves_are_same_speaker():
     )
     assert rr.stats.split == 0 and rr.stats.same_speaker == 1
     assert len(rr.segs) == 1 and rr.segs[0].label == "spk1"
+
+
+# --------------------------------------------------------------------------- #
+# P1c：raw 原子打标签后再并句（人边界来自 local_label，不靠声纹去猜）
+# --------------------------------------------------------------------------- #
+def test_merge_labeled_keeps_turn_change_between_roles():
+    from src.mtd.merge import merge_labeled
+
+    segs = [_seg(0.0, 1.6, "老师问了", "spk1"), _seg(1.7, 2.3, "学生答", "spk2")]
+    merged, groups = merge_labeled(segs, gap_s=0.35)
+    assert [s.text for s in merged] == ["老师问了", "学生答"]
+    assert [s.label for s in merged] == ["spk1", "spk2"]
+    assert groups == [[0], [1]]
+
+
+def test_merge_labeled_merges_same_role_within_gap():
+    from src.mtd.merge import merge_labeled
+
+    segs = [_seg(0.0, 1.6, "前半句", "spk1"), _seg(1.8, 2.6, "后半句", "spk1")]
+    merged, groups = merge_labeled(segs, gap_s=0.35)
+    assert len(merged) == 1 and merged[0].text == "前半句后半句"
+    assert merged[0].end == 2.6 and groups == [[0, 1]]
+
+
+def test_merge_labeled_same_voice_recovers_spurious_relabel():
+    """同一个人被 MTD 重新编号、标签映射成不同角色时，靠嵌入余弦并回去。"""
+    from src.mtd.merge import merge_labeled
+
+    segs = [_seg(0.0, 1.5, "同一个人的前半", "spk1"),
+            _seg(1.6, 3.0, "同一个人的后半", "spk2")]
+    embs = np.array([[1.0, 0.0], [0.999, 0.01]])
+    merged, _ = merge_labeled(segs, gap_s=0.35, embs=embs, same_voice_cos=0.9)
+    assert len(merged) == 1 and merged[0].text == "同一个人的前半同一个人的后半"
+    # 关掉该开关时不应合并
+    merged2, _ = merge_labeled(segs, gap_s=0.35, embs=embs, same_voice_cos=0.0)
+    assert len(merged2) == 2
+
+
+def test_merge_labeled_same_voice_needs_min_duration():
+    """短段（学生 2–3 字）的嵌入不可信，不能用余弦并人。"""
+    from src.mtd.merge import merge_labeled
+
+    segs = [_seg(0.0, 1.5, "老师的长句", "spk1"), _seg(1.55, 1.9, "对", "spk2")]
+    embs = np.array([[1.0, 0.0], [1.0, 0.0]])
+    merged, _ = merge_labeled(segs, gap_s=0.35, embs=embs, same_voice_cos=0.9)
+    assert len(merged) == 2
+
+
+def test_absorb_punct_fragments_merges_pure_punct_line():
+    from src.mtd.merge import absorb_punct_fragments
+
+    segs = [_seg(0.0, 1.0, "同学们好", "spk1"), _seg(1.0, 1.2, "，", "spk1")]
+    out = absorb_punct_fragments(segs)
+    assert len(out) == 1 and out[0].text == "同学们好，"
+
+
+def test_absorb_punct_fragments_moves_leading_punct_to_prev():
+    from src.mtd.merge import absorb_punct_fragments
+
+    segs = [_seg(0.0, 1.0, "请坐", "spk1"), _seg(1.0, 2.0, "。我们来看", "spk1")]
+    out = absorb_punct_fragments(segs)
+    assert [s.text for s in out] == ["请坐。", "我们来看"]
+
+
+def test_absorb_punct_fragments_keeps_char_stream():
+    """字符流必须逐字不变——CER 不动的全部依据。"""
+    from src.mtd.merge import absorb_punct_fragments
+
+    segs = [_seg(0.0, 1.0, "上课", "spk1"), _seg(1.0, 1.1, "，", "spk1"),
+            _seg(1.1, 2.0, "同学们好", "spk2"), _seg(2.0, 2.2, "？", "spk2")]
+    out = absorb_punct_fragments(segs)
+    assert "".join(s.text for s in out) == "".join(s.text for s in segs)
+    assert all(s.text.strip("，。！？") for s in out)
+
+
+def test_aggregate_weights_embedding_by_duration():
+    from src.mtd.merge import aggregate
+
+    segs = [_seg(0.0, 3.0, "长", "spk1"), _seg(3.0, 3.1, "短", "spk1")]
+    embs = np.array([[1.0, 0.0], [0.0, 1.0]])
+    out_e, out_m = aggregate(segs, embs, np.array([0.9, 0.2]), [[0, 1]])
+    assert out_e.shape == (1, 2)
+    assert out_e[0][0] > 0.9        # 长段的向量主导
+    assert out_m[0] == 0.2          # 置信取最不确定的一片

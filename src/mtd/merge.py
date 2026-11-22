@@ -19,11 +19,14 @@ MTD 的标签是**匿名局部标签**：每窗从 ``S01`` 重新数，学生每
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 import numpy as np
 
 from .parse import MTDSegment
+
+_CJK_ONLY = re.compile(r"[^\u4e00-\u9fffA-Za-z0-9]")
 
 
 def _l2(x: np.ndarray, axis: int = -1) -> np.ndarray:
@@ -209,6 +212,157 @@ def merge_speaker_labels(
         centroid_cos=cos,
         method="embed" + (f"+unknown{n_unknown}" if n_unknown else ""),
     )
+
+
+def merge_labeled(
+    segs: list[MTDSegment],
+    *,
+    gap_s: float = 0.35,
+    max_utterance_s: float = 25.0,
+    embs: np.ndarray | None = None,
+    same_voice_cos: float = 0.0,
+    same_voice_min_s: float = 0.6,
+) -> tuple[list[MTDSegment], list[list[int]]]:
+    """在**已经打好标签**的段上合并：同角色、且间隔 ≤ ``gap_s`` 才并。
+
+    这是 P1c 的第一层。``parse.merge_adjacent`` 在标签赋值之前跑，那时两边
+    ``label`` 都是空串，判断恒真，于是跨说话人的相邻段也被并成一句——实测 382 个
+    原始接缝里有 **111 个是"跨 local_label 且 gap ≤0.35 s"**，MTD 已经给出的人
+    边界就这么被丢掉了，之后再靠声纹四道门去猜（P1b 的 25 处并句错全部落在这些
+    被丢掉的位置上）。
+
+    这里改成"先判人、再并句"：返回 (合并后的段, 每个合并段对应的原始下标)。
+
+    ``same_voice_cos`` 是第二道回收：MTD 会把同一个人重新编号（每窗从 S01 起），
+    两个标签都被映射成不同角色时就会在中间切一刀。若两段嵌入余弦 ≥ 该值、且都
+    不短于 ``same_voice_min_s``，说明是**同一个嗓子的假换人**，并回前一段。
+    0 表示关闭（默认，保持可 A/B）。
+
+    ``label`` 为空（归并降级）时退回"全并"，与旧行为一致。
+    """
+    if not segs:
+        return [], []
+    order = sorted(range(len(segs)), key=lambda k: (segs[k].start, segs[k].end))
+    vecs = np.asarray(embs, dtype=float) if embs is not None else None
+    out: list[MTDSegment] = []
+    groups: list[list[int]] = []
+    cur_vec: np.ndarray | None = None
+    for k in order:
+        seg = segs[k]
+        cur = out[-1] if out else None
+        same_role = cur is not None and cur.label == seg.label
+        same_voice = False
+        if (
+            cur is not None and not same_role and vecs is not None
+            and same_voice_cos > 0 and cur_vec is not None
+            and seg.duration >= same_voice_min_s
+            and segs[groups[-1][-1]].duration >= same_voice_min_s
+        ):
+            v = vecs[k]
+            nv = float(np.linalg.norm(v)) * float(np.linalg.norm(cur_vec))
+            same_voice = nv > 1e-9 and float(v @ cur_vec) / nv >= same_voice_cos
+        if (
+            cur is not None
+            and (same_role or same_voice)
+            and abs(seg.start - cur.end) <= gap_s
+            and (max(cur.end, seg.end) - cur.start) <= max_utterance_s
+        ):
+            cur.text = f"{cur.text}{seg.text}"
+            cur.end = max(cur.end, seg.end)
+            cur.confidence = min(cur.confidence, seg.confidence)
+            cur.split_depth = max(cur.split_depth, seg.split_depth)
+            groups[-1].append(k)
+            cur_vec = vecs[k] if vecs is not None else None
+        else:
+            out.append(
+                MTDSegment(
+                    start=seg.start, end=seg.end, text=seg.text, label=seg.label,
+                    local_label=seg.local_label, window=seg.window,
+                    confidence=seg.confidence, split_depth=seg.split_depth,
+                )
+            )
+            groups.append([k])
+            cur_vec = vecs[k] if vecs is not None else None
+    for s in out:
+        s.n_chars = len(_CJK_ONLY.sub("", s.text))
+    return out, groups
+
+
+def aggregate(
+    segs: list[MTDSegment],
+    embs: np.ndarray,
+    margins: np.ndarray | None,
+    groups: list[list[int]],
+) -> tuple[np.ndarray, np.ndarray]:
+    """把段级嵌入/置信聚合到合并后的段。
+
+    嵌入按**时长加权**再 L2 归一（长片贡献大，与 ``merge_speaker_labels`` 的口径一致）；
+    置信取组内最小值（最不确定的那片代表整段）。
+    """
+    vecs = np.asarray(embs, dtype=float)
+    n = len(groups)
+    out_e = np.zeros((n, vecs.shape[1]), dtype=float)
+    out_m = np.zeros(n, dtype=float)
+    for i, idxs in enumerate(groups):
+        w = np.asarray([max(1e-3, segs[j].duration) for j in idxs], dtype=float)
+        out_e[i] = _l2((vecs[idxs] * w[:, None]).sum(0))
+        out_m[i] = float(np.min(margins[idxs])) if margins is not None else 1.0
+    return out_e, out_m
+
+
+_PUNCT = "，。！？；、：,.!?;:…—"
+
+
+def absorb_punct_fragments(segs: list[MTDSegment]) -> list[MTDSegment]:
+    """把"纯标点"或"标点开头"的碎片并回相邻句。
+
+    为什么需要：raw 原子的人边界切在字与字之间，``align`` 会把标点当成独立的一个
+    "字"落进某个原子，于是出现只有「，」「？」的一行。评测口径里这类行算"系统多
+    说的"，字幕里更难看。这里只搬字符、不改顺序，所以字符流与 CER 都不变。
+
+    规则（保守）：
+      1. 去标点后为空 → 整段并入**前**一句（没有前一句则并入后一句）；
+      2. 以标点开头 → 把开头的标点串挪到前一句末尾；
+      3. 合并不看角色（标点本身没有说话人），时间轴按并后的跨度取。
+    """
+    if len(segs) < 2:
+        return list(segs)
+    out = [
+        MTDSegment(
+            start=s.start, end=s.end, text=s.text, label=s.label,
+            local_label=s.local_label, window=s.window, confidence=s.confidence,
+            n_chars=s.n_chars, split_depth=s.split_depth,
+        )
+        for s in segs
+    ]
+
+    def _bare(t: str) -> str:
+        return "".join(ch for ch in (t or "") if ch not in _PUNCT).strip()
+
+    merged: list[MTDSegment] = []
+    for s in out:
+        if not s.text.strip():
+            continue
+        bare = _bare(s.text)
+        if not bare and merged:
+            # 纯标点：并到前一句（前一句可能也是纯标点，那就继续挂在它后面）
+            merged[-1].text = merged[-1].text.rstrip() + s.text.strip()
+            merged[-1].end = max(merged[-1].end, s.end)
+            continue
+        if not bare and not merged:
+            merged.append(s)   # 首句就是标点：留着，下一句会把它当前缀
+            continue
+        # 标点开头：剥出来补到前一句末尾
+        k = 0
+        while k < len(s.text) and s.text[k] in _PUNCT:
+            k += 1
+        if k and k < len(s.text) and merged:
+            merged[-1].text = merged[-1].text.rstrip() + s.text[:k]
+            s.text = s.text[k:]
+        merged.append(s)
+    for s in merged:
+        s.n_chars = len(_CJK_ONLY.sub("", s.text))
+    return merged
 
 
 def segment_margins(embs: np.ndarray, segs: list[MTDSegment]) -> np.ndarray:

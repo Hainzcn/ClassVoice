@@ -1,0 +1,54 @@
+{
+  "n_pairs": 276,
+  "cur_ok": 244,
+  "bound_a": 252,
+  "role_acc_cur": 0.8841,
+  "role_acc_a": 0.913,
+  "confusion": {
+    "ok": 244,
+    "err:并句(多角色同句)": 25,
+    "err:纯标签错(可翻)": 7
+  },
+  "n_merge_err": 25,
+  "has_mtd_bound": 25,
+  "oracle_plain": {
+    "run": "l6_mtd_p1c_oracle",
+    "ref": "L6_congcong_标注_简表.txt",
+    "n_ref_lines": 314,
+    "n_ref_aside": 0,
+    "n_hyp_utt": 278,
+    "n_aligned": 276,
+    "coverage": 0.879,
+    "role_acc": 0.913,
+    "n_role_err": 24,
+    "confusion": {
+      "teacher->teacher": 164,
+      "student->student": 88,
+      "teacher->student": 13,
+      "student->teacher": 11
+    },
+    "n_missed_ref": 38,
+    "missed_chars": 120,
+    "n_extra_hyp": 68,
+    "extra_chars": 704,
+    "cer": 0.0464,
+    "cer_n_char": 4096,
+    "n_merge_turn": 23,
+    "missed_examples": [
+      "老师好",
+      "没有",
+      "孩子们，匆什么意思？请你。",
+      "请你。",
+      "斜斜",
+      "白白"
+    ],
+    "extra_examples": [
+      "上课",
+      "孩子们",
+      "拿起笔，认认真真的把这两个字写在课题旁边",
+      "拿起笔",
+      "认认这一点",
+      "。请你"
+    ]
+  }
+}

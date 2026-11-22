@@ -32,9 +32,50 @@ from ..speaker.recluster import turns_from_utterances
 from ..speaker.rttm import write_rttm
 from ..utils import ensure_dir, fmt_dur, get_logger, set_seed, slugify, timer, write_json
 from .backend import DEFAULT_MODEL, MTDTranscriber
-from .merge import embed_segments, merge_speaker_labels, segment_margins
-from .parse import merge_adjacent, split_long_segments
+from .merge import (
+    absorb_punct_fragments,
+    aggregate,
+    embed_segments,
+    merge_labeled,
+    merge_speaker_labels,
+    segment_margins,
+)
+from .parse import MTDSegment, merge_adjacent, split_long_segments
 from .resplit import resplit_on_pause, role_anchors
+
+
+def _repair_atom_ends(segs: list[MTDSegment]) -> list[MTDSegment]:
+    """把 raw 原子按时间排序，并修补缺失/倒挂的结束时间（用下一段起点，最多 2 s）。
+
+    ``parse.parse_mtd_text`` 已经修过一次，但 ``--reuse`` 读进来的段可能来自旧目录，
+    这里再兜一次，避免 0 时长的原子被 ``min_seg_s`` 整段丢掉。
+    """
+    ordered = sorted(segs, key=lambda s: (s.start, s.end))
+    for i, s in enumerate(ordered):
+        if s.end > s.start:
+            continue
+        nxt = ordered[i + 1].start if i + 1 < len(ordered) else None
+        s.end = min(nxt, s.start + 2.0) if nxt is not None and nxt > s.start else s.start + 1.0
+    return [s for s in ordered if s.end > s.start]
+
+
+def _words_by_span(segs: list[MTDSegment], seg_words: list[list[dict]]) -> list[list[dict]]:
+    """并句/回收碎片后，按"字中点落在哪一段"重新分发字表。
+
+    与 ``align`` 同一套规则（中点 + 游标推进），因此对单调时间轴是幂等的；
+    分发丢了字也不会丢文本——文本是独立字段，字表只服务时间戳与下游帧级投票。
+    """
+    flat = [w for ws in seg_words for w in ws]
+    out: list[list[dict]] = [[] for _ in segs]
+    if not flat or not segs:
+        return out
+    cursor = 0
+    for w in sorted(flat, key=lambda x: float(x.get("start", 0.0))):
+        mid = 0.5 * (float(w.get("start", 0.0)) + float(w.get("end", 0.0)))
+        while cursor + 1 < len(segs) and mid > segs[cursor].end:
+            cursor += 1
+        out[cursor].append(w)
+    return out
 
 
 def run_mtd_pipeline(
@@ -115,10 +156,24 @@ def run_mtd_pipeline(
     )
 
     # ---------------- 段落合并 + 标签归并 ---------------- #
-    segs = merge_adjacent(raw, gap_s=float(cfg.get_path("mtd.merge_gap_s", 0.35)))
-    segs = split_long_segments(
-        segs, max_chars=int(cfg.get_path("mtd.max_sentence_chars", 40))
-    )
+    # 两种粒度（``mtd.label_atoms``）：
+    #   merged（旧行为）：先按 gap 合并、再打标签。问题见 merge.merge_labeled 的注释——
+    #                    合并发生在标签之前，跨说话人的接缝也被并掉（实测 111 处）。
+    #   raw（P1c）：先给 raw 段打标签，再按"同角色"合并。人边界由 MTD 自己的
+    #               local_label 变化保住，不靠声纹去猜。
+    atoms_mode = str(cfg.get_path("mtd.label_atoms", "merged") or "merged")
+    if atoms_mode == "raw":
+        segs = [MTDSegment(
+            start=s.start, end=s.end, text=s.text, label=s.label,
+            local_label=s.local_label, window=s.window, confidence=s.confidence,
+            split_depth=s.split_depth,
+        ) for s in raw]
+        segs = _repair_atom_ends(segs)
+    else:
+        segs = merge_adjacent(raw, gap_s=float(cfg.get_path("mtd.merge_gap_s", 0.35)))
+        segs = split_long_segments(
+            segs, max_chars=int(cfg.get_path("mtd.max_sentence_chars", 40))
+        )
     method = str(cfg.get_path("mtd.label_merge", "embed"))
     embs = None
     report = None
@@ -232,12 +287,44 @@ def run_mtd_pipeline(
         log.info("文本重识别(%s): 替换 %d 段、保留 %d 段（%.1f s）",
                  text_backend, text_stats["replaced"], text_stats["kept"], t["elapsed"])
 
-    # ---------------- 可选：段内二次切分（P1b） ---------------- #
+    # ---------------- raw 原子：按"同角色"并回成句（P1c 第一层） ---------------- #
+    if atoms_mode == "raw" and segs:
+        n_atoms = len(segs)
+        atoms = segs
+        merged, groups = merge_labeled(
+            atoms,
+            gap_s=float(cfg.get_path("mtd.merge_gap_s", 0.35)),
+            max_utterance_s=float(cfg.get_path("mtd.max_utterance_s", 25.0)),
+            embs=embs,
+            same_voice_cos=float(cfg.get_path("mtd.merge_same_voice_cos", 0.0)),
+            same_voice_min_s=float(cfg.get_path("mtd.merge_same_voice_min_s", 0.6)),
+        )
+        if embs is not None:
+            embs, margins = aggregate(atoms, embs, margins, groups)
+        if seg_words:
+            merged_words = []
+            for idxs in groups:
+                ws = [w for j in idxs if j < len(seg_words) for w in seg_words[j]]
+                merged_words.append(sorted(ws, key=lambda x: float(x.get("start", 0.0))))
+            seg_words = merged_words
+        segs = split_long_segments(
+            merged, max_chars=int(cfg.get_path("mtd.max_sentence_chars", 40))
+        )
+        if bool(cfg.get_path("mtd.absorb_punct", True)):
+            before = len(segs)
+            segs = absorb_punct_fragments(segs)
+            seg_words = _words_by_span(segs, seg_words)
+            if len(segs) != before:
+                log.info("标点碎片回收: %d → %d 句", before, len(segs))
+        log.info("raw 原子并句: %d → %d 句（同角色且 gap≤%.2f s）",
+                 n_atoms, len(segs), float(cfg.get_path("mtd.merge_gap_s", 0.35)))
     # 只对"段内有 ≥0.4 s 停顿、且两半声纹分属不同角色"的段下手。文本按字边界
     # 分开，不重新识别，所以 CER 不变；改的只是行边界与角色。
+    # raw 原子模式下这层已被"人边界来自 local_label"取代，不再叠加（避免两套逻辑打架）。
     resplit_stats = None
     if (
         segs
+        and atoms_mode == "merged"
         and embs is not None
         and speaker_backend is not None
         and text_stats.get("backend") == "align"
@@ -279,6 +366,11 @@ def run_mtd_pipeline(
         if s.duration < min_dur or not s.text.strip():
             continue
         conf = float(margins[k]) if margins is not None and k < len(margins) else 1.0
+        ws = seg_words[k] if k < len(seg_words) else []
+        # 只在"字拼起来正好是本句文本"时才带上：split_long 之后的碎片时间按比例
+        # 分配，与原始字表不再一一对应，宁可不写也不要写错的字级时间戳。
+        if ws and "".join(str(w.get("text", "")) for w in ws).strip() != s.text.strip():
+            ws = []
         utterances.append(
             Utterance(
                 index=len(utterances),
@@ -290,6 +382,7 @@ def run_mtd_pipeline(
                 is_question=is_question(s.text, particles, prefixes),
                 speaker_conf=float(min(1.0, max(0.0, conf))) if margins is not None else 1.0,
                 timestamp_source="mtd",
+                words=list(ws),
             )
         )
     turns = turns_from_utterances(
@@ -310,6 +403,7 @@ def run_mtd_pipeline(
             "hotwords": transcriber.hotwords,
         },
         "speaker_merge": report.to_dict() if report else {},
+        "atoms": atoms_mode,
         "resplit": resplit_stats.to_dict() if resplit_stats else {},
         "speaker_backend": speaker_backend.spec.name if speaker_backend is not None else "none",
         "text_backend": text_stats,
