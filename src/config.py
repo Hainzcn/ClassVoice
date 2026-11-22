@@ -153,7 +153,7 @@ _ENUMS = {
     "speaker.backend": {"mfcc", "campplus"},
     "speaker.clustering.method": {"ahc"},
     "enhance.mode": {"none", "full", "gated"},
-    "asr.backend": {"mock", "paraformer", "whisper", "sensevoice"},
+    "asr.backend": {"mock", "paraformer", "qwen3_asr", "whisper", "sensevoice"},
     "asr.precision": {"fp32", "fp16", "int8", "int8_float16"},
     "metrics.teacher_role": {"auto", "spk1", "none"},
     "alignment.backend": {"asr_timestamp", "acoustic", "ctc_wav2vec2", "none", "disabled"},

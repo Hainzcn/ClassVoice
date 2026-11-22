@@ -540,6 +540,50 @@ overlap 后端共用一份。`configs/E13_mtd_p1c.yaml` 开 `mtd.overlap_stats: 
 所以另落 `frames` 字段；读 metrics 以 `frames.both_frames` 为准。检测耗时 11.8 s，
 产物 transcript 逐句不变（347 句、行级 97.45%、CER 4.64% 全部不动）。
 
+## 5.12 P2 识别主干：Qwen3-ASR 0.6B（精校真源，2026-11-22）
+
+动机：4.64% 里 85 字替换几乎全是同音/生僻词（`涔→层`、`潸→衫`），
+第三方统一实测 Paraformer 是这一档最弱的（4.4% vs Qwen3-0.6B 2.8%）。
+本机可行性：transformers 5.20 原生 `Qwen3ASRForConditionalGeneration`，零新依赖。
+
+**做法**：只换"出字"这一段。主链 `asr.backend=qwen3_asr` 出 `outputs/l6_qwen3`，
+MTD 仍用 `--reuse outputs/l6_mtd_fresh` 的分人结果，`mtd.align_run` 指过去。
+`configs/E14_mtd_p2.yaml`；`base.yaml` 默认后端不动。
+
+| 口径 | P1c（Paraformer） | P2（0.6B） | 门 |
+|---|---|---|---|
+| 整篇 CER | 4.64% | 9.67% | ≤3.0% ✗ |
+| 行级角色 | 97.45% | 94.85% | ≥97.4% ✗ |
+| cpCER 总 | 90.89% | 85.25% | ≥90.9% ✗ |
+| 主链 RTF | 0.078 | 0.105 | ≤3× ✓ |
+| 峰值显存 | 2.0 GB | 3.7 GB | ≤8 GB ✓ |
+
+阶段一 12 段对拍（`reports/p2_ab_short.json`，只在连续发声段起窗）：
+**Paraformer 9.04% → Qwen 7.19%**；去掉极端叠词跟读段 4.23% → 3.83%；
+`read` 类 12.6% → 6.3%。即"密集朗读段"确实更好。
+
+**为什么全课反而翻倍**：整篇分解 `sub/del/ins` 是 122/75/**209** vs 86/61/**31**。
+插入（209）逐条查过，是齐读/跟读/课文原句（`我头涔涔而泪潸潸了`、`溜走了飞去了`），
+而这些字**真源里根本没有**（`ref.json` 279 组里 227 组由旧运行预填，14 段齐读被排除）。
+重复 6-gram 与 Paraformer 同量级（297 vs 207），没有幻觉循环。
+所以这次的门既卡在 0.6B 本身（替换 122 > 86），也卡在偏袒保守模型的真源上。
+
+**三个坑。**
+
+1. **必须下 `-hf` 后缀的仓库**。`Qwen/Qwen3-ASR-0.6B` 的 config 是 `thinker_config`
+   嵌套、权重键 `thinker.audio_tower.*`，transformers 5.20 读不进去 → 611 个权重全部
+   随机初始化，报 `Audio features and audio tokens do not match`。
+2. **它自己不出时间戳**。`generate` 只返回文本；两个仓库的 chat template 都不渲染
+   assistant 预填，`apply_transcription_request(language=...)` 直接抛
+   `continue_final_message ... final message does not appear`。现在优先官方封装、
+   失败退手工模板；字级时间必须挂 `Qwen3-ForcedAligner-0.6B-hf`（1.8 GB）。
+   不挂时"静音占比"从 44.7% 掉到 18.3%（字被摊满整块），MTD 字归属跟着漂。
+3. **换字源要重标定并句参数**。P2 出 348 句（P1c 270），`merge_gap_s=0.35` 是围着
+   Paraformer 的粒度标的；细粒度下"老师问+学生答"仍被判给同一人（student→teacher 32 次）。
+
+详见 `reports/mtd_p2_评审.md`；复现脚本 `scripts/p2_ab_short.py`，
+9 条新单测在全量 232 passed 里。
+
 ## 6. 合成数据上的流程验证记录（仅供工程参考）
 
 以下是 W1 用 4 分钟合成课堂录音（3 人、SNR 16 dB）验证流程时得到的结果，

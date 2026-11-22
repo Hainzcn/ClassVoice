@@ -32,6 +32,13 @@ pip install -r requirements.txt
 # 端到端分人实验（P1）另需一份权重，从 ModelScope 直连拉，无需代理：
 #   python -m modelscope.cli.cli download --model OpenMOSS/MOSS-Transcribe-Diarize \
 #     --local_dir models/modelscope/models/OpenMOSS--MOSS-Transcribe-Diarize   # 1.82 GB
+#
+# P2 识别主干对比（`asr.backend=qwen3_asr`）另需两份权重。注意必须是 **-hf** 后缀的仓库：
+# 不带后缀的是 qwen-asr 包格式（config 为 thinker_config 嵌套），transformers 读不进去。
+#   python -m modelscope.cli.cli download --model Qwen/Qwen3-ASR-0.6B-hf \
+#     --local_dir models/modelscope/models/Qwen--Qwen3-ASR-0.6B-hf            # 1.5 GB
+#   python -m modelscope.cli.cli download --model Qwen/Qwen3-ForcedAligner-0.6B-hf \
+#     --local_dir models/modelscope/models/Qwen--Qwen3-ForcedAligner-0.6B-hf  # 1.8 GB（字级时间）
 
 # 若要从零建独立环境（不推荐，torch 需另装 cu124/cu126 轮子）：
 #   conda create -n csr python=3.10.11 && conda activate csr

@@ -142,10 +142,21 @@ enhance:
   rollback_margin: 0.02
 
 asr:
-  backend: paraformer         # paraformer | whisper | sensevoice | mock（需 allow_mock）
+  backend: paraformer         # paraformer | qwen3_asr | whisper | sensevoice | mock（需 allow_mock）
   paraformer_model: iic/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch
   whisper_model: small
   sensevoice_model: iic/SenseVoiceSmall   # E5 对比模型；不输出词级时间戳，句子粒度=分块粒度
+  # P2 主选：Qwen3-ASR（transformers 5.20 原生 Qwen3ASRForConditionalGeneration）
+  # 只出字、不出时间戳；字级时间由 alignment.backend=acoustic 补。
+  qwen3_model: models/modelscope/models/Qwen--Qwen3-ASR-0.6B-hf
+  qwen3_dtype: bfloat16       # 4060 支持 bf16；显存不足可改 float16
+  qwen3_language: Chinese     # 强制语言，避免短句被误判成英文
+  qwen3_context: ""           # 上下文/热词提示；P2 为保证通用性留空
+  qwen3_max_window_s: 45.0    # 内部切窗上限（主链分块 40 s，通常走不到）
+  qwen3_max_new_tokens: 1024
+  # Qwen3-ASR 自己不出时间戳；填 ForcedAligner 目录后走真实字级对齐
+  # （不填则字级时间由 alignment.backend=acoustic 在句内按能量铺，实测 MTD 字归属会漂）
+  qwen3_aligner: models/modelscope/models/Qwen--Qwen3-ForcedAligner-0.6B-hf
   device: auto
   # 精度：fp32 | fp16 | int8 | int8_float16
   #   fp16 走 torch.autocast（CUDA）；faster-whisper 走 compute_type；

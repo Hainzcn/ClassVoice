@@ -3,6 +3,13 @@
 日期 2026-11-22 · 基线 `outputs/l6_mtd_p1c`（CER 4.64%、行级 97.45%、cpCER 90.89%）
 真源 `annot/L6_congcong_标注_简表.txt`（314 行 / 4096 字）
 
+> **实施状态（2026-11-22 晚）**：用户定「0.6B + 不做热词（保通用性）」，P2a 取消。
+> P2b 已落地：`Qwen3ASRBackend` + `qwen3_asr` 后端 + `configs/E14_mtd_p2.yaml`，
+> 产物 `outputs/l6_qwen3` / `outputs/l6_mtd_p2`。**三项文本门未过**
+> （CER 9.67%、行级 94.85%、cpCER 85.25%），差值一半来自真源缺齐读段的插入，
+> 一半来自 0.6B 在课堂自发语音上的替换/删除更多。结论与下一步见
+> `reports/mtd_p2_评审.md`、`docs/EXPERIMENTS.md` 5.12。
+
 ---
 
 ## 0. 一句话

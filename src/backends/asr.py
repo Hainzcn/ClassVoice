@@ -20,7 +20,7 @@ from typing import Any, Sequence
 
 import numpy as np
 
-from ..asr.backends import MockASR, ParaformerASR, SenseVoiceASR, WhisperASR
+from ..asr.backends import MockASR, ParaformerASR, Qwen3ASRBackend, SenseVoiceASR, WhisperASR
 from ..asr.base import ASRSegment
 from .base import BackendSpec, BackendUnavailable, CapabilityError
 from .device import is_cuda, pkg_version, resolve_device
@@ -240,6 +240,32 @@ def build_asr(cfg, script: Sequence[dict] | None = None) -> ASRBackendAdapter:
         )
         return ASRBackendAdapter(inner, spec, batch_size=batch_size, precision="fp32")
 
+    if name == "qwen3_asr":
+        inner = Qwen3ASRBackend(
+            model_id=str(cfg.get_path("asr.qwen3_model", "")),
+            device=device,
+            max_window_s=float(cfg.get_path("asr.qwen3_max_window_s", 45.0)),
+            max_new_tokens=int(cfg.get_path("asr.qwen3_max_new_tokens", 1024)),
+            language=str(cfg.get_path("asr.qwen3_language", "Chinese")),
+            dtype=str(cfg.get_path("asr.qwen3_dtype", "bfloat16")),
+            context=str(cfg.get_path("asr.qwen3_context", "") or ""),
+            max_sentence_chars=int(cfg.get_path("asr.max_sentence_chars", 60)),
+            aligner_dir=str(cfg.get_path("asr.qwen3_aligner", "") or ""),
+        )
+        spec = BackendSpec(
+            kind="asr", name="qwen3_asr",
+            version=f"transformers-{pkg_version('transformers')}", device=device,
+            supported_sample_rates=(16000,),
+            supports_word_timestamps=bool(inner.aligner_dir), supports_streaming=False,
+            supports_batching=False,
+            license="Apache-2.0（Qwen3-ASR 权重与代码）",
+            model=str(cfg.get_path("asr.qwen3_model", "")),
+            notes="P2 主选：只出字，句界靠自带标点；字级时间由 acoustic 对齐补，"
+                  "显式挂 qwen3_aligner 才用 ForcedAligner",
+            extra={"precision": str(cfg.get_path("asr.qwen3_dtype", "bfloat16"))},
+        )
+        return ASRBackendAdapter(inner, spec, batch_size=1, precision="fp32")
+
     if name == "mock":
         allow = bool(cfg.get_path("asr.allow_mock", False))
         if not allow:
@@ -262,5 +288,5 @@ def build_asr(cfg, script: Sequence[dict] | None = None) -> ASRBackendAdapter:
 
     raise BackendUnavailable(
         "asr", name, "未注册的 ASR 后端",
-        "可选: paraformer / whisper / sensevoice / mock",
+        "可选: paraformer / qwen3_asr / whisper / sensevoice / mock",
     )
