@@ -372,3 +372,30 @@ def segment_margins(embs: np.ndarray, segs: list[MTDSegment]) -> np.ndarray:
         return np.ones(len(embs), dtype=float)
     s = embs @ centers.T
     return np.abs(s[:, 0] - s[:, 1])
+
+def tighten_to_words(segs: list[MTDSegment], seg_words: list[list[dict]]) -> int:
+    """段边界按字级时间收紧，返回改动的段数。
+
+    MTD 吐的段边界与主链字级时间戳常差 0.3–2 s：段说 108.4 s 才开始，字却在
+    107.0 s 就发了。不收紧的话，并句用的 gap 是"MTD 边界之间的距离"，同一个
+    人的一句话会被拆成两句（实测「孩子」+「们，匆什么意思？」按 MTD 边界隔
+    1.5 s，字级真停顿是 0）；收紧后 gap 才是真停顿。
+
+    相邻段的旧边界做钳制，防止收紧后两段交叉。
+    """
+    moved = 0
+    for i, ws in enumerate(seg_words):
+        if not ws:
+            continue
+        seg = segs[i]
+        lo = min(float(w["start"]) for w in ws)
+        hi = max(float(w["end"]) for w in ws)
+        left = segs[i - 1].end if i > 0 else 0.0
+        right = segs[i + 1].start if i + 1 < len(segs) else hi + 1.0
+        new_start = min(max(lo, left), seg.end - 0.05)
+        new_end = max(min(hi, right), new_start + 0.05)
+        if abs(new_start - seg.start) > 0.02 or abs(new_end - seg.end) > 0.02:
+            moved += 1
+        seg.start = round(new_start, 3)
+        seg.end = round(new_end, 3)
+    return moved

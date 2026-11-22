@@ -356,3 +356,38 @@ def test_aggregate_weights_embedding_by_duration():
     assert out_e.shape == (1, 2)
     assert out_e[0][0] > 0.9        # 长段的向量主导
     assert out_m[0] == 0.2          # 置信取最不确定的一片
+
+
+def test_tighten_to_words_uses_char_times_and_clamps_neighbors():
+    """段边界按字时间收紧（P2 切分修正）：MTD 边界与字时间常差 0.3–2 s。"""
+    from src.mtd.merge import tighten_to_words
+
+    segs = [
+        _seg(10.6, 11.7, "孩子", "spk1"),          # MTD 说 11.7 结束，字 11.1 就完了
+        _seg(13.4, 15.3, "们，匆什么意思", "spk1"),  # MTD 说 13.4 才开始，字 11.1 就发了
+        _seg(16.2, 20.8, "学生答", "spk2"),
+    ]
+    words = [
+        [{"start": 10.6, "end": 10.9}, {"start": 10.9, "end": 11.1}],
+        [{"start": 11.1, "end": 11.4}, {"start": 11.4, "end": 12.8}],
+        [{"start": 16.2, "end": 20.8}],
+    ]
+    n = tighten_to_words(segs, words)
+    assert n == 2
+    assert segs[0].end == 11.1 and segs[1].start == 11.1   # 首尾相接，假停顿消失
+    assert segs[2].start == 16.2 and segs[2].end == 20.8   # 没偏差的段不动
+    # 空词表段不应被改动
+    segs2 = [_seg(0.0, 1.0, "x", "spk1")]
+    assert tighten_to_words(segs2, [[]]) == 0
+
+
+def test_merge_labeled_after_tighten_merges_zero_gap_same_role():
+    """收紧后 gap 变 0，同角色两句应并回一句（不再被假停顿拆开）。"""
+    from src.mtd.merge import merge_labeled, tighten_to_words
+
+    segs = [_seg(106.1, 106.9, "孩子", "spk1"),
+            _seg(108.4, 110.3, "们，匆什么意思", "spk1")]
+    tighten_to_words(segs, [[{"start": 106.1, "end": 107.0}],
+                            [{"start": 107.0, "end": 109.9}]])
+    merged, _ = merge_labeled(segs, gap_s=0.6)
+    assert len(merged) == 1 and merged[0].text == "孩子们，匆什么意思"

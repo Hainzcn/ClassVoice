@@ -29,6 +29,12 @@ mtd:
   text_backend: align
   # 指向用 Qwen3-ASR 跑出来的主链目录（scripts/run_pipeline.py --set asr.backend=qwen3_asr）
   align_run: outputs/l6_qwen3
+  # P2 切分修正①：段边界按字级时间收紧。MTD 的段边界与主链字时间差 0.3–2 s，
+  # 不收紧的话并句用的 gap 是错的（「孩子」+「们…」真停顿 0 s 却算成 1.5 s）。
+  align_tighten_to_words: true
+  # P2 切分修正②：同角色并句间隔 0.35 → 0.60。raw 模式下标签已经判完，同角色
+  # 才并，所以放宽不会像 merge_adjacent 那样吃掉人边界（P1c 的坑）。
+  merge_gap_s: 0.60
 
 overlap:
   name: nemotron

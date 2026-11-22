@@ -193,3 +193,54 @@ conda run -n torch python -m pytest tests -q      # 232 passed
    代价是 2× 推理（≈80 s/课），收益不确定——只有在 1.7B 也不解决问题时才值得做。
 
 **暂不做的**：热词（用户已定：为保证通用性不做）、段内 resplit 重标定（等真源修好再谈）。
+
+---
+
+## 7. 切分修正（2026-11-22 晚，用户看了转写文本后）
+
+用户反馈：识别内容大体可读，但 361 句里大量 1–3 秒碎片（「孩子」/「们，匆什么意思？」
+被拆成两句）。诊断 + 修正如下。
+
+### 7.1 根因
+
+- MTD 吐的 382 个 raw 段中位 2.07 s，其段边界与主链字级时间戳**普遍差 0.3–2 s**
+  （354/382 段受影响）：段说 108.4 s 才开始，字却在 107.0 s 就发了。
+  并句用的 gap 因此是"MTD 边界之间的距离"而不是真停顿——同人一句话被假停顿拆开。
+- raw 的 local_label 有 **130 个孤岛段**（前后同标签、中间换标签，共 1259 字）。
+  用声纹复核：孤岛段与前后段余弦中位 0.885/0.890。**抽查文本证实绝大多数是真换人**
+  （学生短答、师生接读），**不能平滑**——课堂本身就是 1–2 秒的快速交替。
+- 另外 CAM++ 在 2 s 短段上区分度很低（簇间余弦 0.937 vs 簇内 0.945/0.957），
+  声纹不能用来裁决短段归属；角色判定只能靠 MTD 标签。
+
+### 7.2 修正
+
+- `merge.tighten_to_words`：对齐后把段边界收紧到该段字的 [min start, max end]
+  （相邻段旧边界做钳制防交叉）。`mtd.align_tighten_to_words: true` 开启（默认关，
+  E13/P1c 行为不变）。354/382 段改动。
+- `mtd.merge_gap_s` 0.35 → 0.60：收紧后 gap 已是真停顿，raw 模式下同角色才并，
+  放宽不会吃掉人边界（P1c 的 merge_adjacent 坑在这里不存在）。
+
+### 7.3 效果（--cut-end 2333.0，字流逐字不变 5324）
+
+| run | 句数 | CER | 行级角色 | 错行 | 漏字 | 多余字 |
+|---|---|---|---|---|---|---|
+| P2 基线 | 361 | 9.67% | 94.85% | 14 | 243 | 685 |
+| **P2 切分修正** | **334** | 9.67% | **94.91%** | 14 | **216** | **600** |
+
+CER / cpCER 逐字节不变；行级指标微升。漏字下降来自合并后一句承接多行真源的
+行级对齐口径波动，不损失信息。「孩子」+「们，匆什么意思？」这类假停顿拆句全部消除；
+剩下的碎句是真实的师生快速交替（如 1032 s 起的师生接读），属课堂本身，不是切分 bug。
+
+### 7.4 复现
+
+```bash
+conda run -n torch python scripts/run_mtd.py --audio data/lecture/L6_congcong.mp3 \
+    --out outputs/l6_mtd_p2_fix --reuse outputs/l6_mtd_p2 --config configs/E14_mtd_p2.yaml
+conda run -n torch python scripts/eval_plain_ref.py --run outputs/l6_mtd_p2_fix \
+    --cut-end 2333.0 --json-out reports/eval_plain_l6_mtd_p2_fix.json
+conda run -n torch python scripts/eval_cpcer.py --run outputs/l6_mtd_p2_fix \
+    --cut-end 2333.0 --json-out reports/cpcer_l6_mtd_p2_fix.json
+conda run -n torch python -m pytest tests -q      # 234 passed
+```
+
+文本视图：`reports/p2_transcript_readable.txt`（合并段）/ `reports/p2_transcript.txt`（逐句）。

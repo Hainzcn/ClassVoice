@@ -39,6 +39,7 @@ from .merge import (
     merge_labeled,
     merge_speaker_labels,
     segment_margins,
+    tighten_to_words,
 )
 from .parse import MTDSegment, merge_adjacent, split_long_segments
 from .resplit import resplit_on_pause, role_anchors
@@ -253,6 +254,15 @@ def run_mtd_pipeline(
                     else:
                         seg.text = ""
                         text_stats["kept"] += 1
+                # 段边界按字时间收紧（P2 切分修正）。MTD 吐的段边界与主链字级
+                # 时间戳常差 0.3–2 s：段说 108.4 才开始，字却在 107.0 就发了。
+                # 不改的话，并句用的 gap 是"MTD 边界之间的距离"，同一个人一句
+                # 话被拆成两句（实测「孩子」+「们，葱什么意思？」隔 1.5 s，
+                # 真停顿是 0）；收紧后 gap 才是真停顿，句界也不会落在词中间。
+                if bool(cfg.get_path("mtd.align_tighten_to_words", False)):
+                    moved = tighten_to_words(segs, seg_words)
+                    text_stats["tightened"] = moved
+                    log.info("段边界按字时间收紧: %d / %d 段改动", moved, len(segs))
             timings["text_align_s"] = round(t["elapsed"], 3)
             text_stats["backend"] = "align"
             log.info("文本按字级时间戳重分配: 替换 %d 段、空段 %d、丢弃 %d 字（%.1f s）",
