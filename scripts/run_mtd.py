@@ -48,14 +48,25 @@ def main() -> int:
 
     raw = None
     if args.reuse:
-        data = json.loads((Path(args.reuse) / "mtd_segments.json").read_text(encoding="utf-8"))
+        # 优先用真原始段（合并前）。老目录没有 mtd_raw.json 时才退回 mtd_segments.json，
+        # 后者已合并、local_label 不全，复跑会污染"标签级多数"归并。
+        base = Path(args.reuse)
+        src = base / "mtd_raw.json"
+        if src.exists():
+            data = json.loads(src.read_text(encoding="utf-8"))
+        else:
+            src = base / "mtd_segments.json"
+            data = json.loads(src.read_text(encoding="utf-8"))
         raw = [
             MTDSegment(
                 start=d["start"], end=d["end"], text=d["text"],
+                label=d.get("label", ""),
                 local_label=d["local_label"], window=d.get("window", 0),
+                split_depth=int(d.get("split_depth", 0)),
             )
             for d in data["segments"]
         ]
+        print(f"[reuse] {src} → {len(raw)} 段", file=sys.stderr)
 
     res = run_mtd_pipeline(
         args.audio, cfg, args.out, limit_s=args.limit_s, hotwords=args.hotwords,

@@ -452,6 +452,19 @@ embed_segments(embedder, audio, sample_rate, segs) -> ndarray  # (N, d)，短段
 cluster_two(embs, *, iters=30) -> (labels, centroids)          # 余弦二聚类，最远点初始化
 merge_speaker_labels(segs, embs=None, *, unknown_max_cos=0.0) -> MergeReport  # 就地写 seg.label
 
+# src/mtd/resplit.py  （P1b）
+pick_pause(words, *, min_pause_s=0.4, max_pause_s=4.0,
+           min_half_s=0.5, min_half_chars=3) -> int | None
+role_anchors(segs, embs) -> dict[str, ndarray]                  # {"spk1": v1, "spk2": v2}
+score_half(vec, anchors) -> (role, margin, best_cos)
+decide_split(va, vb, anchors, *, min_cos=0.30, min_margin=0.08,
+             current=None) -> tuple[str, str] | None
+resplit_on_pause(segs, seg_words, audio, sample_rate, embedder, *,
+                 anchors, embs, margins=None, min_pause_s=0.4, max_pause_s=4.0,
+                 min_half_s=0.5, min_half_chars=3, min_cos=0.30,
+                 min_margin=0.08, max_depth=2) -> ResplitResult
+# ResplitResult(segs, embs, margins, stats)；只读入参，返回新列表
+
 # src/mtd/pipeline.py
 run_mtd_pipeline(audio_path, cfg, out_dir=None, *, logger=None, limit_s=None,
                  hotwords=None, progress=None, keep_raw=True, raw_segments=None)
@@ -463,7 +476,7 @@ run_mtd_pipeline(audio_path, cfg, out_dir=None, *, logger=None, limit_s=None,
 1. **产物同口径**：`transcript.json` / `utterances.csv` / `timeline.json` /
    `metrics.json` / `diarization.rttm` 与主链字段一致，`scripts/eval_plain_ref.py`、
    `scripts/eval_cpcer.py` 与网页端不需要任何改动。额外多写 `mtd_segments.json`
-   （原始段 + 归并报告），用于排查"哪一窗、哪个局部标签出的问题"。
+   （原始段 + 归并报告 + 切分后段），用于排查"哪一窗、哪个局部标签出的问题"。
 2. **只归并、不猜角色**：`merge_speaker_labels` 只做"这些局部标签属于同一个人"，
    不判断谁是老师；角色仍由 `metrics.teacher_role` 的统一打分给出。簇按时长命名
    `spk1`/`spk2`，与主链"时长最大即 spk1"的约定一致。
@@ -476,6 +489,11 @@ run_mtd_pipeline(audio_path, cfg, out_dir=None, *, logger=None, limit_s=None,
    落不进的段清空——不退回 MTD 文本（实测有幻觉）。
 4. **不改变默认行为**：`mtd.enabled` 为 false 时 `run_pipeline` 走原路径，
    与改造前逐位一致（有单测兜底）。
+5. **切分只改边界、不改字**：`resplit_on_pause` 按字边界把一段的文本分成两截，
+   时间取停顿中点，**不重新识别**（CER 不变）。四个门限任一不满足就保持原段；
+   `meta.resplit` 记录每刀的时刻、前后角色、字数，`resplit_depth` 写进
+   `mtd_segments.json`。`--reuse` 必须优先读 `mtd_raw.json`（合并前的段）——
+   拿 `mtd_segments.json` 复跑会让局部标签失真、两个角色塌成一个（EXPERIMENTS 5.9）。
 
 ---
 

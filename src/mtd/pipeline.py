@@ -34,6 +34,7 @@ from ..utils import ensure_dir, fmt_dur, get_logger, set_seed, slugify, timer, w
 from .backend import DEFAULT_MODEL, MTDTranscriber
 from .merge import embed_segments, merge_speaker_labels, segment_margins
 from .parse import merge_adjacent, split_long_segments
+from .resplit import resplit_on_pause, role_anchors
 
 
 def run_mtd_pipeline(
@@ -152,6 +153,7 @@ def run_mtd_pipeline(
     # ---------------- 可选：用主链 ASR 重出文本（混合轨道） ---------------- #
     text_backend = str(cfg.get_path("mtd.text_backend", "mtd") or "mtd")
     text_stats = {"backend": "mtd", "replaced": 0, "kept": 0, "empty": 0}
+    seg_words: list[list[dict]] = [[] for _ in segs]   # 段内字级时间戳，供 P1b 切分
     if text_backend == "align" and segs:
         # 两遍法：主链已把每个字对齐到时间轴上，这里只做"按时间把字分给谁"。
         # 文字质量等于主链（CER 4.1%），说话人来自 MTD，两边各取所长。
@@ -183,6 +185,7 @@ def run_mtd_pipeline(
                     seg = segs[cursor]
                     if seg.start - tol <= mid <= seg.end + tol:
                         texts[cursor] += w.get("text", "")
+                        seg_words[cursor].append(w)
                     else:
                         text_stats["dropped"] = text_stats.get("dropped", 0) + 1
                 for seg, text in zip(segs, texts):
@@ -229,6 +232,44 @@ def run_mtd_pipeline(
         log.info("文本重识别(%s): 替换 %d 段、保留 %d 段（%.1f s）",
                  text_backend, text_stats["replaced"], text_stats["kept"], t["elapsed"])
 
+    # ---------------- 可选：段内二次切分（P1b） ---------------- #
+    # 只对"段内有 ≥0.4 s 停顿、且两半声纹分属不同角色"的段下手。文本按字边界
+    # 分开，不重新识别，所以 CER 不变；改的只是行边界与角色。
+    resplit_stats = None
+    if (
+        segs
+        and embs is not None
+        and speaker_backend is not None
+        and text_stats.get("backend") == "align"
+        and bool(cfg.get_path("mtd.resplit", False))
+    ):
+        anchors = role_anchors(segs, embs)
+        if len(anchors) < 2:
+            log.warning("段内切分跳过：只找到 %d 个角色锚点", len(anchors))
+        else:
+            with timer() as t:
+                rr = resplit_on_pause(
+                    segs, seg_words, audio, sr, speaker_backend,
+                    anchors=anchors, embs=embs, margins=margins,
+                    min_pause_s=float(cfg.get_path("mtd.resplit_min_pause_s", 0.4)),
+                    max_pause_s=float(cfg.get_path("mtd.resplit_max_pause_s", 4.0)),
+                    min_half_s=float(cfg.get_path("mtd.resplit_min_half_s", 0.5)),
+                    min_half_chars=int(cfg.get_path("mtd.resplit_min_half_chars", 3)),
+                    min_cos=float(cfg.get_path("mtd.resplit_min_cos", 0.30)),
+                    min_margin=float(cfg.get_path("mtd.resplit_min_margin", 0.08)),
+                    max_depth=int(cfg.get_path("mtd.resplit_max_depth", 2)),
+                )
+            segs, embs, margins = rr.segs, rr.embs, rr.margins
+            resplit_stats = rr.stats
+            timings["resplit_s"] = round(t["elapsed"], 3)
+            log.info(
+                "段内二次切分: 候选 %d 段，切开 %d（%s），跳过 无停顿 %d / 同人 %d / 低置信 %d / 整段属另一人 %d（%.1f s）",
+                resplit_stats.candidates, resplit_stats.split,
+                resplit_stats.pairs or "-", resplit_stats.no_pause,
+                resplit_stats.same_speaker, resplit_stats.low_conf,
+                resplit_stats.both_other, t["elapsed"],
+            )
+
     # ---------------- 构造 Utterance / Turn ---------------- #
     min_dur = float(cfg.get_path("mtd.min_seg_s", 0.25))
     particles = cfg.get_path("metrics.question_particles", None)
@@ -269,6 +310,7 @@ def run_mtd_pipeline(
             "hotwords": transcriber.hotwords,
         },
         "speaker_merge": report.to_dict() if report else {},
+        "resplit": resplit_stats.to_dict() if resplit_stats else {},
         "speaker_backend": speaker_backend.spec.name if speaker_backend is not None else "none",
         "text_backend": text_stats,
         "n_raw_segments": len(raw),
@@ -283,6 +325,12 @@ def run_mtd_pipeline(
         max_chars=int(cfg.get_path("asr.max_chars_per_cue", 32)),
     )
     if keep_raw:
+        # 真原始段（合并前）单独落盘：--reuse 必须从这里复跑，不能拿合并后的段——
+        # 合并段的 local_label 只保留了首片，再按"标签级多数"归并会把两个角色
+        # 塌成一个（实测 274 段里只剩 13 段学生）。
+        paths["mtd_raw"] = str(write_json(out_dir / "mtd_raw.json", {
+            "segments": [s.to_dict() for s in raw],
+        }))
         paths["mtd_segments"] = str(write_json(out_dir / "mtd_segments.json", {
             "segments": [s.to_dict() for s in segs],
             "merge": report.to_dict() if report else {},

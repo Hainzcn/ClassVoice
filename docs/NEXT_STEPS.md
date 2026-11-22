@@ -1,7 +1,7 @@
 # 下一步工作方向（交接用）
 
 > 写给下一个会话，也写给几天后的自己。
-> **状态：2026-11-22 更新。** 分支 `feat/mtd-p1`，`pytest tests -q` **188 passed**。
+> **状态：2026-11-22 更新。** 分支 `feat/mtd-p1`，`pytest tests -q` **200 passed**。
 > **新阶段目标是"本机算力下三条轴都推到上限"，路线已重排，先读 `docs/UPGRADE_ROUTE.md`。**
 > 所有产物都在 `A:\programs\works\7`。
 > 优化前后对照的基线要从独立工作区取：`work/base57`（`git worktree` 指向 `57c21c4`），
@@ -68,12 +68,14 @@ python scripts/compare_runs.py reports/eval_L5_*.json --out reports/opt_compare.
    在说话人清单不完整时它只能标记、不能拆分（见 REPORT 4.2.8）。
 5. **交付物**：报告 `docs/REPORT.md` 已同步到当前数据（27 页 / 8 图）；
    演示视频未开始；封面组员信息、分工说明、AI 工具声明仍需人工补。
-6. **P1 端到端分人轨道已落地（2026-11-22），部分达成。** `src/mtd/` + `scripts/run_mtd.py`，
-   `mtd.enabled` 切换（默认关）。L6 实测：行级角色 85.9%（主链 84.7）、并句致错 32（36）、
-   老师 91.0%（85.3）、CER 4.64%（4.10）、cpCER 79.0%（82.3）。
-   **变差的是学生**（76.8 vs 83.7）：教师问句与学生短答之间无停顿时 MTD 仍吐成一段。
-   下一步 P1b 是"段内二次切分"，细节与三条坑见 `reports/mtd_p1_评审.md` 与 EXPERIMENTS 5.8。
-7. **后端升级路线**见 `docs/UPGRADE_ROUTE.md`（2026-11-22 重排，P1 已完成）：
+6. **P1 端到端分人轨道 + P1b 段内二次切分已落地（2026-11-22），部分达成。**
+   `src/mtd/` + `scripts/run_mtd.py`，`mtd.enabled` 切换（默认关），`mtd.resplit` 默认开。
+   L6 实测：行级角色 **88.4%**（主链 84.7）、并句致错 **23**（33）、老师 **93.8%**（85.3）、
+   学生 **78.8%**（83.7）、CER 4.64%（4.10）、cpCER **80.6%**（82.3）。
+   P1b 把 P1 掉的学生 6.9 点拿回 2.0；**卡点已换**：75 个候选里 60 段两半声纹判不出
+   （学生短答 2–3 字）、189 段段内无 ≥0.3 s 停顿，段级切分到此为止。
+   细节与坑见 `reports/mtd_p1b_评审.md`、EXPERIMENTS 5.8–5.9。
+7. **后端升级路线**见 `docs/UPGRADE_ROUTE.md`（2026-11-22 重排，P1/P1b 已完成）：
    P2 识别主干（Qwen3-ASR 1.7B 或 FireRedASR2-AED，预期 CER 2.5–3%）→ P3 帧级归属裁判
    （Nemotron-3-Diarization，1 GB 显存）→ P4 域内自适应。P0b 旁支 FireRedVAD/FireRedPunc
    只作对照，**不设默认**（FireRedPunc 全站 380 次下载 / 3 星标）。VibeVoice-ASR 7B 在 8 GB 上不成立。

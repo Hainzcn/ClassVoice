@@ -215,6 +215,17 @@ mtd:
   # 正常段中位 0.66，判得很准；但现有评测把 unknown 当学生算，反而拉低 cpCER，
   # 因此默认关闭，等评测口径支持三类说话人再开。
   unknown_max_cos: 0
+  # 段内二次切分（P1b）：MTD 常把"老师提问 + 学生短答"吐进同一段，整段只能给
+  # 一个角色，学生那句就丢了。align 后已有字级时间戳，段内 ≥0.3 s 的停顿就是天然
+  # 换人边界。只在"两半判成不同人且都够笃定"时切，文本按字边界分开（不重识别）。
+  resplit: true
+  resplit_min_pause_s: 0.3     # 段内停顿下界；再往下的换人处已无停顿可依（0.4 只切 4 刀）
+  resplit_max_pause_s: 4.0     # 超过视为 MTD 漏段，不在这里处理
+  resplit_min_half_s: 0.35     # 两侧各自的最短语音时长，防切出碎片
+  resplit_min_half_chars: 2    # 学生短答常只有两三个字（"对。"）
+  resplit_min_cos: 0.30        # 两半到锚点余弦的下界（正常段中位 0.66）
+  resplit_min_margin: 0.08     # 两半到两锚点的余弦差下界，低于此算"判不准"
+  resplit_max_depth: 2         # 单段最多切几刀：课堂常见「生-师-生-师」四句挤一段
   # 跑完是否把权重从显存释放（和别的模型串行时开）
   offload_after_use: false
 

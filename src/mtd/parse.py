@@ -54,6 +54,7 @@ class MTDSegment:
     window: int = 0
     confidence: float = 1.0
     n_chars: int = 0
+    split_depth: int = 0       # 段内二次切分的次数（0 = MTD 原始段）
 
     @property
     def duration(self) -> float:
@@ -73,6 +74,7 @@ class MTDSegment:
             "window": self.window,
             "text": self.text,
             "confidence": round(float(self.confidence), 4),
+            "split_depth": int(self.split_depth),
         }
 
 
@@ -155,6 +157,7 @@ def merge_adjacent(
                     local_label=seg.local_label,
                     window=seg.window,
                     confidence=seg.confidence,
+                    split_depth=seg.split_depth,
                 )
             )
     for s in out:
@@ -200,6 +203,7 @@ def split_long_segments(
                     start=round(cursor, 3), end=round(max(end, cursor + 0.12), 3),
                     text=text.strip(), label=seg.label, local_label=seg.local_label,
                     window=seg.window, confidence=seg.confidence,
+                    split_depth=seg.split_depth,
                 )
             )
             cursor = end

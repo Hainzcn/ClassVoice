@@ -11,6 +11,7 @@ import numpy as np
 
 from src.mtd.merge import cluster_two, merge_speaker_labels
 from src.mtd.parse import MTDSegment, merge_adjacent, parse_mtd_text, to_sec
+from src.mtd.resplit import decide_split, pick_pause, role_anchors, score_half
 
 
 def _seg(start: float, end: float, text: str, label: str, local: str = "", win: int = 0) -> MTDSegment:
@@ -146,3 +147,128 @@ def test_merge_labels_falls_back_to_duration_without_embeddings():
     report = merge_speaker_labels(segs, None)
     assert report.method == "duration"
     assert segs[0].label == "spk1" and segs[1].label == "spk2"
+
+
+# --------------------------------------------------------------------------- #
+# 段内二次切分（P1b）
+# --------------------------------------------------------------------------- #
+def _w(start: float, end: float, text: str) -> dict:
+    return {"start": start, "end": end, "text": text}
+
+
+def test_pick_pause_finds_longest_gap():
+    words = [_w(0.0, 0.4, "他"), _w(0.4, 0.8, "读"), _w(0.9, 1.2, "得"),
+             _w(2.0, 2.4, "很"), _w(2.4, 2.8, "好"), _w(2.8, 3.1, "啊")]
+    assert pick_pause(words, min_pause_s=0.4) == 2      # 切在"得"之后，停顿 0.8 s
+
+
+def test_pick_pause_rejects_short_gaps():
+    words = [_w(0.0, 0.4, "一"), _w(0.5, 0.9, "二"), _w(1.0, 1.4, "三")]
+    assert pick_pause(words, min_pause_s=0.4) is None
+
+
+def test_pick_pause_rejects_fragment_pieces():
+    """有长停顿，但右侧只剩两个字——切出来是碎片，不许切。"""
+    words = [_w(0.0, 0.5, "老师问了一句话"), _w(2.0, 2.3, "对")]
+    assert pick_pause(words, min_pause_s=0.4, min_half_chars=3) is None
+
+
+def test_pick_pause_rejects_short_side_span():
+    words = [_w(0.0, 0.3, "嗯"), _w(1.0, 2.5, "学生说了一长句话")]
+    assert pick_pause(words, min_pause_s=0.4, min_half_s=0.5) is None
+
+
+def test_role_anchors_average_per_label():
+    a = np.array([1.0, 0.0, 0.0])
+    b = np.array([0.0, 1.0, 0.0])
+    segs = [_seg(0, 1, "x", "spk1"), _seg(1, 2, "y", "spk1"), _seg(2, 3, "z", "spk2")]
+    embs = np.vstack([a, a * 0.5, b])
+    anchors = role_anchors(segs, embs)
+    assert set(anchors) == {"spk1", "spk2"}
+    assert anchors["spk1"] @ a > 0.99 and anchors["spk2"] @ b > 0.99
+
+
+def test_decide_split_two_speakers():
+    anchors = {"spk1": np.array([1.0, 0.0]), "spk2": np.array([0.0, 1.0])}
+    va = np.array([0.95, 0.31])   # 老师
+    vb = np.array([0.2, 0.98])    # 学生
+    assert decide_split(va, vb, anchors, min_cos=0.3, min_margin=0.1) == ("spk1", "spk2")
+
+
+def test_decide_split_refuses_same_speaker():
+    anchors = {"spk1": np.array([1.0, 0.0]), "spk2": np.array([0.0, 1.0])}
+    assert decide_split(np.array([0.95, 0.2]), np.array([0.9, 0.3]), anchors) is None
+
+
+def test_decide_split_refuses_low_margin_and_unknown_voice():
+    anchors = {"spk1": np.array([1.0, 0.0]), "spk2": np.array([0.0, 1.0])}
+    # 余弦差只有 0.04，判不准
+    assert decide_split(np.array([0.75, 0.66]), np.array([0.70, 0.71]),
+                        anchors, min_margin=0.2) is None
+    # 两半都离锚点很远（第三个人/噪声）
+    assert decide_split(np.array([0.1, 0.1, 0.99]), np.array([0.1, 0.1, 0.98]),
+                        {"spk1": np.array([1.0, 0.0, 0.0]),
+                         "spk2": np.array([0.0, 1.0, 0.0])}, min_cos=0.4) is None
+
+
+def test_decide_split_refuses_when_whole_seg_belongs_to_other():
+    anchors = {"spk1": np.array([1.0, 0.0]), "spk2": np.array([0.0, 1.0])}
+    # 当前段标 spk1，两半却都是 spk2 —— 这是归并层的错，切一刀解决不了
+    assert decide_split(np.array([0.05, 1.0]), np.array([0.1, 0.99]), anchors,
+                        current="spk1") is None
+
+
+def test_score_half_returns_best_and_margin():
+    anchors = {"spk1": np.array([1.0, 0.0]), "spk2": np.array([0.0, 1.0])}
+    lab, margin, cos = score_half(np.array([0.9, 0.44]), anchors)
+    assert lab == "spk1" and cos > 0.8 and 0.0 < margin < 1.0
+
+
+class _FakeEmb:
+    """按 span 起点返回固定向量，绕开 torch 验证切分主流程。"""
+
+    def __init__(self, table: dict):
+        self.table = table
+
+    def embed(self, audio, sample_rate, spans):
+        return np.stack([self.table[round(float(s[0]), 1)] for s in spans])
+
+
+def test_resplit_on_pause_splits_teacher_question_and_student_answer():
+    from src.mtd.resplit import resplit_on_pause
+
+    seg = _seg(0.0, 3.2, "老师问了学生答", "spk1")
+    words = [_w(0.0, 0.4, "老"), _w(0.4, 0.8, "师"), _w(0.8, 1.2, "问"),
+             _w(1.2, 1.6, "了"), _w(2.0, 2.4, "学"), _w(2.4, 2.8, "生"),
+             _w(2.8, 3.0, "答")]
+    emb = _FakeEmb({0.0: np.array([1.0, 0.0]), 2.0: np.array([0.0, 1.0])})
+    anchors = {"spk1": np.array([1.0, 0.0]), "spk2": np.array([0.0, 1.0])}
+    audio = np.zeros(16000 * 4, dtype=np.float32)
+
+    rr = resplit_on_pause(
+        [seg], [words], audio, 16000, emb,
+        anchors=anchors, embs=np.array([[1.0, 0.0]]), margins=np.array([1.0]),
+    )
+    assert rr.stats.split == 1 and rr.stats.flipped == 1
+    assert [s.label for s in rr.segs] == ["spk1", "spk2"]
+    assert rr.segs[0].text == "老师问了" and rr.segs[1].text == "学生答"
+    assert rr.segs[0].end == 1.8 and rr.segs[1].start == 1.8
+    assert rr.segs[0].split_depth == 1 and rr.segs[1].split_depth == 1
+    assert len(rr.embs) == 2 and len(rr.margins) == 2
+
+
+def test_resplit_keeps_segment_when_halves_are_same_speaker():
+    from src.mtd.resplit import resplit_on_pause
+
+    seg = _seg(0.0, 3.2, "老师问了学生答", "spk1")
+    words = [_w(0.0, 0.4, "老"), _w(0.4, 0.8, "师"), _w(0.8, 1.2, "问"),
+             _w(1.2, 1.6, "了"), _w(2.0, 2.4, "学"), _w(2.4, 2.8, "生"),
+             _w(2.8, 3.0, "答")]
+    emb = _FakeEmb({0.0: np.array([1.0, 0.0]), 2.0: np.array([1.0, 0.01])})
+    anchors = {"spk1": np.array([1.0, 0.0]), "spk2": np.array([0.0, 1.0])}
+    rr = resplit_on_pause(
+        [seg], [words], np.zeros(16000 * 4, dtype=np.float32), 16000, emb,
+        anchors=anchors, embs=np.array([[1.0, 0.0]]), margins=np.array([1.0]),
+    )
+    assert rr.stats.split == 0 and rr.stats.same_speaker == 1
+    assert len(rr.segs) == 1 and rr.segs[0].label == "spk1"
