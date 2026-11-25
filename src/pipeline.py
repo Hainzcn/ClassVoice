@@ -226,7 +226,19 @@ def run_pipeline(
     progress=None,
     event_sink=None,
 ) -> PipelineResult:
-    """跑通一次端到端处理。"""
+    """跑通一次端到端处理。
+
+    ``mtd.enabled: true`` 时整条链切到端到端分人轨道（``src/mtd``）—— 不再走
+    VAD→分块→聚类→ASR→对齐，产物口径与主链一致，可直接用同一批判测脚本。
+    默认关闭，关掉时本函数行为与改造前逐位一致。
+    """
+    if bool(cfg.get_path("mtd.enabled", False)):
+        from .mtd.pipeline import run_mtd_pipeline
+
+        return run_mtd_pipeline(
+            audio_path, cfg, out_dir, logger=logger, progress=progress,
+        )
+
     set_seed(int(cfg.get_path("project.seed", 0)))
     audio_path = Path(audio_path)
     out_dir = Path(out_dir or Path(cfg.get_path("io.out_dir", "outputs")) / slugify(audio_path.name))

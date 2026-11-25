@@ -1,0 +1,42 @@
+{
+  "run": "l6_mtd_p2_r2",
+  "ref": "L6_congcong_标注_简表.txt",
+  "n_ref_lines": 320,
+  "n_ref_aside": 1,
+  "n_hyp_utt": 310,
+  "cut_end": 2333.0,
+  "n_hyp_dropped": 13,
+  "n_aligned": 284,
+  "coverage": 0.8875,
+  "role_acc": 0.9472,
+  "n_role_err": 15,
+  "confusion": {
+    "teacher->teacher": 170,
+    "student->student": 99,
+    "student->teacher": 7,
+    "teacher->student": 8
+  },
+  "n_missed_ref": 36,
+  "missed_chars": 219,
+  "n_extra_hyp": 65,
+  "extra_chars": 415,
+  "cer": 0.0741,
+  "cer_n_char": 4235,
+  "n_merge_turn": 8,
+  "missed_examples": [
+    "没有",
+    "再读",
+    "请你。",
+    "茫茫然，匆匆零伶俐俐，还有",
+    "白白",
+    "渐"
+  ],
+  "extra_examples": [
+    "拿起笔，认认真真的把这两个字写在课题旁边。",
+    "来读一读。",
+    "请",
+    "开始。",
+    "请：",
+    "匆匆，零零，粒粒。还有，"
+  ]
+}

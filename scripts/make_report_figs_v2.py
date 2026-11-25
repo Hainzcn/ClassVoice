@@ -21,6 +21,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -104,6 +105,11 @@ def rep(name: str) -> dict:
 
 def pct(x: float) -> float:
     return float(x) * 100.0
+
+
+def fmt1(v: float) -> str:
+    """一位小数，四舍五入（内置 round 为银行家舍入，80.35 会显示成 80.3）。"""
+    return f"{int(v * 10 + 0.5) / 10:.1f}"
 
 
 def fmt(v: float) -> str:
@@ -669,10 +675,12 @@ def fig_opt_ablation() -> Path:
     错误总量基本不变而构成改变——判错与漏句下降、并句致错上升。"""
     tags = ["l6_base57", "l6_mid_bd9", "l6_cur_default", "l6_seam_on"]
     xlab = ["V0\n优化前", "V1\n第 1–4 项", "V2\n第 1–6 项", "V3\n第 1–7 项"]
-    BENCH = json.loads((ROOT / "reports" / "plain_bench.json").read_text(encoding="utf-8"))
+    _bench = ROOT / "reports" / "plain_bench_newref.json"
+    if not _bench.exists():
+        _bench = ROOT / "reports" / "plain_bench.json"
+    BENCH = json.loads(_bench.read_text(encoding="utf-8"))
     B = [BENCH[t] for t in tags]
-    C = [json.loads((ROOT / "reports" / f"cpcer_{t}.json").read_text(encoding="utf-8"))
-         for t in tags]
+    C = [cpcer(t) for t in tags]
 
     cp = [pct(c["overall"]["acc"]) for c in C]
     solo = [pct(b["solo_acc"]) for b in B]
@@ -728,7 +736,7 @@ def fig_opt_ablation() -> Path:
                  color=col, fontweight="bold")
     ax2.set_xticks(xs, cats, fontsize=6.6)
     ax2.set_xlim(-0.52, 2.52)
-    ax2.set_ylim(0, 50)
+    ax2.set_ylim(0, 58)
     ax2.set_ylabel("行数")
     ax2.set_title("错误构成：判错与漏句下降，并句上升", loc="left", pad=2)
     ax2.legend(loc="upper left", bbox_to_anchor=(0.015, 0.97), fontsize=6.3,
@@ -738,9 +746,240 @@ def fig_opt_ablation() -> Path:
     return save(fig, "fig4_7_opt_ablation")
 
 
+def _load(prefix: str, tag: str) -> dict:
+    """优先读 320 行真源上重算的 `newref_*`，缺失时回落到 314 行版的结果。
+
+    真源补入齐读段之后，绝对水平整体位移，图必须与表同源，否则会出现
+    “表里 7.11%、图上 4.10%”这种同一张图两套数的情况。
+    """
+    new = ROOT / "reports" / f"newref_{prefix}_{tag}.json"
+    p = new if new.exists() else ROOT / "reports" / f"{prefix}_{tag}.json"
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def ev_plain(tag: str) -> dict:
+    return _load("eval", tag)
+
+
+def cpcer(tag: str) -> dict:
+    return _load("cpcer", tag)
+
+
+# ── 图 4-9 MTD 轨道各阶段演进 ───────────────────────────────────────────────
+def fig_mtd_track() -> Path:
+    """图 4-9：两项主口径随 P1→P1b→P1c→P2 的演进（a）与角色错行构成（b）。
+    所有数值取自 eval_plain_l6_*.json 与 cpcer_l6_*.json。"""
+    stages = [
+        ("主链 V2", "l6_cur_default"),
+        ("P1", "l6_mtd"),
+        ("P1b", "l6_mtd_p1b"),
+        ("P1c", "l6_mtd_p1c"),
+        ("P2", "l6_mtd_p2_snap"),
+    ]
+    xlab = ["主链 V2\n（对照）", "P1\n整课落地", "P1b\n二次切分",
+            "P1c\n判人再并句", "P2\nQwen 字源"]
+    E = [ev_plain(t) for _, t in stages]
+    C = [cpcer(t) for _, t in stages]
+    role = [pct(e["role_acc"]) for e in E]
+    cp = [pct(c["overall"]["acc"]) for c in C]
+    t2s = [e["confusion"]["teacher->student"] for e in E]
+    s2t = [e["confusion"]["student->teacher"] for e in E]
+    tot = [e["n_role_err"] for e in E]
+    x = np.arange(len(stages))
+
+    fig, axes = plt.subplots(1, 2, figsize=(W, 2.85), layout="constrained",
+                             gridspec_kw={"width_ratios": [1.12, 1.0]})
+    fig.get_layout_engine().set(w_pad=2 / 72, h_pad=2 / 72, wspace=0.05)
+
+    # (a) 两项主口径的演进
+    ax = axes[0]
+    # 主链 V2 的水平参考线
+    for v in (role[0], cp[0]):
+        ax.axhline(v, color=GREY_L, lw=0.8, ls=(0, (4, 2)), zorder=1)
+    for series, color, mk, name in ((role, HERO, "o", "行级角色正确率（含断句）"),
+                                    (cp, BLUE, "s", "分角色拼接字面准确率（主口径）")):
+        ax.plot(x, series, "-", color=color, lw=1.3, zorder=2)
+        for xi, yi in zip(x, series):
+            ax.plot(xi, yi, mk, ms=5.0, mfc=color, mec=color, mew=0.8, zorder=3)
+    for xi, yi in zip(x, role):
+        ax.annotate(fmt1(yi), (xi, yi), textcoords="offset points",
+                    xytext=(0, 7), ha="center", fontsize=6.4, color=HERO,
+                    fontweight="bold" if xi == 3 else "normal")
+    for xi, yi in zip(x, cp):
+        ax.annotate(fmt1(yi), (xi, yi), textcoords="offset points",
+                    xytext=(0, -11), ha="center", fontsize=6.4, color=BLUE,
+                    fontweight="bold" if xi == 3 else "normal")
+    ax.annotate(f"P1c 一次修正\n+{role[3] - role[2]:.1f} pt", xy=(2.62, 93.2),
+                xytext=(1.95, 95.9), fontsize=6.2, color=HERO, ha="center", va="center",
+                arrowprops=dict(arrowstyle="-", color=HERO, lw=0.6))
+    ax.set_xticks(x, xlab, fontsize=5.8)
+    ax.set_xlim(-0.30, 4.30)
+    ax.set_ylim(74.5, 101.5)
+    ax.set_yticks([78, 84, 90, 96])
+    ax.set_ylabel("正确率 (%)")
+    ax.set_title("两项主口径的演进", loc="left", pad=2)
+    # 手绘图例（线+标记）
+    from matplotlib.lines import Line2D
+    handles = [Line2D([], [], color=HERO, marker="o", ms=4.4, lw=1.2,
+                      label="行级角色正确率（含断句）"),
+               Line2D([], [], color=BLUE, marker="s", ms=4.2, lw=1.2,
+                      label="cpCER（不含断句，主口径）")]
+    ax.legend(handles=handles, loc="upper left", fontsize=5.9, handlelength=1.3,
+              borderaxespad=0.15, labelspacing=0.24)
+    plabel(ax, "a")
+
+    # (b) 角色错行构成
+    ax = axes[1]
+    ax.bar(x, t2s, 0.5, color=HERO, label="教师判成学生", zorder=3)
+    ax.bar(x, s2t, 0.5, bottom=t2s, color=BLUE_L, label="学生判成教师", zorder=3)
+    for xi, a, b, tt in zip(x, t2s, s2t, tot):
+        ax.text(xi, a + b + 1.0, f"{tt}", ha="center", va="bottom", fontsize=7.4,
+                fontweight="bold", color=INK)
+        if a >= 5:
+            ax.text(xi, a / 2, f"{a}", ha="center", va="center", fontsize=6.2,
+                    color="white")
+        if b >= 5:
+            ax.text(xi, a + b / 2, f"{b}", ha="center", va="center", fontsize=6.2,
+                    color=INK)
+    ax.set_xticks(x, xlab, fontsize=5.8)
+    ax.set_xlim(-0.52, 4.52)
+    ax.set_ylim(0, 52)
+    ax.set_yticks([0, 10, 20, 30, 40, 50])
+    ax.set_ylabel("角色错行（行）")
+    ax.set_title("错行构成：合并顺序修正贡献主要收缩", loc="left", pad=2)
+    ax.legend(loc="upper right", fontsize=6.1, handlelength=1.1,
+              borderaxespad=0.15, labelspacing=0.22)
+    plabel(ax, "b")
+
+    return save(fig, "fig4_9_mtd_track")
+
+
+# ── 图 4-8 MTD 轨道三轮归因证据 ─────────────────────────────────────────────
+def _parse_margin_table() -> list[dict]:
+    """从冒烟评审文档读取 margin 探针表（该表由 scripts/probe_clean_margin.py 生成）。"""
+    txt = (ROOT / "reports" / "mtd_smoke_总结.md").read_text(encoding="utf-8")
+    rows = []
+    for line in txt.splitlines():
+        m = re.match(r"\| (.+?) \| \d+ \| ([\d.]+) \| \+?([\d.]+) \| ([\d.]+) \| (?:\*\*)?([\d.]+)(?:\*\*)? \|",
+                     line.strip())
+        if m:
+            rows.append({"name": m.group(1), "med": float(m.group(4)),
+                         "min": float(m.group(5))})
+    assert len(rows) == 4, f"margin 表应含 4 行，实际 {len(rows)}"
+    return rows
+
+
+def fig_mtd_attribution() -> Path:
+    """图 4-8：P0 段落纯度、P3 串位字、P2 插入审计的三组归因证据。"""
+    # subplots 保留 gridspec（对齐闸门按网格推断分组），再用 set_position 强制
+    # 三面板等宽等距：constrained layout 会按装饰宽度分别压缩坐标轴，产生不等栏距。
+    fig, axes = plt.subplots(1, 3, figsize=(W, 2.62))
+    L, R, G, B0, T0 = 0.105, 0.008, 0.100, 0.175, 0.845
+    w = (1.0 - L - R - 2.0 * G) / 3.0
+    for i, ax in enumerate(axes):
+        ax.set_position([L + i * (w + G), B0, w, T0 - B0])
+    ax_a, ax_b, ax_c = axes
+
+    # (a) P0：同一声纹模型在混人段 / 单人段上的每段 margin
+    ax = axes[0]
+    rows = _parse_margin_table()
+    # 排序：按窗口分组，同窗口内"现链段落"在上、"MTD 单人段"在下
+    def key(r: dict):
+        win = re.search(r"（(\d+)）", r["name"]).group(1)
+        return (int(win), 0 if "现链" in r["name"] else 1)
+    rows.sort(key=key)
+    ys = np.arange(len(rows))[::-1]
+    for y, r in zip(ys, rows):
+        col = GREY_D if "现链" in r["name"] else BLUE
+        ax.plot([r["min"], r["med"]], [y, y], "-", color=col, lw=1.6,
+                solid_capstyle="round", zorder=2)
+        ax.plot(r["med"], y, "o", ms=5.0, mfc=col, mec="white", mew=0.7, zorder=3)
+        is_thin = r["min"] < 0.05
+        ax.plot(r["min"], y, "D", ms=4.2, mfc=HERO if is_thin else col,
+                mec="white" if is_thin else col, mew=0.6, zorder=4)
+        if is_thin:
+            # 最薄余量贴近纵轴，标签放在菱形下方，避免与 y 轴刻度标签相撞
+            ax.text(r["min"], y - 0.34, f'{r["min"]:.4f}'.rstrip("0"),
+                    ha="center", va="top", fontsize=6.0, color=HERO,
+                    fontweight="bold")
+        else:
+            ax.text(r["min"] - 0.015, y, f'{r["min"]:.3f}'.rstrip("0").rstrip("."),
+                    ha="right", va="center", fontsize=6.0, color=GREY_D)
+    ax.annotate("混人段的最薄余量", (rows[0]["min"], ys[0]),
+                textcoords="data", xytext=(0.30, 2.42), fontsize=6.0,
+                color=HERO, ha="center",
+                arrowprops=dict(arrowstyle="-", color=HERO, lw=0.6,
+                                connectionstyle="arc3,rad=-0.15"))
+    ax.set_xlim(0, 0.56)
+    ax.set_ylim(-0.55, len(rows) - 0.45)
+    ax.set_yticks(ys, [r["name"].replace("（", "·").replace("）", "")
+                       for r in rows], fontsize=6.0)
+    ax.set_xticks([0, 0.1, 0.2, 0.3, 0.4, 0.5])
+    ax.set_xlabel("每段 margin（余弦差）")
+    ax.set_title("段落纯度决定声纹可分性（P0）", loc="left", pad=2)
+    plabel(ax, "a")
+
+    # (b) P3：串位字随阶段的收缩与帧级投票的零增量
+    ax = axes[1]
+    _pp = ROOT / "reports" / "p3_overlap_probe_newref.json"
+    probe = (json.loads(_pp.read_text(encoding="utf-8")) if _pp.exists()
+             else rep("p3_overlap_probe"))["runs"]
+    names = ["主链 V2", "P1b", "P1c"]
+    tags = ["l6_cur_default", "l6_mtd_p1b", "l6_mtd_p1c"]
+    chars = [probe[t]["wrong_role_chars"] for t in tags]
+    x = np.arange(3)
+    ax.plot(x, chars, "-o", color=BLUE, lw=1.4, ms=4.6, zorder=3)
+    for xi, yi in zip(x, chars):
+        ax.annotate(f"{yi}", (xi, yi), textcoords="offset points", xytext=(0, 7),
+                    ha="center", fontsize=6.6, color=BLUE, fontweight="bold")
+    ax.text(0.50, 0.97, "帧级投票对 P1c 判错的\n9 句修复 0 句；抢话率\n≤0.33%（最宽松阈值）",
+            transform=ax.transAxes, fontsize=6.0, color=GREY_D, va="top", ha="left")
+    ax.set_xticks(x, names, fontsize=6.4)
+    ax.set_xlim(-0.35, 2.35)
+    ax.set_ylim(0, 1150)
+    ax.set_yticks([0, 300, 600, 900])
+    ax.set_ylabel("串位字（字）")
+    ax.set_title("剩余串位与同时发声无关（P3）", loc="left", pad=2)
+    plabel(ax, "b")
+
+    # (c) P2：插入审计——插入错误的爆炸来自口径而非模型
+    ax = axes[2]
+    _au = ROOT / "reports" / "p2_insert_audit_newref.json"
+    audit = (json.loads(_au.read_text(encoding="utf-8")) if _au.exists()
+             else rep("p2_insert_audit"))["runs"]
+    para = audit["para"]
+    qwen = audit["qwen"]
+    cats = ["插入", "替换", "删除"]
+    pv = [para["ins"], para["sub"], para["del"]]
+    qv = [qwen["ins"], qwen["sub"], qwen["del"]]
+    x = np.arange(3)
+    w = 0.34
+    ax.bar(x - w / 2 - 0.01, pv, w, color=GREY_M, zorder=3, label="Paraformer")
+    ax.bar(x + w / 2 + 0.01, qv, w, color=BLUE, zorder=3, label="Qwen3 0.6B")
+    for xi, a, b in zip(x, pv, qv):
+        ax.text(xi - w / 2 - 0.01, a + 4, str(a), ha="center", va="bottom", fontsize=6.6)
+        ax.text(xi + w / 2 + 0.01, b + 4, str(b), ha="center", va="bottom", fontsize=6.6,
+                fontweight="bold")
+    d_ins = qv[0] - pv[0]
+    d_del = qv[2] - pv[2]
+    ax.set_ylim(0, 262)
+    ax.set_xlabel(f"插入 {d_ins:+d} 字、删除 {d_del:+d} 字　CER 7.11% → 6.87%",
+                  fontsize=5.9, color=HERO, labelpad=3)
+    ax.set_xticks(x, cats, fontsize=6.6)
+    ax.set_xlim(-0.55, 2.55)
+    ax.set_ylabel("字数")
+    ax.set_title("插入审计：删除的大幅回收（P2）", loc="left", pad=2)
+    ax.legend(loc="upper left", fontsize=5.9, handlelength=1.1,
+              borderaxespad=0.15, labelspacing=0.22)
+    plabel(ax, "c")
+
+    return save(fig, "fig4_8_mtd_attribution")
+
+
 def main() -> int:
     fns = [fig_system, fig_role_evolution, fig_metric_tradeoff, fig_noise,
-           fig_threshold, fig_error_anatomy, fig_cross_lesson, fig_opt_ablation]
+           fig_threshold, fig_error_anatomy, fig_cross_lesson, fig_opt_ablation,
+           fig_mtd_track, fig_mtd_attribution]
     for fn in fns:
         p = fn()
         print(f"-> {p.relative_to(ROOT)}")

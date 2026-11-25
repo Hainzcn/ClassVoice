@@ -426,6 +426,77 @@ cpcer(ref, hyp) -> dict    # 每角色 ref_chars/hyp_chars/sub/del/ins/dist/cpce
 
 ---
 
+## §15 端到端分人轨道（`src/mtd/`）
+
+一条与主链**平行**的轨道：输入同一段音频，输出同一口径的产物，区别只是
+"一次解码同时给时间/说话人/文本"。默认关闭（`mtd.enabled: false`）。
+
+```python
+# src/mtd/parse.py
+parse_mtd_text(raw, *, window=0, offset=0.0) -> list[MTDSegment]
+merge_adjacent(segs, *, gap_s=0.35, max_utterance_s=25.0) -> list[MTDSegment]
+split_long_segments(segs, *, max_chars=40, soft_min_chars=8) -> list[MTDSegment]
+# MTDSegment: start / end / text / label(全局) / local_label(Sxx) / window / confidence
+
+# src/mtd/backend.py
+MTDTranscriber(model, *, device="auto", dtype="auto", window_s=300.0,
+               overlap_s=30.0, max_new_tokens=4096, hotwords="", ...)
+MTDTranscriber.load(model, **kw) -> MTDTranscriber      # 按 (路径, device, dtype) 复用
+  .transcribe(audio, sample_rate, *, offset=0.0, duration=None, progress=None)
+      -> list[MTDSegment]        # 时间已回到整课坐标；duration 用于只跑片段
+  .unload() -> None              # 主动还显存（与别的模型串行时）
+  .peak_vram_mb / .n_windows / .n_splits
+
+# src/mtd/merge.py
+embed_segments(embedder, audio, sample_rate, segs) -> ndarray  # (N, d)，短段为零向量
+cluster_two(embs, *, iters=30) -> (labels, centroids)          # 余弦二聚类，最远点初始化
+merge_speaker_labels(segs, embs=None, *, unknown_max_cos=0.0) -> MergeReport  # 就地写 seg.label
+
+# src/mtd/resplit.py  （P1b）
+pick_pause(words, *, min_pause_s=0.4, max_pause_s=4.0,
+           min_half_s=0.5, min_half_chars=3) -> int | None
+role_anchors(segs, embs) -> dict[str, ndarray]                  # {"spk1": v1, "spk2": v2}
+score_half(vec, anchors) -> (role, margin, best_cos)
+decide_split(va, vb, anchors, *, min_cos=0.30, min_margin=0.08,
+             current=None) -> tuple[str, str] | None
+resplit_on_pause(segs, seg_words, audio, sample_rate, embedder, *,
+                 anchors, embs, margins=None, min_pause_s=0.4, max_pause_s=4.0,
+                 min_half_s=0.5, min_half_chars=3, min_cos=0.30,
+                 min_margin=0.08, max_depth=2) -> ResplitResult
+# ResplitResult(segs, embs, margins, stats)；只读入参，返回新列表
+
+# src/mtd/pipeline.py
+run_mtd_pipeline(audio_path, cfg, out_dir=None, *, logger=None, limit_s=None,
+                 hotwords=None, progress=None, keep_raw=True, raw_segments=None)
+# raw_segments 给定则跳过推理（CLI 的 --reuse），只重做合并/归并/文本/导出
+```
+
+契约：
+
+1. **产物同口径**：`transcript.json` / `utterances.csv` / `timeline.json` /
+   `metrics.json` / `diarization.rttm` 与主链字段一致，`scripts/eval_plain_ref.py`、
+   `scripts/eval_cpcer.py` 与网页端不需要任何改动。额外多写 `mtd_segments.json`
+   （原始段 + 归并报告 + 切分后段），用于排查"哪一窗、哪个局部标签出的问题"。
+2. **只归并、不猜角色**：`merge_speaker_labels` 只做"这些局部标签属于同一个人"，
+   不判断谁是老师；角色仍由 `metrics.teacher_role` 的统一打分给出。簇按时长命名
+   `spk1`/`spk2`，与主链"时长最大即 spk1"的约定一致。
+3. **失败要降级，不要静默**：没有嵌入（`mtd.label_merge: duration`）时报告
+   `method="duration"`；输出复读时对半重跑并在 `meta.model.n_splits` 记数；
+   窗口数、峰值显存、RTF 一律写进 `metrics.json.meta`。
+   `mtd.text_backend` 只认 `mtd` / `align` / 主链 ASR 名；`align` 读
+   `mtd.align_run` 下 `transcript.json` 的 `words`（**不是** `asr_segments.json`，
+   后者含空档复跑的重复字），按 `mtd.align_tolerance_s`（默认 2.5 s）落到段，
+   落不进的段清空——不退回 MTD 文本（实测有幻觉）。
+4. **不改变默认行为**：`mtd.enabled` 为 false 时 `run_pipeline` 走原路径，
+   与改造前逐位一致（有单测兜底）。
+5. **切分只改边界、不改字**：`resplit_on_pause` 按字边界把一段的文本分成两截，
+   时间取停顿中点，**不重新识别**（CER 不变）。四个门限任一不满足就保持原段；
+   `meta.resplit` 记录每刀的时刻、前后角色、字数，`resplit_depth` 写进
+   `mtd_segments.json`。`--reuse` 必须优先读 `mtd_raw.json`（合并前的段）——
+   拿 `mtd_segments.json` 复跑会让局部标签失真、两个角色塌成一个（EXPERIMENTS 5.9）。
+
+---
+
 ## 附：改动检查清单
 
 提交前自查：

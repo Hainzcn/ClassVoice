@@ -1,0 +1,67 @@
+# =============================================================================
+# E14 · P2 换识别主干：Qwen3-ASR 0.6B（只换"出字"这一段）
+# -----------------------------------------------------------------------------
+# 与 P1c（E13，outputs/l6_mtd_p1c）的唯一差别：
+#   asr.backend            paraformer → qwen3_asr
+#   mtd.align_run          outputs/l6_cur_default → outputs/l6_qwen3
+# 其余（label_atoms=raw、merge、overlap 统计、评测窗口）全部不动，
+# 这样 CER 的差值只可能来自识别模型。
+#
+# 为什么要先跑主链：align 是两遍法（MTD 出人、主链出字），主链用哪个 ASR，
+# 字就是哪个 ASR 的。Qwen3 不出字级时间戳，字级时间由
+# alignment.backend=acoustic 在句内按能量重新铺——P1c 最终 words 也是这个来源
+# （timestamp_source=acoustic_activity），所以两条链的口径一致。
+#
+# 验收门（docs/P2_PLAN.md §4.5）：
+#   整篇 CER ≤3.0% · 行级角色 ≥97.4% · cpCER ≥90.9% · 耗时 ≤3× P1c
+# =============================================================================
+asr:
+  backend: qwen3_asr
+  # P2 只换模型，不加任何热词/上下文提示（保证通用性，用户 2026-11-22 确认）
+  qwen3_context: ""
+
+mtd:
+  enabled: true
+  label_atoms: raw
+  resplit: false
+  max_utterance_s: 25.0
+  overlap_stats: true
+  text_backend: align
+  # 指向用 Qwen3-ASR 跑出来的主链目录（scripts/run_pipeline.py --set asr.backend=qwen3_asr）
+  align_run: outputs/l6_qwen3
+  # P2 切分修正①：段边界按字级时间收紧。MTD 的段边界与主链字时间差 0.3–2 s，
+  # 不收紧的话并句用的 gap 是错的（「孩子」+「们…」真停顿 0 s 却算成 1.5 s）。
+  align_tighten_to_words: true
+  # P2 切分修正②：同角色并句间隔 0.35 → 0.60。raw 模式下标签已经判完，同角色
+  # 才并，所以放宽不会像 merge_adjacent 那样吃掉人边界（P1c 的坑）。
+  merge_gap_s: 0.60
+  # P2 切分修正③：换人边界按停顿重对齐。MTD 的换人边界有 ±0.1–0.5 s 误差，
+  # 落在连续语音里时边界处 1–2 个字漏给对面说话人（「男同|学」「非|常棒」
+  # 「请|你」）。把边界滑到 ±0.8 s 内最近的 ≥0.15 s 字级停顿上并重新分发两侧
+  # 的字；找不到停顿（无缝接读）弃权保持原状。只动边界不改标签，CER 逐字不变。
+  align_snap_boundary: true
+  # P2 切分修正④：停顿证据不够（接读字级时间首尾相接）时，用 Nemotron 8 路帧级
+  # 概率逐字投票裁决边界字归属。与 overlap.backend=nemotron 共用一次推理（缓存）。
+  snap_nemotron: true
+  # P2 切分修正⑤：词完整性修复。前两层都救不了的场景：边界本来就落在停顿上
+  # （③ 不动），帧级证据又被轻声拖尾带偏（④ 判不了），但边界把一个**完整的词**
+  # 切成两半——「非|常棒」（非常/棒）、「老|师好」（老师/好）。课堂换人不可能
+  # 共享一个词，jieba 找到被切断的词，把 ≤2 字的左尾碎片并给后一人；前一人
+  # 句子以标点收尾才动手（挡真换人时的同形相邻字）。只动边界不改标签。
+  repair_split_words: true
+  # P2 切分修正⑥：跨原子句回退。实测 120–133 s「连起来读一读/匆匆/再读/匆匆」：
+  # 主链 diarization 没分开快速交替，「连起来读一读。匆匆。」合成一条 spk1 长句，
+  # 能量铺字把「读一读」铺进纯静音区（原始能量 + Nemotron 帧级双重证明无人说话），
+  # align 按字中点分发把「读一读」错进学生「匆匆」原子、「你」错进「感觉…」原子。
+  # 而 MTD 原子的时间/标签/自带文本全对（与标注逐行吻合）。触发即恢复原子文本。
+  restore_cross_atom: true
+
+overlap:
+  name: nemotron
+  model_dir: models/hf/Nemotron-3-Diarization
+  device: auto
+  win_s: 300
+  hop_s: 290
+  thresh: 0.5
+  min_duration_s: 0.10
+  merge_gap_s: 0.20

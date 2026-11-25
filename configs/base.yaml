@@ -142,10 +142,21 @@ enhance:
   rollback_margin: 0.02
 
 asr:
-  backend: paraformer         # paraformer | whisper | sensevoice | mock（需 allow_mock）
+  backend: paraformer         # paraformer | qwen3_asr | whisper | sensevoice | mock（需 allow_mock）
   paraformer_model: iic/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch
   whisper_model: small
   sensevoice_model: iic/SenseVoiceSmall   # E5 对比模型；不输出词级时间戳，句子粒度=分块粒度
+  # P2 主选：Qwen3-ASR（transformers 5.20 原生 Qwen3ASRForConditionalGeneration）
+  # 只出字、不出时间戳；字级时间由 alignment.backend=acoustic 补。
+  qwen3_model: models/modelscope/models/Qwen--Qwen3-ASR-0.6B-hf
+  qwen3_dtype: bfloat16       # 4060 支持 bf16；显存不足可改 float16
+  qwen3_language: Chinese     # 强制语言，避免短句被误判成英文
+  qwen3_context: ""           # 上下文/热词提示；P2 为保证通用性留空
+  qwen3_max_window_s: 45.0    # 内部切窗上限（主链分块 40 s，通常走不到）
+  qwen3_max_new_tokens: 1024
+  # Qwen3-ASR 自己不出时间戳；填 ForcedAligner 目录后走真实字级对齐
+  # （不填则字级时间由 alignment.backend=acoustic 在句内按能量铺，实测 MTD 字归属会漂）
+  qwen3_aligner: models/modelscope/models/Qwen--Qwen3-ForcedAligner-0.6B-hf
   device: auto
   # 精度：fp32 | fp16 | int8 | int8_float16
   #   fp16 走 torch.autocast（CUDA）；faster-whisper 走 compute_type；
@@ -178,6 +189,90 @@ asr:
   seam_dedupe: true           # 相邻块重叠部分若重复，保留更完整的一条
   seam_min_match: 4           # 视为重复的最短公共子串（净字符数）
   seam_max_gap_s: 0.35        # 两条片段间隔超过该值视为真实停顿，不去重（宁漏不误删）
+
+# =============================================================================
+# 端到端分人轨道（P1，MOSS-Transcribe-Diarize）
+# -----------------------------------------------------------------------------
+# enabled: true 时整条链切到 src/mtd：一次解码同时给 时间/说话人/文本，
+# 不再有 VAD→分块→聚类→ASR→对齐五层。产物与主链同口径，评测脚本不用改。
+# 默认关闭。开启前先确认权重在 mtd.model 指定的路径。
+# 实测（L6，RTX 4060 8 GB）：RTF 0.33–0.38、峰值显存 4660 MB、
+# 每 5 分钟出 14–15 个局部标签 → 必须走 label_merge 归并。
+# =============================================================================
+mtd:
+  enabled: false
+  model: models/modelscope/models/OpenMOSS--MOSS-Transcribe-Diarize
+  device: auto                # auto | cuda | cpu
+  dtype: auto                 # auto → cuda 上 bfloat16，cpu 上 float32
+  window_s: 300.0             # 单窗时长；整课 42 min 切 9 窗。实测 600 s 会复读
+  overlap_s: 30.0             # 窗间重叠，靠"丢弃本窗前 30 s 的段"去重
+  max_new_tokens: 4096        # 5 min 窗口实测 1.5–2.5k token，4096 足够
+  hotwords: ""                # 课程热词，逗号分隔（如 "朱自清, 匆匆"）；留空表示不给
+  merge_gap_s: 0.35           # 同一人相邻段合并的最大间隔（对齐真源的行粒度）
+  max_sentence_chars: 40      # 超过就按模型自己的标点切句（MTD 最长会吐 120 字）
+  min_seg_s: 0.25             # 短于此的段丢弃
+  turn_gap_s: 0.35            # 重建回合时的同人合并间隔
+  label_merge: embed           # embed（声纹二聚类）| duration（按时长兜底）
+  embed_backend: campplus      # 归并用声纹；mfcc 会把角色准确率从 96.7% 拉到 57%
+  # 文本来源：mtd（模型自己出的文本）| align（按字级时间戳取主链文本）
+  #          | paraformer / sensevoice / whisper（按段重识别，实测不如上面两种）
+  # align 是两遍法：主链出字 + MTD 出人，align_run 指向主链运行目录。
+  text_backend: align
+  align_run: outputs/l6_cur_default
+  # 字归属容差：字的落点离最近一段超过它就丢弃。0.35 会丢 195 字（含真源内容），
+  # 2.5 只丢 75 字且 CER 5.27%→4.64%，行级/角色指标不变。
+  align_tolerance_s: 2.5
+  # 换人边界按停顿重对齐（P2 切分修正③）：align 按字中点把文本分给 MTD 原子，
+  # 而 MTD 的换人边界有 ±0.1–0.5 s 误差；边界落在连续语音里时边界处 1–2 个字
+  # 漏给对面（「男同|学」「非|常棒」）。开启后把这类边界滑到 ±窗口内最近的
+  # 字级停顿（≥snap_min_gap_s）上并重新分发两侧的字；找不到停顿就弃权保持原状。
+  # 只动边界不改标签判定，CER 逐字不变。需要 align 模式的字级时间戳，默认关。
+  align_snap_boundary: false
+  snap_window_s: 0.8          # 边界滑动的搜索窗口（比 MTD 边界典型误差 0.3–2 s 小，防滑错）
+  snap_min_gap_s: 0.15        # 可信停顿下界（同人字间停顿 P95 ≈ 0.3 s，换人几乎都 ≥0.15）
+  snap_boundary_gap_s: 0.05   # 边界处字间停顿 ≥ 此值视为"已在停顿上"，不动
+  snap_max_move_words: 4      # 最多滑几个字；要滑更远是段级错标，本层弃权
+  # 帧级复核（P2 切分修正④）：接读场景字级时间首尾相接、无停顿可滑时，用
+  # Nemotron 8 路帧级概率逐字投票裁决边界字归属（10 ms 帧，整课 24 s，概率有
+  # 缓存、与重叠统计共用一次推理）。要求 overlap.backend=nemotron。默认关。
+  snap_nemotron: false
+  snap_nemotron_window_s: 1.0   # 复核区半宽：只复核离边界这么近的字
+  snap_nemotron_ref_s: 1.5      # 两侧稳定区半宽（取 MTD 已判好的段做 slot 指派参照）
+  snap_nemotron_guard_s: 0.15   # 稳定区与边界之间的留空，避免过渡帧污染指派
+  snap_nemotron_min_conf: 0.10  # 两路概率差低于此值不表态（该字保持当前归属）
+  snap_nemotron_ref_ext_s: 1.5  # 一侧参照区全静（轻声跟读失明）时向外扩展找活动的距离
+  snap_nemotron_active_thresh: 0.5  # slot 视为"有活动"的概率下界
+  snap_nemotron_prox_s: 0.5     # 死区字吸给最近活动区的最大距离
+  snap_nemotron_max_absorb: 2   # 每侧最多吸几个死区字（防长死区被整体吸走）
+  repair_split_words: false     # 词完整性修复⑤：换人边界把词典词切成两半时，把
+                                # ≤2 字的左尾碎片并给后一人（jieba，HMM 关）
+  repair_max_move_chars: 2      # 最多搬几个字；更长的是整段错标，本层弃权
+  # 跨原子句回退（P2 切分修正⑥）：主链把快速师生交替碾成一条长句、能量铺字铺进
+  # 静音区时，按字中点分发把整句文本分错原子。检测到「一条主链句的字落进 ≥2 个
+  # 不同标签的原子 + 少数派组有字铺在能量静音里」就把被污染的原子区间恢复为
+  # MTD 原子自带文本（同配置 ASR 按原子音频整段解码）。
+  restore_cross_atom: false
+  restore_min_group_words: 2    # 少数派标签组至少几个字才触发（挡句尾称呼斜出 1 字）
+  restore_silence_margin_db: 8.0   # 噪声下限 + 此值以下视为静音帧（12 实测 CER 9.57→9.89、错行 6→7，裁剪截字伤文本，选 8）
+  restore_silent_frac: 0.5      # 字跨度内静音帧占比 ≥ 此值 → 该字判定铺错
+  restore_min_speech_db: 10.0   # 原子峰值能量 ≥ 下限+此值才允许回退（挡 MTD 幻觉原子）
+  # 到最近簇心余弦低于此值的段标 unknown（片尾访谈/旁白）。实测尾部 0.11–0.16、
+  # 正常段中位 0.66，判得很准；但现有评测把 unknown 当学生算，反而拉低 cpCER，
+  # 因此默认关闭，等评测口径支持三类说话人再开。
+  unknown_max_cos: 0
+  # 段内二次切分（P1b）：MTD 常把"老师提问 + 学生短答"吐进同一段，整段只能给
+  # 一个角色，学生那句就丢了。align 后已有字级时间戳，段内 ≥0.3 s 的停顿就是天然
+  # 换人边界。只在"两半判成不同人且都够笃定"时切，文本按字边界分开（不重识别）。
+  resplit: true
+  resplit_min_pause_s: 0.3     # 段内停顿下界；再往下的换人处已无停顿可依（0.4 只切 4 刀）
+  resplit_max_pause_s: 4.0     # 超过视为 MTD 漏段，不在这里处理
+  resplit_min_half_s: 0.35     # 两侧各自的最短语音时长，防切出碎片
+  resplit_min_half_chars: 2    # 学生短答常只有两三个字（"对。"）
+  resplit_min_cos: 0.30        # 两半到锚点余弦的下界（正常段中位 0.66）
+  resplit_min_margin: 0.08     # 两半到两锚点的余弦差下界，低于此算"判不准"
+  resplit_max_depth: 2         # 单段最多切几刀：课堂常见「生-师-生-师」四句挤一段
+  # 跑完是否把权重从显存释放（和别的模型串行时开）
+  offload_after_use: false
 
 # =============================================================================
 # 统一模型后端（NEXT.md 第三项改进）

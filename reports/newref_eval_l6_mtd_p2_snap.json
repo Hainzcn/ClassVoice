@@ -1,0 +1,42 @@
+{
+  "run": "l6_mtd_p2_snap",
+  "ref": "L6_congcong_标注_简表.txt",
+  "n_ref_lines": 320,
+  "n_ref_aside": 1,
+  "n_hyp_utt": 325,
+  "cut_end": 2333.0,
+  "n_hyp_dropped": 13,
+  "n_aligned": 290,
+  "coverage": 0.9062,
+  "role_acc": 0.9793,
+  "n_role_err": 6,
+  "confusion": {
+    "teacher->teacher": 175,
+    "student->student": 109,
+    "teacher->student": 5,
+    "student->teacher": 1
+  },
+  "n_missed_ref": 30,
+  "missed_chars": 199,
+  "n_extra_hyp": 66,
+  "extra_chars": 452,
+  "cer": 0.0673,
+  "cer_n_char": 4235,
+  "n_merge_turn": 1,
+  "missed_examples": [
+    "没有",
+    "渐",
+    "渐渐",
+    "默默",
+    "斜斜",
+    "轻轻"
+  ],
+  "extra_examples": [
+    "拿起笔，认认真真的把这两个字写在课题旁边。",
+    "嗯，准。",
+    "请",
+    "开始。",
+    "好，还有",
+    "见，"
+  ]
+}

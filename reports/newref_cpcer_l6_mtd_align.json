@@ -1,0 +1,40 @@
+{
+  "run": "l6_mtd_align",
+  "ref": "L6_congcong_标注_简表.txt",
+  "n_hyp": 258,
+  "n_hyp_dropped": 8,
+  "cut_s": 2333.0,
+  "cut_mode": "explicit",
+  "teacher": {
+    "ref_chars": 2280,
+    "hyp_chars": 2298,
+    "sub": 122,
+    "del": 153,
+    "ins": 171,
+    "dist": 446,
+    "cpcer": 0.1956,
+    "acc": 0.8044,
+    "recall": 0.9329,
+    "char_prec": 0.9256
+  },
+  "student": {
+    "ref_chars": 1955,
+    "hyp_chars": 1706,
+    "sub": 121,
+    "del": 330,
+    "ins": 81,
+    "dist": 532,
+    "cpcer": 0.2721,
+    "acc": 0.7279,
+    "recall": 0.8312,
+    "char_prec": 0.9525
+  },
+  "overall": {
+    "ref_chars": 4235,
+    "dist": 978,
+    "cpcer": 0.2309,
+    "acc": 0.7691,
+    "recall": 0.886,
+    "acc_macro": 0.7661
+  }
+}

@@ -40,7 +40,9 @@ def load_plain_ref(path: Path) -> tuple[list[dict], int]:
             raise SystemExit(f"[中止] 第 {ln} 行缺少说话人与文本的分隔空格：{s!r}")
         sid, text = s.split(" ", 1)
         text = text.strip()
-        if sid == "0":
+        if sid in ("0", "3"):
+            # 0 = 旁白；3 = 第三说话人（片尾视频旁白等非课堂角色）。
+            # 评测窗口只覆盖课堂（--cut-end），这类行不计入真源。
             n_aside += 1
             continue
         if sid not in ID2ROLE:
@@ -161,9 +163,25 @@ def cer_by_role(ref: list[dict], hyp: list[dict]) -> dict:
     return out
 
 
-def evaluate(ref_path: Path, run_dir: Path, teacher: str, match_min: float) -> dict:
+def evaluate(
+    ref_path: Path,
+    run_dir: Path,
+    teacher: str,
+    match_min: float,
+    cut_end: float | None = None,
+) -> dict:
+    """``cut_end`` 给定时，丢弃 ``start >= cut_end`` 的系统句（只裁系统侧，真源不动）。
+
+    用途：录音尾部挂了与课堂无关的素材（旁白/广告），真源里没有，不裁的话整段会被
+    记成"多出来的字"。默认 ``None`` = 不裁，其他运行的统一口径不变。
+    """
     ref, n_aside = load_plain_ref(ref_path)
-    hyp = load_run(run_dir, teacher)
+    hyp_all = load_run(run_dir, teacher)
+    n_hyp_raw = len(hyp_all)
+    if cut_end is None:
+        hyp = hyp_all
+    else:
+        hyp = [h for h in hyp_all if h["start"] < float(cut_end)]
     pairs = align(ref, hyp, match_min)
 
     conf: Counter[tuple[str, str]] = Counter()
@@ -195,6 +213,8 @@ def evaluate(ref_path: Path, run_dir: Path, teacher: str, match_min: float) -> d
         "n_ref_lines": len(ref),
         "n_ref_aside": n_aside,
         "n_hyp_utt": len(hyp),
+        "cut_end": None if cut_end is None else round(float(cut_end), 1),
+        "n_hyp_dropped": n_hyp_raw - len(hyp),
         "n_aligned": n,
         "coverage": round(n / max(1, len(ref)), 4),
         "role_acc": round(ok / max(1, n), 4),
@@ -218,10 +238,13 @@ def main() -> None:
     ap.add_argument("--run", required=True)
     ap.add_argument("--teacher", default="spk1")
     ap.add_argument("--match-min", type=float, default=0.4)
+    ap.add_argument("--cut-end", type=float, default=None,
+                    help="丢弃 start>=该秒数的系统句（录音尾部挂了无关素材时用；只裁系统侧）")
     ap.add_argument("--json-out", default=None)
     args = ap.parse_args()
 
-    res = evaluate(Path(args.ref), Path(args.run), args.teacher, args.match_min)
+    res = evaluate(Path(args.ref), Path(args.run), args.teacher, args.match_min,
+                   args.cut_end)
     print(json.dumps(res, ensure_ascii=False, indent=2))
     if args.json_out:
         Path(args.json_out).write_text(

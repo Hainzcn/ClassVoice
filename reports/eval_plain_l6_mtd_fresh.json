@@ -1,0 +1,40 @@
+{
+  "run": "l6_mtd_fresh",
+  "ref": "L6_congcong_标注_简表.txt",
+  "n_ref_lines": 314,
+  "n_ref_aside": 0,
+  "n_hyp_utt": 270,
+  "n_aligned": 276,
+  "coverage": 0.879,
+  "role_acc": 0.8587,
+  "n_role_err": 39,
+  "confusion": {
+    "teacher->teacher": 161,
+    "student->student": 76,
+    "student->teacher": 23,
+    "teacher->student": 16
+  },
+  "n_missed_ref": 38,
+  "missed_chars": 120,
+  "n_extra_hyp": 65,
+  "extra_chars": 690,
+  "cer": 0.0464,
+  "cer_n_char": 4096,
+  "n_merge_turn": 26,
+  "missed_examples": [
+    "老师好",
+    "没有",
+    "孩子们，匆什么意思？请你。",
+    "请你。",
+    "斜斜",
+    "白白"
+  ],
+  "extra_examples": [
+    "上课",
+    "孩子们",
+    "拿起笔，认认真真的把这两个字写在课题旁边",
+    "拿起笔",
+    "认认这一点",
+    "。请你"
+  ]
+}

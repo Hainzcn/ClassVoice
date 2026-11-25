@@ -1,0 +1,48 @@
+{
+  "cut_end": 2333.0,
+  "overlap_regions": 0,
+  "runs": {
+    "l6_cur_default": {
+      "run": "l6_cur_default",
+      "n_hyp_utt": 243,
+      "n_pairs": 281,
+      "wrong_role_utts": 43,
+      "wrong_role_chars": 970,
+      "wrong_role_by_ref": {
+        "teacher": 664,
+        "student": 306
+      },
+      "extra_utts": 21,
+      "extra_chars": 93,
+      "missed_ref_lines": 33
+    },
+    "l6_mtd_p1b": {
+      "run": "l6_mtd_p1b",
+      "n_hyp_utt": 270,
+      "n_pairs": 276,
+      "wrong_role_utts": 32,
+      "wrong_role_chars": 767,
+      "wrong_role_by_ref": {
+        "teacher": 249,
+        "student": 518
+      },
+      "extra_utts": 60,
+      "extra_chars": 289,
+      "missed_ref_lines": 38
+    },
+    "l6_mtd_p1c": {
+      "run": "l6_mtd_p1c",
+      "n_hyp_utt": 335,
+      "n_pairs": 275,
+      "wrong_role_utts": 7,
+      "wrong_role_chars": 69,
+      "wrong_role_by_ref": {
+        "teacher": 34,
+        "student": 35
+      },
+      "extra_utts": 89,
+      "extra_chars": 406,
+      "missed_ref_lines": 39
+    }
+  }
+}

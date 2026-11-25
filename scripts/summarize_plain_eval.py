@@ -64,13 +64,14 @@ def summarize(ref_path: Path, run: str) -> dict:
 
 
 def main() -> None:
+    runs = sys.argv[1:] or ["l6_cur_default", "l6_seam_on", "l6_base57", "l6_mid_bd9"]
     ref_new = ROOT / "annot" / "L6_congcong_标注_简表.txt"
     ref_old = ROOT / "work" / "annot_v0" / "L6_congcong_标注_简表.txt"
     out = {}
-    for run in ("l6_cur_default", "l6_seam_on", "l6_base57", "l6_mid_bd9"):
+    for run in runs:
         out[run] = summarize(ref_new, run)
         out[run]["cer_old_ref"] = None
-    for run in ("l6_cur_default", "l6_base57"):
+    for run in [r for r in runs if r in ("l6_cur_default", "l6_base57")]:
         old = summarize(ref_old, run)
         out[run]["cer_old_ref"] = old["cer"]
         out[run]["acc_old_ref"] = old["acc"]

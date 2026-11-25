@@ -1,0 +1,42 @@
+{
+  "run": "l6_qwen3",
+  "ref": "L6_congcong_标注_简表.txt",
+  "n_ref_lines": 314,
+  "n_ref_aside": 0,
+  "n_hyp_utt": 299,
+  "cut_end": 2333.0,
+  "n_hyp_dropped": 16,
+  "n_aligned": 282,
+  "coverage": 0.8981,
+  "role_acc": 0.8121,
+  "n_role_err": 53,
+  "confusion": {
+    "teacher->teacher": 159,
+    "student->teacher": 32,
+    "student->student": 70,
+    "teacher->student": 21
+  },
+  "n_missed_ref": 32,
+  "missed_chars": 149,
+  "n_extra_hyp": 71,
+  "extra_chars": 657,
+  "cer": 0.0972,
+  "cer_n_char": 4096,
+  "n_merge_turn": 31,
+  "missed_examples": [
+    "没有",
+    "茫茫然，匆匆零伶俐俐，还有",
+    "白白",
+    "渐",
+    "渐渐",
+    "默"
+  ],
+  "extra_examples": [
+    "拿起笔，认认真真的把这两个字写在课题旁边。",
+    "思考课文主要讲了什么？",
+    "匆匆，零零，粒粒。",
+    "对，头层层。",
+    "谁大声的帮老师读读？",
+    "品读提示。"
+  ]
+}
