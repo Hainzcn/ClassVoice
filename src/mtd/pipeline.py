@@ -39,6 +39,10 @@ from .merge import (
     merge_labeled,
     merge_speaker_labels,
     segment_margins,
+    snap_label_boundaries,
+    snap_label_boundaries_nemotron,
+    repair_split_words,
+    restore_cross_atom_utterances,
     tighten_to_words,
 )
 from .parse import MTDSegment, merge_adjacent, split_long_segments
@@ -58,6 +62,22 @@ def _repair_atom_ends(segs: list[MTDSegment]) -> list[MTDSegment]:
         nxt = ordered[i + 1].start if i + 1 < len(ordered) else None
         s.end = min(nxt, s.start + 2.0) if nxt is not None and nxt > s.start else s.start + 1.0
     return [s for s in ordered if s.end > s.start]
+
+
+def _frame_energy_db(audio, sr: int, hop_s: float = 0.1) -> tuple["np.ndarray", float]:
+    """整课 100 ms 帧的 RMS 能量（dB）与噪声下限（10 分位）。
+
+    ⑥ 层用它判"字铺进了静音"（物证）与"原子有没有真语音"（幻觉守卫）。
+    """
+    import numpy as np
+
+    hop = max(1, int(hop_s * sr))
+    n = len(audio) // hop
+    if n == 0:
+        return np.zeros(0, dtype=np.float32), -120.0
+    trimmed = np.asarray(audio[: n * hop], dtype=np.float64).reshape(n, hop)
+    db = 20.0 * np.log10(np.sqrt((trimmed ** 2).mean(axis=1)) + 1e-10)
+    return db.astype(np.float32), float(np.percentile(db, 10))
 
 
 def _words_by_span(segs: list[MTDSegment], seg_words: list[list[dict]]) -> list[list[dict]]:
@@ -215,17 +235,22 @@ def run_mtd_pipeline(
         # 文字质量等于主链（CER 4.1%），说话人来自 MTD，两边各取所长。
         align_dir = Path(str(cfg.get_path("mtd.align_run", "")))
         words: list[dict] = []
+        word_utt: list[int] = []   # 与 words 平行：每个字来自主链第几句（⑥ 层判跨原子用）
         # 优先用 transcript.json 的句子（已过 gap 补偿、接缝去重），
         # asr_segments.json 里可能留着"空档复跑"的重复字，直接用会把文本复制两遍。
         src = align_dir / "transcript.json"
         if src.exists():
-            for item in json.loads(src.read_text(encoding="utf-8")).get("utterances", []):
-                words.extend(item.get("words") or [])
+            for ui, item in enumerate(json.loads(src.read_text(encoding="utf-8")).get("utterances", [])):
+                for w in item.get("words") or []:
+                    words.append(w)
+                    word_utt.append(ui)
         if not words:
             src = align_dir / "asr_segments.json"
             if src.exists():
-                for item in json.loads(src.read_text(encoding="utf-8")).get("segments", []):
-                    words.extend(item.get("words") or [])
+                for ui, item in enumerate(json.loads(src.read_text(encoding="utf-8")).get("segments", [])):
+                    for w in item.get("words") or []:
+                        words.append(w)
+                        word_utt.append(ui)
         if not words:
             log.warning("align 模式找不到字级时间戳：%s", src)
             text_stats["backend"] = "align(跳过)"
@@ -234,7 +259,10 @@ def run_mtd_pipeline(
                 cursor = 0
                 tol = float(cfg.get_path("mtd.align_tolerance_s", 2.5))
                 texts = ["" for _ in segs]
-                for w in sorted(words, key=lambda x: x["start"]):
+                orig_texts = [s.text for s in segs]   # MTD 原子自带文本（⑥ 层回退用）
+                pairs = sorted(zip(words, word_utt), key=lambda p: float(p[0]["start"]))
+                word_atom = [-1] * len(pairs)          # 每个字分发进了哪个原子
+                for i, (w, _ui) in enumerate(pairs):
                     mid = 0.5 * (w["start"] + w["end"])
                     while cursor + 1 < len(segs) and mid > segs[cursor].end:
                         cursor += 1
@@ -242,6 +270,7 @@ def run_mtd_pipeline(
                     if seg.start - tol <= mid <= seg.end + tol:
                         texts[cursor] += w.get("text", "")
                         seg_words[cursor].append(w)
+                        word_atom[i] = cursor
                     else:
                         text_stats["dropped"] = text_stats.get("dropped", 0) + 1
                 for seg, text in zip(segs, texts):
@@ -254,6 +283,30 @@ def run_mtd_pipeline(
                     else:
                         seg.text = ""
                         text_stats["kept"] += 1
+                # 跨原子句回退（P2 切分修正⑥）：主链把快速师生交替碾成一条长句、
+                # 能量铺字铺进静音区时（实测「读一读」铺在 122.4–124.5 纯静音），
+                # 按字中点分发会把整句文本分错原子（「读一读」进了学生「匆匆」原子、
+                # 「你」进了学生「感觉…」原子）。此时 MTD 原子的时间/标签/自带文本
+                # 全是对的——检测到跨标签主链句 + 少数派组有字铺进静音，就把被污染
+                # 的原子区间恢复为 MTD 原子文本。能量守卫挡住 MTD 在静音原子上的
+                # 幻觉（305 s「天黑时我躺在床上」）。
+                if bool(cfg.get_path("mtd.restore_cross_atom", False)):
+                    frame_db, floor_db = _frame_energy_db(audio, sr)
+                    st6 = restore_cross_atom_utterances(
+                        segs, seg_words, orig_texts, word_atom,
+                        [u for _w, u in pairs],
+                        frame_db=frame_db, floor_db=floor_db,
+                        min_group_words=int(cfg.get_path("mtd.restore_min_group_words", 2)),
+                        silence_margin_db=float(cfg.get_path("mtd.restore_silence_margin_db", 8.0)),
+                        silent_frac=float(cfg.get_path("mtd.restore_silent_frac", 0.5)),
+                        min_speech_db=float(cfg.get_path("mtd.restore_min_speech_db", 10.0)),
+                    )
+                    text_stats["restore"] = st6.to_dict()
+                    log.info(
+                        "跨原子句回退: 跨标签主链句 %d 条，恢复 %d 个原子为 MTD 原子文本"
+                        "（能量不足清空 %d），区域 %d",
+                        st6.utts_cross, st6.atoms_restored, st6.atoms_cleared, st6.regions,
+                    )
                 # 段边界按字时间收紧（P2 切分修正）。MTD 吐的段边界与主链字级
                 # 时间戳常差 0.3–2 s：段说 108.4 才开始，字却在 107.0 就发了。
                 # 不改的话，并句用的 gap 是"MTD 边界之间的距离"，同一个人一句
@@ -263,6 +316,83 @@ def run_mtd_pipeline(
                     moved = tighten_to_words(segs, seg_words)
                     text_stats["tightened"] = moved
                     log.info("段边界按字时间收紧: %d / %d 段改动", moved, len(segs))
+                # 换人边界按停顿重对齐（P2 切分修正③）。MTD 的换人边界有 ±0.1–0.5 s
+                # 误差，落在连续语音里时边界处的 1–2 个字漏给对面（「男同|学」
+                # 「非|常棒」）。在字级停顿证据下把边界滑到最近的 ≥0.15 s 停顿上
+                # 并重新分发两侧的字；找不到停顿就弃权保持原状。只动边界不改
+                # 标签判定，CER 逐字不变。
+                if bool(cfg.get_path("mtd.align_snap_boundary", False)):
+                    snap = snap_label_boundaries(
+                        segs, seg_words,
+                        window_s=float(cfg.get_path("mtd.snap_window_s", 0.8)),
+                        min_gap_s=float(cfg.get_path("mtd.snap_min_gap_s", 0.15)),
+                        boundary_gap_s=float(cfg.get_path("mtd.snap_boundary_gap_s", 0.05)),
+                        max_move_words=int(cfg.get_path("mtd.snap_max_move_words", 4)),
+                    )
+                    text_stats["snap"] = snap.to_dict()
+                    log.info(
+                        "换人边界按停顿重对齐: 检查 %d 处，滑动 %d 处（移动 %d 字），"
+                        "已在停顿 %d，无合规停顿 %d，字序交错 %d",
+                        snap.boundaries, snap.moved, snap.words_moved,
+                        snap.at_gap, snap.no_gap, snap.interleaved,
+                    )
+                # 帧级复核（P2 切分修正④）：停顿证据不够（接读字级时间首尾相接）时，
+                # 用 Nemotron 的 8 路帧级概率逐字投票裁决边界字归属。需要
+                # overlap.backend=nemotron（概率缓存在 diarizer 里，后面重叠统计
+                # 复用同一次推理，不多花 24 s）。失败/证据不足一律保持原状。
+                if bool(cfg.get_path("mtd.snap_nemotron", False)) and seg_words:
+                    try:
+                        from ..speaker.overlap import build_overlap
+
+                        det = build_overlap(cfg)
+                        if getattr(det, "name", "") != "nemotron":
+                            log.warning(
+                                "snap_nemotron 需要 overlap.backend=nemotron，当前 %s，跳过",
+                                getattr(det, "name", "?"),
+                            )
+                        else:
+                            diar = det._ensure()
+                            with timer() as t_n:
+                                probs8, _ = diar.frame_probs(audio, sr)
+                            snap2 = snap_label_boundaries_nemotron(
+                                segs, seg_words, probs8,
+                                frame_step=0.01,
+                                window_s=float(cfg.get_path("mtd.snap_nemotron_window_s", 1.0)),
+                                ref_s=float(cfg.get_path("mtd.snap_nemotron_ref_s", 1.5)),
+                                guard_s=float(cfg.get_path("mtd.snap_nemotron_guard_s", 0.15)),
+                                min_conf=float(cfg.get_path("mtd.snap_nemotron_min_conf", 0.10)),
+                                max_move_words=int(cfg.get_path("mtd.snap_max_move_words", 4)),
+                                ref_ext_s=float(cfg.get_path("mtd.snap_nemotron_ref_ext_s", 1.5)),
+                                active_thresh=float(cfg.get_path("mtd.snap_nemotron_active_thresh", 0.5)),
+                                prox_s=float(cfg.get_path("mtd.snap_nemotron_prox_s", 0.5)),
+                                max_absorb=int(cfg.get_path("mtd.snap_nemotron_max_absorb", 2)),
+                            )
+                            text_stats["snap_nemotron"] = snap2.to_dict()
+                            log.info(
+                                "换人边界帧级复核(Nemotron): 检查 %d 处，移动 %d 处（移动 %d 字），"
+                                "投票一致 %d，证据不足 %d，字序交错 %d（%.1f s）",
+                                snap2.boundaries, snap2.moved, snap2.words_moved,
+                                snap2.agree, snap2.no_evidence, snap2.interleaved,
+                                t_n["elapsed"],
+                            )
+                    except Exception as exc:  # 边界复核是锦上添花，失败不拖垮整课
+                        log.warning("Nemotron 边界复核不可用，保持原状: %s", exc)
+                # 词完整性修复（P2 切分修正⑤）：边界把一个词切成两半（「非|常棒」
+                # 「老|师好」）——这类边界本来就落在停顿上（③ 不动）、帧级证据又被
+                # 轻声拖尾带偏（④ 判不了）。jieba 找到被切断的词，把 ≤2 字的左尾
+                # 碎片并给后一人；前一人句子必须以标点收尾才动手（挡真换人同形字）。
+                if bool(cfg.get_path("mtd.repair_split_words", False)) and seg_words:
+                    rep = repair_split_words(
+                        segs, seg_words,
+                        max_move_chars=int(cfg.get_path("mtd.repair_max_move_chars", 2)),
+                    )
+                    text_stats["repair_words"] = rep.to_dict()
+                    log.info(
+                        "换人边界词完整性修复: 检查 %d 处，修复 %d 处（移动 %d 字），"
+                        "未切词 %d，守卫弃权 %d",
+                        rep.boundaries, rep.repaired, rep.chars_moved,
+                        rep.no_split, rep.skipped,
+                    )
             timings["text_align_s"] = round(t["elapsed"], 3)
             text_stats["backend"] = "align"
             log.info("文本按字级时间戳重分配: 替换 %d 段、空段 %d、丢弃 %d 字（%.1f s）",

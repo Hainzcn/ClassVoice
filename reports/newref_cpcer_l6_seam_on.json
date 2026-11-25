@@ -1,0 +1,40 @@
+{
+  "run": "l6_seam_on",
+  "ref": "L6_congcong_标注_简表.txt",
+  "n_hyp": 243,
+  "n_hyp_dropped": 15,
+  "cut_s": 2333.0,
+  "cut_mode": "explicit",
+  "teacher": {
+    "ref_chars": 2280,
+    "hyp_chars": 2221,
+    "sub": 98,
+    "del": 164,
+    "ins": 105,
+    "dist": 367,
+    "cpcer": 0.161,
+    "acc": 0.839,
+    "recall": 0.9281,
+    "char_prec": 0.9527
+  },
+  "student": {
+    "ref_chars": 1955,
+    "hyp_chars": 1845,
+    "sub": 118,
+    "del": 226,
+    "ins": 116,
+    "dist": 460,
+    "cpcer": 0.2353,
+    "acc": 0.7647,
+    "recall": 0.8844,
+    "char_prec": 0.9371
+  },
+  "overall": {
+    "ref_chars": 4235,
+    "dist": 827,
+    "cpcer": 0.1953,
+    "acc": 0.8047,
+    "recall": 0.9079,
+    "acc_macro": 0.8018
+  }
+}

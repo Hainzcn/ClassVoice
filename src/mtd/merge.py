@@ -20,7 +20,7 @@ MTD 的标签是**匿名局部标签**：每窗从 ``S01`` 重新数，学生每
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -399,3 +399,605 @@ def tighten_to_words(segs: list[MTDSegment], seg_words: list[list[dict]]) -> int
         seg.start = round(new_start, 3)
         seg.end = round(new_end, 3)
     return moved
+
+
+# --------------------------------------------------------------------------- #
+# 换人边界按停顿重对齐（P2 切分修正③）
+# --------------------------------------------------------------------------- #
+@dataclass
+class SnapStats:
+    """``snap_label_boundaries`` 的审计数据。
+
+    - ``boundaries``  检查过的换人边界数（两侧都有字、标签都非空）
+    - ``at_gap``      边界本来就落在 ≥ boundary_gap_s 的停顿上，无需动
+    - ``moved``       真正滑动边界并重新分发字的次数
+    - ``words_moved`` 移动的字数（含标点）
+    - ``no_gap``      窗口内找不到合规停顿，弃权（真无缝接读，保持原状）
+    - ``interleaved`` 两侧字时间交错（边界本来就乱），弃权
+    """
+
+    boundaries: int = 0
+    at_gap: int = 0
+    moved: int = 0
+    words_moved: int = 0
+    no_gap: int = 0
+    interleaved: int = 0
+    agree: int = 0            # 帧级投票与当前分发一致，无需动（Nemotron 层）
+    no_evidence: int = 0      # 帧级证据不足（slot 指派失败/复核区无字），弃权
+    detail: list = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return {
+            "boundaries": self.boundaries,
+            "at_gap": self.at_gap,
+            "moved": self.moved,
+            "words_moved": self.words_moved,
+            "no_gap": self.no_gap,
+            "interleaved": self.interleaved,
+            "agree": self.agree,
+            "no_evidence": self.no_evidence,
+            "detail": self.detail[:60],
+        }
+
+
+def snap_label_boundaries(
+    segs: list[MTDSegment],
+    seg_words: list[list[dict]],
+    *,
+    window_s: float = 0.8,
+    min_gap_s: float = 0.15,
+    boundary_gap_s: float = 0.05,
+    max_move_words: int = 4,
+) -> SnapStats:
+    """把落在连续语音里的换人边界滑到最近的字级停顿上，并重新分发边界字。
+
+    根因：align 模式按"字中点落进哪个 MTD 原子"分发文本，而 MTD 的换人边界
+    时间有 ±0.1–0.5 s 误差。边界切在连续语音中间时，边界处的 1–2 个字就漏给
+    对面说话人（实测「男同|学」「非|常棒」「请|你」）。``tighten_to_words``
+    只收紧段边界、不重分发字，修不了这一类。
+
+    处方只依赖已有的字级时间戳（纯逻辑，零推理成本）：
+
+    1. 对每个换人边界（相邻原子标签不同），看跨边界的字间停顿 ``g0``；
+    2. ``g0 ≥ boundary_gap_s`` 说明边界已落在真实停顿上，不动；
+    3. 否则在 ±``window_s`` 内找最近的字间停顿 ≥ ``min_gap_s``（同一个人说话
+       时字间停顿 P95 ≈ 0.3 s，换人几乎必然伴随 ≥0.15 s 的停顿），把边界滑
+       过去：左侧段拿停顿前的字，右侧段拿停顿后的字，文本按字重建；
+    4. 最多滑 ``max_move_words`` 个字——要滑更远说明不是边界误差而是段级
+       错标，本层不处理，弃权并留痕。
+
+    弃权是安全行为：找不到合规停顿（无缝接读）或两侧字序交错时保持原状，
+    与关闭本层等价。只动边界、不改标签判定，CER 逐字不变。
+    """
+    stats = SnapStats()
+    order = sorted(range(len(segs)), key=lambda k: (segs[k].start, segs[k].end))
+    for a, b in zip(order, order[1:]):
+        if not segs[a].label or not segs[b].label or segs[a].label == segs[b].label:
+            continue
+        wa, wb = seg_words[a] if a < len(seg_words) else [], seg_words[b] if b < len(seg_words) else []
+        if not wa or not wb:
+            continue
+        stats.boundaries += 1
+        W = [(w, 0) for w in wa] + [(w, 1) for w in wb]
+        W.sort(key=lambda x: float(x[0].get("start", 0.0)))
+        sides = [s for _, s in W]
+        if sides != sorted(sides):      # 只处理"左段在前、右段在后"的单调情形
+            stats.interleaved += 1
+            continue
+        k = sides.count(0)              # 右侧第一个字在合并序列里的下标
+        if k == 0 or k == len(W):
+            continue
+        g0 = float(W[k][0].get("start", 0.0)) - float(W[k - 1][0].get("end", 0.0))
+        if g0 + 1e-6 >= boundary_gap_s:
+            stats.at_gap += 1
+            continue
+        # 当前边界落在连续语音里 → 在窗口内找最近的可信停顿
+        c = 0.5 * (float(W[k - 1][0].get("end", 0.0)) + float(W[k][0].get("start", 0.0)))
+        best: tuple[float, int, float] | None = None
+        lo = max(1, k - max_move_words)
+        hi = min(len(W) - 1, k + max_move_words)
+        for j in range(lo, hi):
+            gs = float(W[j + 1][0].get("start", 0.0)) - float(W[j][0].get("end", 0.0))
+            if gs + 1e-6 < min_gap_s:
+                continue
+            mid = 0.5 * (float(W[j][0].get("end", 0.0)) + float(W[j + 1][0].get("start", 0.0)))
+            if abs(mid - c) > window_s:
+                continue
+            d = abs(mid - c)
+            if best is None or d < best[0]:
+                best = (d, j, gs)
+        if best is None:
+            stats.no_gap += 1
+            continue
+        j = best[1]
+        gap = best[2]
+        left = [w for w, _ in W[: j + 1]]
+        right = [w for w, _ in W[j + 1:]]
+        text_a = "".join(str(w.get("text", "")) for w in left).strip()
+        text_b = "".join(str(w.get("text", "")) for w in right).strip()
+        if not text_a or not text_b:
+            stats.no_gap += 1
+            continue
+        stats.moved += 1
+        stats.words_moved += abs((j + 1) - k)
+        seg_words[a] = left
+        seg_words[b] = right
+        segs[a].text = text_a
+        segs[b].text = text_b
+        # 边界随字走：两端直接收到停顿两侧（不会交叉：left[-1].end < right[0].start）
+        segs[a].end = round(float(left[-1].get("end", segs[a].end)), 3)
+        segs[b].start = round(float(right[0].get("start", segs[b].start)), 3)
+        stats.detail.append({
+            "t": round(c, 2),
+            "left": {"label": segs[a].label, "text": text_a[:20]},
+            "right": {"label": segs[b].label, "text": text_b[:20]},
+            "gap_s": round(gap, 3),
+            "words_moved": abs((j + 1) - k),
+        })
+    return stats
+
+
+def snap_label_boundaries_nemotron(
+    segs: list[MTDSegment],
+    seg_words: list[list[dict]],
+    probs: np.ndarray,
+    *,
+    frame_step: float = 0.01,
+    window_s: float = 1.0,
+    ref_s: float = 1.5,
+    guard_s: float = 0.15,
+    min_conf: float = 0.10,
+    max_move_words: int = 4,
+    ref_ext_s: float = 1.5,
+    active_thresh: float = 0.5,
+    prox_s: float = 0.5,
+    max_absorb: int = 2,
+) -> SnapStats:
+    """停顿证据不够时，用帧级分人概率裁决边界字归属（P2 切分修正④）。
+
+    ``snap_label_boundaries`` 依赖字间停顿，但接读场景里 ForcedAligner 的字级
+    时间常常首尾相接（同 1086.50 结束、学 1086.50 开始），根本没有可滑的停顿。
+    本层改用 Nemotron 的 8 路帧级概率（10 ms 帧）直接问"这个字是谁在说"：
+
+    1. 对每个换人边界，取两侧各自的稳定区（离边界 ``guard_s`` 之外、``ref_s``
+       之内）求 8 路 slot 均值，指派 A/B 各自的 slot（与 ``nemotron.assign_slots``
+       同思路，但参照区来自 MTD 已判好的标签段，不依赖 turns）；
+    2. 复核区（±``window_s``）内的字逐个投票：``probs[帧][slotA] − probs[帧][slotB]``
+       超过 ``min_conf`` 判 A、低于 −``min_conf`` 判 B，中间不表态；
+    3. 在 ±``max_move_words`` 内找一个切点使"投错边的字"最少，平手取离当前位置
+       最近者；只有错边字数严格变少才移动——投票与现状一致时不动。
+    """
+    stats = SnapStats()
+    n_frames = len(probs)
+    order = sorted(range(len(segs)), key=lambda k2: (segs[k2].start, segs[k2].end))
+    for a, b in zip(order, order[1:]):
+        if not segs[a].label or not segs[b].label or segs[a].label == segs[b].label:
+            continue
+        wa = seg_words[a] if a < len(seg_words) else []
+        wb = seg_words[b] if b < len(seg_words) else []
+        if not wa or not wb:
+            continue
+        stats.boundaries += 1
+        W = [(w, 0) for w in wa] + [(w, 1) for w in wb]
+        W.sort(key=lambda x: float(x[0].get("start", 0.0)))
+        sides = [s for _, s in W]
+        if sides != sorted(sides):
+            stats.interleaved += 1
+            continue
+        k = sides.count(0)
+        if k == 0 or k == len(W):
+            continue
+        c = 0.5 * (float(W[k - 1][0].get("end", 0.0)) + float(W[k][0].get("start", 0.0)))
+        # 两侧稳定区做 slot 指派
+        a0, a1 = max(0, int((c - ref_s) / frame_step)), int((c - guard_s) / frame_step)
+        b0, b1 = int((c + guard_s) / frame_step), min(n_frames, int((c + ref_s) / frame_step))
+        if a1 <= a0 or b0 >= b1 or a1 > n_frames or b0 < 0:
+            stats.no_evidence += 1
+            continue
+        mA = probs[a0:a1].mean(0)
+        mB = probs[b0:b1].mean(0)
+        # 一侧参照区全静（轻声跟读整段被 Nemotron 失明，实测 1086.65–1088.00 s
+        # 八路 ≈0）时，把该侧参照区沿自己的方向向外扩展再找活动；扩展后仍无
+        # 活动才弃权。（A 侧向前、B 侧向后扩展，不能跨过边界染到对面。）
+        if float(mA.max()) < active_thresh:
+            e0 = max(0, int((c - ref_s - ref_ext_s) / frame_step))
+            if e0 < a0:
+                mA = probs[e0:a1].mean(0)
+        if float(mB.max()) < active_thresh:
+            e1 = min(n_frames, int((c + ref_s + ref_ext_s) / frame_step))
+            if e1 > b1:
+                mB = probs[b0:e1].mean(0)
+        i, j = int(np.argmax(mA)), int(np.argmax(mB))
+        if i == j or (mA[i] + mB[j] - mA[j] - mB[i]) <= 0:
+            stats.no_evidence += 1
+            continue
+
+        def _wrong(m: int) -> int:
+            """边界切在 W[m-1]|W[m] 时，复核区内投错边的字数（不表态的不计）。"""
+            wrong = 0
+            for t, v in zset.items():
+                if v < 0:
+                    continue
+                if (t < m) != (v == 0):
+                    wrong += 1
+            return wrong
+
+        # 复核区内的字逐个投票
+        zset: dict[int, int] = {}
+        for t, (w, _s) in enumerate(W):
+            mid = 0.5 * (float(w.get("start", 0.0)) + float(w.get("end", 0.0)))
+            if abs(mid - c) > window_s:
+                continue
+            f = int(mid / frame_step)
+            if not (0 <= f < n_frames):
+                continue
+            v = float(probs[f][i] - probs[f][j])
+            zset[t] = 0 if v > min_conf else (1 if v < -min_conf else -1)
+        if not zset:
+            stats.no_evidence += 1
+            continue
+
+        # 死区兜底：复核区内不表态、且紧贴边界的字，按"最近的活动语音"归属。
+        # 接读场景里 Nemotron 对轻声跟读常整段失明（实测 1086.5–1088.4 s 八路
+        # 全部 ≈0），但字级时间戳说明那里确实有人说话——把这类字交给时间上离得
+        # 最近的活动区。每侧最多吸收 ``max_absorb`` 个字、活动区必须在 ``prox_s``
+        # 内，防止长死区被整体吸到一侧。
+        prox_s = min(prox_s, window_s)
+
+        def _nearest_active(f_center: int, slot: int) -> float | None:
+            span = int(prox_s / frame_step)
+            best: float | None = None
+            for f in range(max(0, f_center - span), min(n_frames, f_center + span + 1)):
+                if probs[f][slot] >= active_thresh:
+                    d = abs(f - f_center) * frame_step
+                    if best is None or d < best:
+                        best = d
+            return best
+
+        for side in (0, 1):
+            idxs = range(k - 1, -1, -1) if side == 0 else range(k, len(W))
+            absorbed = 0
+            for t in idxs:
+                if t not in zset or zset[t] != -1:
+                    break          # 只吸收紧贴边界的连续"不表态"字
+                w = W[t][0]
+                mid = 0.5 * (float(w.get("start", 0.0)) + float(w.get("end", 0.0)))
+                f = int(mid / frame_step)
+                if not (0 <= f < n_frames):
+                    break
+                di = _nearest_active(f, i)
+                dj = _nearest_active(f, j)
+                if di is not None and (dj is None or di < dj):
+                    zset[t] = 0
+                elif dj is not None and (di is None or dj < di):
+                    zset[t] = 1
+                else:
+                    break          # 周围真没有活动语音，保持不表态
+                absorbed += 1
+                if absorbed >= max_absorb:
+                    break
+
+        lo = max(1, k - max_move_words)
+        hi = min(len(W) - 1, k + max_move_words)
+        wrong_k = _wrong(k)
+        best: tuple[int, int, int] | None = None   # (错边字数, 距离, 切点)
+        for m in range(lo, hi + 1):
+            w_m = _wrong(m)
+            d = abs(m - k)
+            if best is None or w_m < best[0] or (w_m == best[0] and d < best[1]):
+                best = (w_m, d, m)
+        if best is None or best[2] == k or best[0] >= wrong_k:
+            stats.agree += 1
+            continue
+        m = best[2]
+        left = [w for w, _ in W[:m]]
+        right = [w for w, _ in W[m:]]
+        text_a = "".join(str(w.get("text", "")) for w in left).strip()
+        text_b = "".join(str(w.get("text", "")) for w in right).strip()
+        if not text_a or not text_b:
+            stats.no_evidence += 1
+            continue
+        stats.moved += 1
+        stats.words_moved += abs(m - k)
+        seg_words[a] = left
+        seg_words[b] = right
+        segs[a].text = text_a
+        segs[b].text = text_b
+        segs[a].end = round(float(left[-1].get("end", segs[a].end)), 3)
+        segs[b].start = round(float(right[0].get("start", segs[b].start)), 3)
+        stats.detail.append({
+            "t": round(c, 2),
+            "left": {"label": segs[a].label, "text": text_a[:20]},
+            "right": {"label": segs[b].label, "text": text_b[:20]},
+            "wrong_before": wrong_k,
+            "wrong_after": best[0],
+            "words_moved": abs(m - k),
+        })
+    return stats
+
+
+@dataclass
+class WordRepairStats:
+    boundaries: int = 0
+    repaired: int = 0
+    chars_moved: int = 0
+    no_split: int = 0      # 边界没切在词中间
+    skipped: int = 0       # 切在词中间但守卫不过（碎片超限/含标点/不成句）
+    detail: list = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return {
+            "boundaries": self.boundaries,
+            "repaired": self.repaired,
+            "chars_moved": self.chars_moved,
+            "no_split": self.no_split,
+            "skipped": self.skipped,
+            "detail": self.detail[:60],
+        }
+
+
+_PUNCT = "。！？；，、：…—\"'」』）】【《》"
+
+
+def repair_split_words(
+    segs: list[MTDSegment],
+    seg_words: list[list[dict]],
+    *,
+    max_move_chars: int = 2,
+    window_chars: int = 8,
+) -> WordRepairStats:
+    """换人边界词完整性修复（P2 切分修正⑤）。
+
+    前两层（停顿 ③ / 帧级 ④）都救不了的场景：边界把一个**完整的词**切成
+    两半——「非|常棒」（非常/棒）、「老|师好」（老师/好）。这类边界本来就
+    落在停顿上（③ 不动），帧级证据又被轻声/拖尾带偏（④ 判不了），唯一可靠
+    的信号是**词典**：课堂换人不可能共享一个词，边界切在词内部 ⇒ 必有一侧
+    是漏字。
+
+    修复规则（全部保守）：
+    1. jieba（HMM 关，纯词典）分边界两侧 ±``window_chars`` 字的窗口，边界
+       恰落在某词条内部才处理；
+    2. 只支持「左尾碎片 → 右头」方向（实测漏字全是后一人的起读字漏给前一人）；
+    3. 左碎片 ≤ ``max_move_chars`` 字、不含标点；
+    4. 前一人去掉碎片后句子以标点收尾（漏字总发生在前一人句子说完之后——
+       这一条挡掉真换人时的同形相邻字，如「好|好」）；
+    5. 碎片的字数必须与字级 word 列表整词对齐（word 可能是多字 token，
+       切在 token 中间说明窗口文本与字表错位，弃权）。
+    """
+    import jieba
+
+    stats = WordRepairStats()
+    order = sorted(range(len(segs)), key=lambda k2: (segs[k2].start, segs[k2].end))
+    for a, b in zip(order, order[1:]):
+        if not segs[a].label or not segs[b].label or segs[a].label == segs[b].label:
+            continue
+        wa = seg_words[a] if a < len(seg_words) else []
+        wb = seg_words[b] if b < len(seg_words) else []
+        if not wa or not wb:
+            continue
+        stats.boundaries += 1
+        W = [(w, 0) for w in wa] + [(w, 1) for w in wb]
+        W.sort(key=lambda x: float(x[0].get("start", 0.0)))
+        sides = [s for _, s in W]
+        if sides != sorted(sides):
+            continue
+        k = sides.count(0)
+        if k == 0 or k == len(W):
+            continue
+
+        text_a = "".join(str(w.get("text", "")) for w in wa)
+        text_b = "".join(str(w.get("text", "")) for w in wb)
+        n_l = min(window_chars, len(text_a))
+        n_r = min(window_chars, len(text_b))
+        win = text_a[-n_l:] + text_b[:n_r]
+        off = n_l
+        # 边界必须落在某个词条内部（HMM 关掉，纯词典切分，结果确定）
+        pos = 0
+        hit: tuple[int, int, str] | None = None  # (start, end, token)
+        for tok in jieba.cut(win, HMM=False):
+            t0, t1 = pos, pos + len(tok)
+            if t0 < off < t1:
+                hit = (t0, t1, tok)
+                break
+            pos = t1
+        if hit is None:
+            stats.no_split += 1
+            continue
+        t0, t1, _tok = hit
+        left_frag = win[t0:off]
+        # 词被窗口边缘截断 → 碎片不完整，弃权
+        if t0 == 0 and len(text_a) > window_chars:
+            stats.skipped += 1
+            continue
+        if t1 == len(win) and len(text_b) > window_chars:
+            stats.skipped += 1
+            continue
+        # 碎片必须是纯字词（标点被切不管；含标点的碎片不是漏字）
+        if not left_frag or any(ch in _PUNCT for ch in left_frag):
+            stats.skipped += 1
+            continue
+        if len(left_frag) > max_move_chars:
+            stats.skipped += 1
+            continue
+        # 前一人去掉碎片后须以标点收尾（挡「好|好」式真换人同形字）
+        rest = text_a[: len(text_a) - len(left_frag)]
+        if rest and rest[-1] not in _PUNCT:
+            stats.skipped += 1
+            continue
+        # 碎片字数须与 word 列表整词对齐
+        need = len(left_frag)
+        m = len(wa)
+        acc = 0
+        while m > 0 and acc < need:
+            acc += len(str(wa[m - 1].get("text", "")))
+            m -= 1
+        if acc != need:
+            stats.skipped += 1
+            continue
+
+        c = 0.5 * (float(W[k - 1][0].get("end", 0.0)) + float(W[k][0].get("start", 0.0)))
+        left = wa[:m]
+        right = wa[m:] + wb
+        text_l = "".join(str(w.get("text", "")) for w in left).strip()
+        text_r = "".join(str(w.get("text", "")) for w in right).strip()
+        if not text_l or not text_r:
+            stats.skipped += 1
+            continue
+        stats.repaired += 1
+        stats.chars_moved += need
+        seg_words[a] = left
+        seg_words[b] = right
+        segs[a].text = text_l
+        segs[b].text = text_r
+        segs[a].end = round(float(left[-1].get("end", segs[a].end)), 3)
+        segs[b].start = round(float(right[0].get("start", segs[b].start)), 3)
+        stats.detail.append({
+            "t": round(c, 2),
+            "before": [text_a[-14:], text_b[:14]],
+            "after": [text_l[-14:], text_r[:14]],
+            "chars_moved": need,
+        })
+    return stats
+
+
+@dataclass
+class RestoreStats:
+    utts_cross: int = 0       # 触发回退的主链句数
+    regions: int = 0          # 合并后的恢复区域数
+    atoms_restored: int = 0   # 恢复为 MTD 原子文本的原子数
+    atoms_cleared: int = 0    # 区域内但无原文/无语音能量、只能清空的原子数
+    detail: list = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return {
+            "utts_cross": self.utts_cross,
+            "regions": self.regions,
+            "atoms_restored": self.atoms_restored,
+            "atoms_cleared": self.atoms_cleared,
+            "detail": self.detail[:40],
+        }
+
+
+def _span_silent_frac(
+    frame_db: np.ndarray, hop_s: float, start: float, end: float,
+    thresh_db: float,
+) -> float | None:
+    """字跨度内低于 ``thresh_db`` 的能量帧占比；跨度覆盖不到帧时返回 None（不表态）。"""
+    n = len(frame_db)
+    f0, f1 = int(start / hop_s), int(-(-end // hop_s))  # ceil
+    f0, f1 = max(0, f0), min(n, f1)
+    if f1 <= f0:
+        return None
+    return float((frame_db[f0:f1] < thresh_db).mean())
+
+
+def restore_cross_atom_utterances(
+    segs: list[MTDSegment],
+    seg_words: list[list[dict]],
+    orig_texts: list[str],
+    word_atom: list[int],
+    word_utt: list[int],
+    *,
+    frame_db: np.ndarray,
+    floor_db: float,
+    hop_s: float = 0.1,
+    min_group_words: int = 2,
+    silence_margin_db: float = 8.0,
+    silent_frac: float = 0.5,
+    min_speech_db: float = 10.0,
+) -> RestoreStats:
+    """跨原子句回退（P2 切分修正⑥）：主链长句碾碎快速师生交替时，恢复 MTD 原子文本。
+
+    病理签名（实测 120–133 s「连起来读一读/匆匆/再读/匆匆」）：主链 diarization
+    没分开快速交替，把多条对话合成一条长句；其字级时间由能量铺设，会把字铺进
+    **纯静音区**（实测「读一读」铺在 122.4–124.5，原始能量与帧级概率都证明
+    122.0–123.1 无人说话）。align 按字中点分发，整句文本就分错了原子——而 MTD
+    原子的时间、标签、文本（同配置 ASR 按原子音频整段解码）全是对的。
+
+    触发（三个条件同时满足，宁缺勿滥）：
+    1. 一条主链句的字落进 ≥2 个**标签不同**的原子（主链没分开交替的直接证据）；
+    2. 少数派标签组 ≥ ``min_group_words`` 字（挡"句尾称呼斜出 1 字"的正常边界斜出）；
+    3. 该句里有字**铺在能量静音里**（跨度内 ≥``silent_frac`` 的帧低于
+       floor+``silence_margin_db``）——铺错的直接物证；轻声但有能量的字不算
+       （避免误伤 ④ 层修好的轻声接读区）。铺错不挑标签组：实测「匆匆再读。
+       匆匆。」的「读」铺在静音里但落在多数派组。
+
+    动作：把被这类句污染的原子区间（相邻合并）恢复为 ``orig_texts`` 里的 MTD
+    原子文本；原子峰值能量 ≥ floor+``min_speech_db`` 才恢复（MTD 的 ASR 会在
+    静音原子上幻觉，如 305 s「天黑时我躺在床上」，能量守卫挡住它），否则清空。
+    恢复的原子不带字级时间（seg_words 清空），下游边界层在无证据处自动弃权。
+    """
+    stats = RestoreStats()
+    utt_atoms: dict[int, dict[int, int]] = {}
+    for a, u in zip(word_atom, word_utt):
+        if a is None or a < 0:
+            continue
+        m = utt_atoms.setdefault(int(u), {})
+        m[a] = m.get(a, 0) + 1
+
+    silenced_thresh = float(floor_db) + silence_margin_db
+    ranges: list[list[int]] = []
+    for u in sorted(utt_atoms):
+        amap = utt_atoms[u]
+        groups: dict[str, int] = {}
+        for a, n in amap.items():
+            lab = segs[a].label or ""
+            if lab:
+                groups[lab] = groups.get(lab, 0) + n
+        if len(groups) < 2:
+            continue
+        if min(groups.values()) < min_group_words:
+            continue
+        # 全组扫"铺进静音"的字：铺错不挑组——实测 utt「匆匆再读。匆匆。」的「读」
+        # 铺在静音里但落在多数派组（126.04–126.45 纯静音，真语音 126.5 才开始）
+        has_silent = False
+        for a, n in amap.items():
+            for w in seg_words[a]:
+                # 标点字不是语音（零宽、铺在哪都是静音），不作物证
+                if not _CJK_ONLY.sub("", str(w.get("text", ""))):
+                    continue
+                frac = _span_silent_frac(frame_db, hop_s,
+                                         float(w.get("start", 0.0)), float(w.get("end", 0.0)),
+                                         silenced_thresh)
+                if frac is not None and frac >= silent_frac:
+                    has_silent = True
+                    break
+            if has_silent:
+                break
+        if not has_silent:
+            continue
+        stats.utts_cross += 1
+        ranges.append([min(amap), max(amap)])
+
+    if not ranges:
+        return stats
+    ranges.sort()
+    merged = [ranges[0]]
+    for lo, hi in ranges[1:]:
+        if lo <= merged[-1][1] + 1:   # 相邻原子也并进同一混乱区
+            merged[-1][1] = max(merged[-1][1], hi)
+        else:
+            merged.append([lo, hi])
+    stats.regions = len(merged)
+
+    for lo, hi in merged:
+        atoms_info = []
+        for k in range(lo, hi + 1):
+            orig = (orig_texts[k] if k < len(orig_texts) else "").strip()
+            n = len(frame_db)
+            f0, f1 = max(0, int(segs[k].start / hop_s)), min(n, int(-(-segs[k].end // hop_s)))
+            peak = float(frame_db[f0:f1].max()) if f1 > f0 else -120.0
+            if orig and peak >= float(floor_db) + min_speech_db:
+                segs[k].text = orig
+                seg_words[k] = []
+                stats.atoms_restored += 1
+                atoms_info.append({"i": k, "label": segs[k].label, "text": orig[:20]})
+            else:
+                segs[k].text = ""
+                seg_words[k] = []
+                stats.atoms_cleared += 1
+        stats.detail.append({
+            "range": [lo, hi],
+            "atoms": atoms_info,
+        })
+    return stats

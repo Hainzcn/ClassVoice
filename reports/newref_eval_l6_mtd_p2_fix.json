@@ -1,0 +1,42 @@
+{
+  "run": "l6_mtd_p2_fix",
+  "ref": "L6_congcong_标注_简表.txt",
+  "n_ref_lines": 320,
+  "n_ref_aside": 1,
+  "n_hyp_utt": 321,
+  "cut_end": 2333.0,
+  "n_hyp_dropped": 13,
+  "n_aligned": 285,
+  "coverage": 0.8906,
+  "role_acc": 0.9509,
+  "n_role_err": 14,
+  "confusion": {
+    "teacher->teacher": 169,
+    "student->student": 102,
+    "student->teacher": 7,
+    "teacher->student": 7
+  },
+  "n_missed_ref": 35,
+  "missed_chars": 214,
+  "n_extra_hyp": 73,
+  "extra_chars": 468,
+  "cer": 0.0682,
+  "cer_n_char": 4235,
+  "n_merge_turn": 6,
+  "missed_examples": [
+    "没有",
+    "嗯，准，连起来读读。",
+    "再读",
+    "请你。",
+    "白白",
+    "渐"
+  ],
+  "extra_examples": [
+    "拿起笔，认认真真的把这两个字写在课题旁边。",
+    "嗯，准。",
+    "连起来",
+    "读一读。",
+    "请",
+    "开始。"
+  ]
+}

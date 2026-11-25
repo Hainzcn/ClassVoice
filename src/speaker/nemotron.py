@@ -121,6 +121,9 @@ class NemotronDiarizer:
         # 最近一次 detect 的帧级原始统计（未经最小时长过滤）。
         # metrics 里 "0 段重叠" 容易被读成"完全没重叠"，这里给出真实帧数。
         self.last_frame_stats: dict | None = None
+        # frame_probs 结果缓存（键 = 音频样本数 + 采样率）：MTD 轨道里边界复核
+        # 与重叠统计对同一份音频各要一遍 8 路概率，缓存后 24 s 推理只跑一次。
+        self._prob_cache: tuple | None = None
 
     # ---------------- 加载 ---------------- #
     def _ensure(self) -> None:
@@ -162,9 +165,12 @@ class NemotronDiarizer:
     # ---------------- 推理 ---------------- #
     def frame_probs(self, audio: np.ndarray, sample_rate: int
                     ) -> tuple[np.ndarray, list[tuple[int, int, np.ndarray]]]:
-        """整课 8 路概率 ``(T, 8)``（重叠区两窗平均）+ 逐窗原始结果。"""
+        """整课 8 路概率 ``(T, 8)``（重叠区两窗平均）+ 逐窗原始结果（带缓存）。"""
         import torch
 
+        cache_key = (int(len(audio)), int(sample_rate))
+        if self._prob_cache is not None and self._prob_cache[0] == cache_key:
+            return self._prob_cache[1], self._prob_cache[2]
         self._ensure()
         audio = np.asarray(audio, dtype=np.float32)
         n_frames = len(audio) // int(sample_rate * FRAME_STEP)
@@ -187,7 +193,9 @@ class NemotronDiarizer:
             weight[f0:f0 + n] += 1.0
             raws.append((f0, f0 + n, p))
         weight[weight == 0] = 1.0
-        return total[:n_frames] / weight[:n_frames, None], raws
+        probs_out = total[:n_frames] / weight[:n_frames, None]
+        self._prob_cache = (cache_key, probs_out, raws)
+        return probs_out, raws
 
     def map_to_roles(self, raws: list[tuple[int, int, np.ndarray]], turns: Sequence[Turn],
                      n_frames: int, teacher: str | None = None,

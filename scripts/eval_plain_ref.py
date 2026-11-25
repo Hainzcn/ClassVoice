@@ -40,7 +40,9 @@ def load_plain_ref(path: Path) -> tuple[list[dict], int]:
             raise SystemExit(f"[中止] 第 {ln} 行缺少说话人与文本的分隔空格：{s!r}")
         sid, text = s.split(" ", 1)
         text = text.strip()
-        if sid == "0":
+        if sid in ("0", "3"):
+            # 0 = 旁白；3 = 第三说话人（片尾视频旁白等非课堂角色）。
+            # 评测窗口只覆盖课堂（--cut-end），这类行不计入真源。
             n_aside += 1
             continue
         if sid not in ID2ROLE:

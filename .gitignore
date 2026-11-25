@@ -37,6 +37,7 @@ desktop.ini
 reports/assets/tmp/
 *.tmp
 outputs/
+.VSCodeCounter/
 
 # --- 报告目录：数值与图入库（文档逐条引用），临时件忽略 ---
 # 不能写成 `reports/`——父目录被忽略后其子路径无法再包含进来
@@ -47,6 +48,7 @@ reports/*
 !reports/*.json
 !reports/*.csv
 reports/_pandoc_*
+docs/_build/
 
 # --- 流水线产物（PLAN 7.3：数据与实验结果不纳入版本控制）---
 outputs/

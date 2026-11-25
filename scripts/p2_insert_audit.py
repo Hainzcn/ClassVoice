@@ -66,9 +66,18 @@ def _hyp_text(run: Path, cut_end: float | None) -> str:
 
 
 def _ref_text(path: Path) -> str:
-    raw = path.read_text(encoding="utf-8")
-    return "".join(re.sub(r"^\d+\s*", "", line).strip()
-                   for line in raw.splitlines() if line.strip())
+    """拼接真源正文。与 `eval_plain_ref.load_plain_ref` 同口径：说话人 0/3 视为旁白
+    （片尾挂的课外视频等），不计入整篇文本，否则它们会被当成大量删除。"""
+    out = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        s = line.strip()
+        if not s or s.startswith("#"):
+            continue
+        head, _, rest = s.partition(" ")
+        if head in ("0", "3"):
+            continue
+        out.append(rest.strip() if head.isdigit() else s)
+    return "".join(out)
 
 
 def _repeat_grams(text: str, n: int = 6) -> int:

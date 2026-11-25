@@ -222,6 +222,40 @@ mtd:
   # 字归属容差：字的落点离最近一段超过它就丢弃。0.35 会丢 195 字（含真源内容），
   # 2.5 只丢 75 字且 CER 5.27%→4.64%，行级/角色指标不变。
   align_tolerance_s: 2.5
+  # 换人边界按停顿重对齐（P2 切分修正③）：align 按字中点把文本分给 MTD 原子，
+  # 而 MTD 的换人边界有 ±0.1–0.5 s 误差；边界落在连续语音里时边界处 1–2 个字
+  # 漏给对面（「男同|学」「非|常棒」）。开启后把这类边界滑到 ±窗口内最近的
+  # 字级停顿（≥snap_min_gap_s）上并重新分发两侧的字；找不到停顿就弃权保持原状。
+  # 只动边界不改标签判定，CER 逐字不变。需要 align 模式的字级时间戳，默认关。
+  align_snap_boundary: false
+  snap_window_s: 0.8          # 边界滑动的搜索窗口（比 MTD 边界典型误差 0.3–2 s 小，防滑错）
+  snap_min_gap_s: 0.15        # 可信停顿下界（同人字间停顿 P95 ≈ 0.3 s，换人几乎都 ≥0.15）
+  snap_boundary_gap_s: 0.05   # 边界处字间停顿 ≥ 此值视为"已在停顿上"，不动
+  snap_max_move_words: 4      # 最多滑几个字；要滑更远是段级错标，本层弃权
+  # 帧级复核（P2 切分修正④）：接读场景字级时间首尾相接、无停顿可滑时，用
+  # Nemotron 8 路帧级概率逐字投票裁决边界字归属（10 ms 帧，整课 24 s，概率有
+  # 缓存、与重叠统计共用一次推理）。要求 overlap.backend=nemotron。默认关。
+  snap_nemotron: false
+  snap_nemotron_window_s: 1.0   # 复核区半宽：只复核离边界这么近的字
+  snap_nemotron_ref_s: 1.5      # 两侧稳定区半宽（取 MTD 已判好的段做 slot 指派参照）
+  snap_nemotron_guard_s: 0.15   # 稳定区与边界之间的留空，避免过渡帧污染指派
+  snap_nemotron_min_conf: 0.10  # 两路概率差低于此值不表态（该字保持当前归属）
+  snap_nemotron_ref_ext_s: 1.5  # 一侧参照区全静（轻声跟读失明）时向外扩展找活动的距离
+  snap_nemotron_active_thresh: 0.5  # slot 视为"有活动"的概率下界
+  snap_nemotron_prox_s: 0.5     # 死区字吸给最近活动区的最大距离
+  snap_nemotron_max_absorb: 2   # 每侧最多吸几个死区字（防长死区被整体吸走）
+  repair_split_words: false     # 词完整性修复⑤：换人边界把词典词切成两半时，把
+                                # ≤2 字的左尾碎片并给后一人（jieba，HMM 关）
+  repair_max_move_chars: 2      # 最多搬几个字；更长的是整段错标，本层弃权
+  # 跨原子句回退（P2 切分修正⑥）：主链把快速师生交替碾成一条长句、能量铺字铺进
+  # 静音区时，按字中点分发把整句文本分错原子。检测到「一条主链句的字落进 ≥2 个
+  # 不同标签的原子 + 少数派组有字铺在能量静音里」就把被污染的原子区间恢复为
+  # MTD 原子自带文本（同配置 ASR 按原子音频整段解码）。
+  restore_cross_atom: false
+  restore_min_group_words: 2    # 少数派标签组至少几个字才触发（挡句尾称呼斜出 1 字）
+  restore_silence_margin_db: 8.0   # 噪声下限 + 此值以下视为静音帧（12 实测 CER 9.57→9.89、错行 6→7，裁剪截字伤文本，选 8）
+  restore_silent_frac: 0.5      # 字跨度内静音帧占比 ≥ 此值 → 该字判定铺错
+  restore_min_speech_db: 10.0   # 原子峰值能量 ≥ 下限+此值才允许回退（挡 MTD 幻觉原子）
   # 到最近簇心余弦低于此值的段标 unknown（片尾访谈/旁白）。实测尾部 0.11–0.16、
   # 正常段中位 0.66，判得很准；但现有评测把 unknown 当学生算，反而拉低 cpCER，
   # 因此默认关闭，等评测口径支持三类说话人再开。

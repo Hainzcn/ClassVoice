@@ -244,3 +244,123 @@ conda run -n torch python -m pytest tests -q      # 234 passed
 ```
 
 文本视图：`reports/p2_transcript_readable.txt`（合并段）/ `reports/p2_transcript.txt`（逐句）。
+
+---
+
+## 8. 换人边界重对齐（2026-11-22 深夜，用户指出「男同|学」类跨人断词）
+
+§7.3 把剩余碎句归因于"真实师生交替"，用户指出不对：问题不是句子碎，而是
+**标签边界切在词中间**——`男同|学`、`非|常棒`、`请|你` 的边界字漏给了对面说话人
+（真源 132–134 行：`1 男同学` / `2 有再绿的时候` / `1 非常棒…`）。根因：
+align 按"字中点落进哪个 MTD 原子"分发文本，而 MTD 的换人边界时间有 ±0.1–0.5 s
+误差；`tighten_to_words` 只收紧段边界、不重分发字，修不了这一类。
+
+### 8.1 两层修正（`src/mtd/merge.py`，纯逻辑 + 已有帧级概率，零新模型）
+
+| 层 | 机制 | 开关 |
+|---|---|---|
+| ③ 停顿重对齐 `snap_label_boundaries` | 换人边界落在连续语音里（字间停顿 <0.05 s）时，滑到 ±0.8 s 内最近的 ≥0.15 s 字级停顿上并重新分发两侧的字；最多滑 4 字，找不到停顿弃权 | `mtd.align_snap_boundary` |
+| ④ 帧级复核 `snap_label_boundaries_nemotron` | 用 Nemotron 8 路概率（10 ms 帧）在边界两侧稳定区做 slot 指派，复核区（±1 s）内逐字投票，找"错边字最少"的切点；死区（轻声跟读八路 ≈0）的字按最近活动语音吸收（每侧 ≤2 字、0.5 s 内）；参照区全静时向外扩展 1.5 s 找活动 | `mtd.snap_nemotron`（需 `overlap.backend=nemotron`） |
+| ⑤ 词完整性修复 `repair_split_words` | 边界把**词典词**切成两半（「非\|常棒」=非常/棒、「老\|师好」=老师/好）——这类边界本就落在停顿上（③ 不动）、帧级证据被轻声拖尾带偏（④ 判不了）。jieba（HMM 关）找被切断的词，把 ≤2 字的左尾碎片并给后一人；守卫：前一人去掉碎片后须以标点收尾（挡真换人同形字「好\|好」）、碎片不含标点、字数与字表整词对齐 | `mtd.repair_split_words` |
+
+概率缓存在 `NemotronDiarizer.frame_probs`（键 = 样本数+采样率），边界复核与重叠
+统计共用一次推理（整课 24 s 只跑一遍）。三层共同的安全设计：**只动边界、不改
+标签判定**，字符流逐字不变 → CER 字面不变；证据不足一律弃权保持原状。
+
+### 8.2 效果（`outputs/l6_mtd_p2_snap`，--cut-end 2333.0）
+
+| 口径 | P2 切分修正 | + 边界重对齐 | 变化 |
+|---|---|---|---|
+| 行级角色 | 94.91%（14 错行） | **95.27%（13 错行）** | +0.36 pp |
+| cpCER | 85.25% | **85.47%** | +0.22 pp |
+| CER | 9.67% | 9.67% | 逐字不变（设计如此） |
+| 句数 | 334 | 333 | — |
+
+修正明细：滑动 3 处（停顿层）+ 27 处（帧级层，32 字）+ 6 处（词完整性层，6 字）。
+典型修复：`男同｜学，有在绿…` → `男同学，｜有在绿…`；`同学们好。老｜师好，` →
+`同学们好。｜老师好，`；`…非｜常棒。` → `…｜非常棒。`（8.2 残留里的两处都被⑤
+层修复）；`你说，我｜们应该…`；`因｜为时间`；`影儿，日｜子…`——后两处同时把
+④ 层此前的 1 字回归反向修复了。已知残留：接读`时候`的`候`字（字级时间与帧级
+证据都指向对面，真源亦无法证伪，弃权）。
+
+### 8.3 顺带修复
+
+`scripts/eval_plain_ref.py::load_plain_ref`：真源新增的片尾第三说话人行
+（`3 …`，用户未提交的标注更新）原先直接报错中止，现与 `0` 同口径跳过
+（评测窗口只覆盖课堂，本就不含片尾）。
+
+### 8.4 复现
+
+```bash
+conda run -n torch python scripts/run_mtd.py --audio data/lecture/L6_congcong.mp3 \
+    --out outputs/l6_mtd_p2_snap --reuse outputs/l6_mtd_p2 --config configs/E14_mtd_p2.yaml
+conda run -n torch python scripts/eval_plain_ref.py --run outputs/l6_mtd_p2_snap \
+    --cut-end 2333.0 --json-out reports/eval_plain_l6_mtd_p2_snap.json
+conda run -n torch python scripts/eval_cpcer.py --run outputs/l6_mtd_p2_snap \
+    --cut-end 2333.0 --json-out reports/cpcer_l6_mtd_p2_snap.json
+conda run -n torch python -m pytest tests -q      # 256 passed
+```
+
+文本视图已重新生成：`reports/p2_transcript.txt`（逐句）/
+`reports/p2_transcript_readable.txt`（272 段）。
+
+## 9. 跨原子句回退（2026-11-22 深夜，用户指出「连起来读一读/匆匆/再读/匆匆」句级错位）
+
+### 9.1 诊断：MTD 原子全对，错在 align 分发
+
+用户给出真源分句：`1 连起来读读 / 2 匆匆 / 1 再读 / 2 匆匆`。逐层排查发现
+**`mtd_raw.json` 的原子与真源逐行吻合**（`[120.86] S01 连起来读一读`、
+`[123.03] S02 匆匆`、`[124.56] S01 匆匆再读`、`[126.36] S02 匆匆`），损坏发生在
+align 文本分发：主链 diarization 没分开快速交替，「连起来读一读。匆匆。」被合成
+一条 spk1 长句，字级时间按能量铺设时**铺进了纯静音区**（「读一读」铺在
+122.4–124.5，原始能量 RMS 与 Nemotron 帧级概率双重证明 122.0–123.1 无人说话；
+「你」铺在 132.7–133.7 同理）。align 按字中点分发，整句文本分错原子。
+③④⑤ 层只动边界不改标签，罩不住这种句级错位；且该区域 Nemotron 对学生轻声
+全盲（八路 ≈0），④ 的帧级复核没有证据可用。
+
+### 9.2 修正⑥：`restore_cross_atom_utterances`（`src/mtd/merge.py`）
+
+触发（三条件同时满足，宁缺勿滥）：
+1. 一条主链句的字落进 **≥2 个标签不同**的原子；
+2. 少数派标签组 ≥2 字（挡「句尾称呼斜出 1 字」的正常边界斜出，如
+   「嗯，就是很匆忙…嗯，准」分发本来就是对的，不触发）；
+3. 句里有字**铺在能量静音里**（100 ms 能量帧，跨度内 ≥50% 低于
+   噪声下限+8 dB）——铺错的直接物证；标点字跳过，轻声但有能量的字不算
+   （避免误伤 ④ 层修好的轻声接读区）。
+
+动作：把被污染的原子区间（相邻合并）**恢复为 MTD 原子自带文本**（同配置 ASR
+按原子音频整段解码，E14 下也是 Qwen3）；原子峰值能量 ≥ 下限+10 dB 才恢复
+（MTD 的 ASR 会在静音原子上幻觉，如 305 s「天黑时我躺在床上」，能量守卫挡住），
+否则清空。恢复的原子不带字级时间，下游 ③④⑤ 在无证据处自动弃权。
+调参：`mtd.restore_*`（base 默认关，E14 开启）。margin 实测 12 会把 CER 从
+9.57% 推到 9.89%（原子裁剪截字伤文本质量），选 8。
+
+### 9.3 效果（`outputs/l6_mtd_p2_snap`，--cut-end 2333.0，修⑤ → 加⑥）
+
+| 口径 | ⑤（边界重对齐止） | + ⑥ 跨原子回退 | 变化 |
+|---|---|---|---|
+| 行级角色 | 95.27%（13 错行） | **97.86%（6 错行）** | +2.59 pp，错行数腰斩再腰斩 |
+| cpCER | 85.47% | **86.99%** | +1.52 pp（教师 89.46 / 学生 83.89） |
+| CER | 9.67% | **9.57%** | 原子文本顺带纠正主链错字（层和三→层和潸） |
+| 句数 / 覆盖 | 333 / 87.58% | 338 / **89.17%** | 漏字 220→201、多字 598→583 |
+
+触发规模：跨标签主链句 22 条 → 恢复 70 个原子（19 个区域）。目标区域现在输出
+`1 嗯，准。／1 连起来读一读／2 匆匆／1 匆匆再读／2 读。匆匆。`——与真源只差
+atom「匆匆」头上的多余「读」字（margin 8 下 utt「匆匆再读。匆匆。」的铺错字
+静音占比 0.2 < 0.5 未触发；margin 12 能触发但整体 CER 恶化，权衡后放弃）。
+同批修复：同学们好／老师好、请你（3 处）、茫茫然、泪潸潸对话、层和潸等。
+
+### 9.4 复现
+
+```bash
+conda run -n torch python scripts/run_mtd.py --audio data/lecture/L6_congcong.mp3 \
+    --out outputs/l6_mtd_p2_snap --reuse outputs/l6_mtd_p2 --config configs/E14_mtd_p2.yaml
+conda run -n torch python scripts/eval_plain_ref.py --run outputs/l6_mtd_p2_snap \
+    --cut-end 2333.0 --json-out reports/eval_plain_l6_mtd_p2_snap.json
+conda run -n torch python scripts/eval_cpcer.py --run outputs/l6_mtd_p2_snap \
+    --cut-end 2333.0 --json-out reports/cpcer_l6_mtd_p2_snap.json
+conda run -n torch python -m pytest tests -q      # 260 passed
+```
+
+文本视图：`reports/p2_transcript.txt`（逐句）/ `reports/p2_transcript_readable.txt`
+（277 段）。
