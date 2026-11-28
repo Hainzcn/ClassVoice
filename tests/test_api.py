@@ -14,6 +14,19 @@ def test_mock_model_list_is_available_without_credentials():
     assert response.json()['models'] == ['mock-semantic-v1']
 
 
+def test_upload_stem_keeps_readable_name():
+    """上传文件要带原文件名。
+
+    输出目录由音频的 stem 推导（``webapp.process_request``），用 ``csr_<uuid>``
+    命名会让运行在历史列表里既认不出课程、又被当成临时目录过滤掉。
+    """
+    from src.app.api import _upload_stem
+
+    assert _upload_stem("L2 张老师课堂.mp3", "abcdef123456") == "L2_张老师课堂_abcdef12"
+    assert _upload_stem(None, "abcdef123456") == "upload_abcdef12"
+    assert _upload_stem("a/b:c*.wav", "abcdef123456").startswith("b_c_")
+
+
 def test_run_list_excludes_ephemeral_app_outputs():
     """临时上传目录不得出现在历史里，命名的工作台结果必须出现。
 

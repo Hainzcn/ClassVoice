@@ -118,6 +118,19 @@ def test_kind_of_matches_nested_dir(tmp_path: Path):
     assert _kind_of(("tune_pause15", "L5")) == "debug"
 
 
+def test_lesson_falls_back_to_dir_for_temp_audio(tmp_path: Path):
+    """旧上传目录的音频是临时文件名，课程号只能从目录名取。"""
+    _make_run(tmp_path, "L2_20261129_0039",
+              audio=r"C:\Users\x\AppData\Local\Temp\csr_aecfafda.mp3")
+    assert discover_runs(tmp_path)[0].lesson == "L2"
+
+
+def test_lesson_falls_back_when_meta_has_no_audio(tmp_path: Path):
+    """早期 MTD 实验没把 audio 写进 meta，目录名是唯一线索。"""
+    _make_run(tmp_path, "l6_mtd_p1c", audio="")
+    assert discover_runs(tmp_path)[0].lesson == "L6"
+
+
 def test_load_run_restores_utterances_and_files(tmp_path: Path):
     run_dir = _make_run(tmp_path, "L5_reseg")
     view = load_run(run_dir)

@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import tempfile
 import threading
@@ -79,8 +80,9 @@ def runs() -> list[dict[str, Any]]:
     # React 工作台把新上传的结果写入 outputs/app；这里必须纳入扫描，
     # 否则任务虽已完成，历史列表永远看不到刚生成的运行。
     for run in discover_runs("outputs", skip_dirs=()):
-        # app/csr_<uuid> 是上传接口的临时目录，音频指向系统临时文件、关页面即失效，
-        # 列入历史只会误导；命名运行（app/<名称>）要保留，否则刚跑完的任务看不到。
+        # ``app/csr_<uuid>`` 是旧上传接口的临时目录（音频随任务结束即删、名字里也
+        # 没有课程号），只可能是历史遗留，继续藏起来；新上传的运行按
+        # ``<原文件名>_<任务号>`` 命名并留档音频，正常出现在列表里。
         if run.rel.startswith("app/csr_"):
             continue
         out.append({"id": run.rel, "label": run.label, "lesson": run.lesson,
@@ -117,11 +119,23 @@ def _register(task_type: str) -> EventSink:
     return sink
 
 
+def _upload_stem(name: str | None, task_id: str) -> str:
+    """上传文件的落盘名：原文件名 + 任务号前 8 位。
+
+    这个名字同时决定临时文件与 ``outputs/app/<stem>/``（``process_request`` 用音频
+    的 stem 作输出目录）。以前用 ``csr_<uuid>``：历史列表既认不出是哪节课，又要靠
+    前缀把它当"临时目录"藏起来——结果网页跑出来的结果一条都看不见。
+    """
+    stem = Path(name or "upload").stem
+    stem = re.sub(r"[^\w\u4e00-\u9fff.-]+", "_", stem).strip("._-")[:40] or "upload"
+    return f"{stem}_{task_id[:8]}"
+
+
 @app.post("/api/tasks/new")
 async def create_new(audio: UploadFile = File(...), model: str | None = None) -> dict[str, Any]:
     sink = _register("new_analysis")
     suffix = Path(audio.filename or "upload.wav").suffix or ".wav"
-    path = Path(tempfile.gettempdir()) / f"csr_{sink.task_id}{suffix}"
+    path = Path(tempfile.gettempdir()) / f"{_upload_stem(audio.filename, sink.task_id)}{suffix}"
     with path.open("wb") as target:
         shutil.copyfileobj(audio.file, target)
     cfg = _model(model)
@@ -129,7 +143,14 @@ async def create_new(audio: UploadFile = File(...), model: str | None = None) ->
     def work(bus: EventSink):
         try:
             value = process_request(path, model=cfg, event_sink=bus)
-            _RESULTS[bus.task_id] = {"output_dir": value[-2], "llm_status": value[-1]}
+            out_dir = Path(str(value[-2]))
+            # 音频随运行留档：临时文件在任务结束时删除，不留副本的话这次运行
+            # 就只剩文本，既不能复跑，列表里也无从定位是哪段录音。
+            try:
+                shutil.copy2(path, out_dir / f"audio{suffix}")
+            except OSError:
+                pass
+            _RESULTS[bus.task_id] = {"output_dir": str(out_dir), "llm_status": value[-1]}
             return value
         finally:
             path.unlink(missing_ok=True)

@@ -125,6 +125,20 @@ def _lesson_of(audio: str | None) -> str:
     return stem[:8] or "未知"
 
 
+def _lesson_of_run(audio: str | None, dir_name: str) -> str:
+    """一次运行的课程号：优先取音频文件名，取不到时退回结果目录名。
+
+    两类运行需要兜底：旧上传接口把音频存成 ``csr_<uuid>.mp3`` 并随任务结束
+    删除；早期 MTD 实验根本没有把 ``audio`` 写进 ``meta``。这两种情况的课程号
+    只留在目录名上（``L2_...``、``l6_mtd_p1c``），从目录名里认。
+    """
+    lesson = _lesson_of(audio)
+    if lesson != "未知" and not lesson.startswith("csr_"):
+        return lesson
+    fallback = _lesson_of(dir_name)
+    return fallback if fallback.startswith("L") and len(fallback) == 2 else lesson
+
+
 #: 目录前缀 → 运行性质。用于把"主结果"和"当初的对照实验"分开。
 _KIND_PREFIXES = (
     ("debug", ("chk_", "smoke", "repro_check", "tune_")),
@@ -179,7 +193,7 @@ def discover_runs(root: str | Path = "outputs", *, max_depth: int = 3,
         if meta.get("simulated"):
             continue
         audio = meta.get("audio")
-        lesson = _lesson_of(audio)
+        lesson = _lesson_of_run(audio, metrics_path.parent.name)
         duration = float(summary.get("total_duration_s") or meta.get("duration_s") or 0.0)
         rel = metrics_path.parent.relative_to(root).as_posix()
         label = (
@@ -263,7 +277,7 @@ def load_run(path: str | Path) -> RunView:
         path=path,
         rel=path.name,
         label=path.name,
-        lesson=_lesson_of(meta.get("audio")),
+        lesson=_lesson_of_run(meta.get("audio"), path.name),
         duration_s=float(summary.get("total_duration_s") or meta.get("duration_s") or 0.0),
         n_utterances=int(summary.get("n_utterances") or len(utterances)),
         n_speakers=int(summary.get("n_speakers") or 0),
