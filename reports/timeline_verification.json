@@ -1,0 +1,8 @@
+{
+  "simulated": true,
+  "purpose": "leading silence timeline regression, not recognition accuracy",
+  "raw_duration_s": 65,
+  "analyzed_duration_s": 65.0,
+  "trim_silence": false,
+  "first_start": 5.709
+}

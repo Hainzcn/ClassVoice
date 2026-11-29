@@ -236,7 +236,7 @@ def run_pipeline(
         from .mtd.pipeline import run_mtd_pipeline
 
         return run_mtd_pipeline(
-            audio_path, cfg, out_dir, logger=logger, progress=progress,
+            audio_path, cfg, out_dir, logger=logger, progress=progress, event_sink=event_sink,
         )
 
     set_seed(int(cfg.get_path("project.seed", 0)))
@@ -251,6 +251,8 @@ def run_pipeline(
               level: str = "info", payload: dict | None = None) -> None:
         if event_sink is None:
             return
+        if hasattr(event_sink, "raise_if_cancelled"):
+            event_sink.raise_if_cancelled()
         if hasattr(event_sink, "emit"):
             event_sink.emit(kind, stage=stage, progress=progress_value,
                             level=level, message=message, payload=payload or {})

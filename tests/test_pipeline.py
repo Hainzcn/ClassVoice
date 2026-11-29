@@ -33,6 +33,7 @@ def result(synthetic, tmp_path_factory):
     wav, meta = synthetic
     cfg = load_config(None, ["asr.backend=mock", "asr.allow_mock=true",
                              "vad.backend=energy", "speaker.backend=mfcc",
+                             "punctuation.name=rule",
                              "enhance.mode=gated"])
     script = load_script(meta["script"])
     out = tmp_path_factory.mktemp("run")

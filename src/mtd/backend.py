@@ -82,6 +82,12 @@ class MTDTranscriber:
         key = (inst.model_path, inst.device_pref, inst.dtype_pref)
         cached = cls._cache.get(key)
         if cached is not None and cached._model is not None:
+            # 复用权重，但不能复用上一请求的窗口、热词与解码设置。
+            for setting in ("window_s", "overlap_s", "max_new_tokens", "hotwords", "prompt", "attn"):
+                setattr(cached, setting, getattr(inst, setting))
+            cached.gen_seconds = 0.0
+            cached.n_splits = 0
+            cached.n_windows = 0
             return cached
         cls._cache[key] = inst
         return inst

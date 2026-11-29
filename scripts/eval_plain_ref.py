@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import hashlib
 import sys
 from collections import Counter
 from pathlib import Path
@@ -195,8 +196,8 @@ def evaluate(
     missed = [ref[i] for i in range(len(ref)) if i not in ref_hit]
     extra = [hyp[j] for j in range(len(hyp)) if j not in hyp_hit]
 
-    cut = max((hyp[j]["end"] for i, j in pairs), default=max(h["end"] for h in hyp))
-    hyp_in = [h for h in hyp if h["start"] <= cut + 1.0]
+    cut = max((hyp[j]["end"] for i, j in pairs), default=max((h["end"] for h in hyp), default=0.0))
+    hyp_in = hyp if cut_end is not None else [h for h in hyp if h["start"] <= cut + 1.0]
     cer_d, cer_n = cer_whole(ref, hyp_in)
 
     # 合并：同一系统句承接 ≥2 行真源，且这些行角色不同 = 把换人处并进了一句
@@ -210,6 +211,10 @@ def evaluate(
     return {
         "run": run_dir.name,
         "ref": ref_path.name,
+        "ref_sha256": hashlib.sha256(ref_path.read_bytes()).hexdigest(),
+        "hyp_sha256": hashlib.sha256((run_dir / "transcript.json").read_bytes()).hexdigest(),
+        "match_min": match_min,
+        "cer_window": "explicit_cut_end" if cut_end is not None else "last_aligned_end_plus_1s",
         "n_ref_lines": len(ref),
         "n_ref_aside": n_aside,
         "n_hyp_utt": len(hyp),
@@ -218,6 +223,9 @@ def evaluate(
         "n_aligned": n,
         "coverage": round(n / max(1, len(ref)), 4),
         "role_acc": round(ok / max(1, n), 4),
+        "role_correct_lines": ok,
+        "correct_reference_coverage": round(ok / max(1, len(ref)), 4),
+        "role_acc_denominator": "matched_reference_lines",
         "n_role_err": n - ok,
         "confusion": {f"{a}->{b}": c for (a, b), c in conf.items()},
         "n_missed_ref": len(missed),

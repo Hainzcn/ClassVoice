@@ -1,0 +1,85 @@
+{
+  "run": "l6_mtd_p1c",
+  "ref": "L6_congcong_标注_简表.txt",
+  "ref_sha256": "bd5a57e4c29d452cd6b7766332caeab53fc2d52a8153750972dea7681679e80a",
+  "hyp_sha256": "e0649d9f66d73e1db2ef4e09920516d4dea859006c73fc2da9bb0e9247b74a55",
+  "match_min": 0.4,
+  "cer_window": "explicit_cut_end",
+  "n_ref_lines": 320,
+  "n_ref_aside": 1,
+  "n_hyp_utt": 335,
+  "cut_end": 2333.0,
+  "n_hyp_dropped": 12,
+  "n_aligned": 272,
+  "coverage": 0.85,
+  "role_acc": 0.9669,
+  "role_correct_lines": 263,
+  "correct_reference_coverage": 0.8219,
+  "role_acc_denominator": "matched_reference_lines",
+  "n_role_err": 9,
+  "confusion": {
+    "teacher->teacher": 169,
+    "student->student": 94,
+    "student->teacher": 7,
+    "teacher->student": 2
+  },
+  "n_missed_ref": 48,
+  "missed_chars": 303,
+  "n_extra_hyp": 94,
+  "extra_chars": 414,
+  "cer": 0.076,
+  "cer_n_char": 4235,
+  "n_merge_turn": 6,
+  "missed_examples": [
+    "老师好",
+    "没有",
+    "孩子们，匆什么意思？请你。",
+    "请你。",
+    "斜斜",
+    "白白"
+  ],
+  "extra_examples": [
+    "上课",
+    "孩子们。",
+    "拿起笔，认认真真的把这两个字写在课题旁边",
+    "拿起笔",
+    "认认这一点。",
+    "请你"
+  ],
+  "role_concatenated": {
+    "teacher": {
+      "ref_chars": 2280,
+      "hyp_chars": 2287,
+      "sub": 71,
+      "del": 56,
+      "ins": 63,
+      "dist": 190,
+      "cpcer": 0.0833,
+      "acc": 0.9167,
+      "recall": 0.9754,
+      "char_prec": 0.9725
+    },
+    "student": {
+      "ref_chars": 1955,
+      "hyp_chars": 1753,
+      "sub": 39,
+      "del": 227,
+      "ins": 25,
+      "dist": 291,
+      "cpcer": 0.1488,
+      "acc": 0.8512,
+      "recall": 0.8839,
+      "char_prec": 0.9857
+    },
+    "overall": {
+      "ref_chars": 4235,
+      "dist": 481,
+      "cpcer": 0.1136,
+      "acc": 0.8864,
+      "recall": 0.9332,
+      "acc_macro": 0.884
+    }
+  },
+  "evaluation_elapsed_s": 19.307,
+  "config_sha256": null
+}

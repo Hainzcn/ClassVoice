@@ -293,6 +293,8 @@ def process_request(
     model: dict | None = None,
     variant: str = "original",
     event_sink=None,
+    pipeline_mode: str = "fast",
+    defer_completion: bool = False,
 ) -> tuple:
     """处理一次上传请求，返回页面所需的全部组件值。
 
@@ -329,7 +331,14 @@ def process_request(
         if event_sink is not None and desc:
             event("progress", "pipeline", desc, value)
 
-    overrides = [f"metrics.teacher_role={teacher_mode}"] + build_model_overrides(model)
+    # 页面归档原录音，保留片头时间才能让逐句回听与字幕坐标一致。
+    overrides = [f"metrics.teacher_role={teacher_mode}", "preprocess.trim_silence=false"] + build_model_overrides(model)
+    if pipeline_mode in ("precise", "enhanced"):
+        filename = "E14_mtd_p2.yaml" if pipeline_mode == "enhanced" else "E13_mtd_p1c.yaml"
+        cfg_path = str(Path(__file__).resolve().parents[2] / "configs" / filename)
+        overrides += ["mtd.align_run=", "mtd.overlap_stats=false"]
+    elif pipeline_mode != "fast":
+        raise ValueError("未知分析模式")
     env_name = stage_ui_key((model or {}).get("api_key"))
     if env_name:
         # 页面填了密钥就让它接管 api_key_env；只覆盖变量名，不碰密钥内容
@@ -373,9 +382,10 @@ def process_request(
     files = [p for p in result.paths.values() if Path(p).exists()]
     tick(1.0, "完成")
     event("export_started", "export", "图表与导出文件已生成", 0.95)
-    event("task_completed", "task", "新分析任务完成", 1.0, level="success",
-          payload={"output_dir": str(result.out_dir),
-                   "optimized_available": bool(result.optimized_utterances)})
+    if not defer_completion:
+        event("task_completed", "task", "新分析任务完成", 1.0, level="success",
+              payload={"output_dir": str(result.out_dir),
+                       "optimized_available": bool(result.optimized_utterances)})
     return (
         _summary_markdown(shown_metrics, result.meta),
         _rows_for_utterances(shown_utterances),

@@ -250,7 +250,7 @@ def test_find_free_port_keeps_preferred_when_free():
 # --------------------------------------------------------------------------- #
 # 端到端：密钥不落盘
 # --------------------------------------------------------------------------- #
-BASE_OVERRIDES = ["asr.backend=mock", "asr.allow_mock=true", "vad.backend=energy",
+BASE_OVERRIDES = ["punctuation.name=rule", "asr.backend=mock", "asr.allow_mock=true", "vad.backend=energy",
                   "speaker.backend=mfcc", "enhance.mode=none", "alignment.enabled=false",
                   "speaker.recluster.enabled=false", "speaker.resegment.enabled=false"]
 

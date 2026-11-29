@@ -59,6 +59,15 @@ def probe(path: str | Path) -> AudioInfo:
     path = Path(path)
     if not path.exists():
         raise AudioError(f"音频文件不存在: {path}")
+    if path.suffix.lower() == ".wav" and shutil.which("ffprobe") is None:
+        # PCM/浮点 WAV 可直接读头与采样；无 FFmpeg 的机器也能跑合成集成测试。
+        try:
+            rate, samples = wavfile.read(str(path), mmap=False)
+            return AudioInfo(str(path), int(rate), len(samples) / float(rate),
+                             1 if samples.ndim == 1 else int(samples.shape[1]),
+                             "wav", int(rate * samples.dtype.itemsize * 8 * (1 if samples.ndim == 1 else samples.shape[1])))
+        except (ValueError, OSError) as exc:
+            raise AudioError(f"WAV 读取失败: {path}") from exc
     cmd = [
         _ffprobe(), "-v", "error", "-select_streams", "a:0",
         "-show_entries", "stream=sample_rate,channels,codec_name,bit_rate:format=duration",
@@ -85,6 +94,16 @@ def probe(path: str | Path) -> AudioInfo:
 
 def decode(path: str | Path, sample_rate: int = 16000) -> np.ndarray:
     """解码为 float32 单通道 [-1, 1]，长度 = duration * sample_rate。"""
+    if Path(path).suffix.lower() == ".wav" and shutil.which("ffmpeg") is None:
+        import math
+        from scipy.signal import resample_poly
+        audio, rate = read_wav(path)
+        if rate != sample_rate:
+            factor = math.gcd(rate, sample_rate)
+            audio = resample_poly(audio, sample_rate // factor, rate // factor)
+        if not audio.size:
+            raise AudioError(f"解码结果为空: {path}")
+        return np.clip(audio, -1., 1.).astype(np.float32)
     cmd = [
         _ffmpeg(), "-nostdin", "-v", "error", "-i", str(path),
         "-vn", "-ac", "1", "-ar", str(int(sample_rate)), "-f", "f32le", "-",
@@ -113,6 +132,8 @@ def read_wav(path: str | Path) -> tuple[np.ndarray, int]:
         data = data.astype(np.float32) / 32768.0
     elif data.dtype == np.int32:
         data = data.astype(np.float32) / 2147483648.0
+    elif data.dtype == np.uint8:
+        data = (data.astype(np.float32) - 128.0) / 128.0
     else:
         data = data.astype(np.float32)
     if data.ndim > 1:

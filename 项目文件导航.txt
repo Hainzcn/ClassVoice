@@ -1,0 +1,84 @@
+﻿E:\7 项目文件导航
+更新日期：2026-11-29
+
+一、最常用的入口
+
+打开工作台：E:\7\start_workbench.bat
+常用网址：http://127.0.0.1:8000
+双击启动脚本后，浏览器会等待服务就绪再打开；若 8000 被占用，以启动窗口显示的地址为准。
+
+当前可编辑报告：E:\7\docs\REPORT_优化版.docx
+当前课程提交 PDF：E:\7\docs\REPORT_优化版.pdf
+功能演示视频：E:\7\demo\课声功能演示.mp4
+显卡电脑复测步骤：E:\7\docs\GPU复测指南.md
+下一步与提交前清单：E:\7\docs\提交前核对.md
+本轮修改及验证记录：E:\7\docs\优化完成记录.md
+老师及新电脑环境与启动说明：E:\7\docs\环境与启动说明.pdf（另有 .docx 和 .txt 版本）
+环境、启动和开发说明：E:\7\README.md
+
+视频约 3 分 40 秒，展示保存结果上的真实操作。课程方案将视频列为可选加分材料。
+当前报告仍需填写真实姓名、学号、教师、分工与贡献、个人体会、AI 使用记录及人工签署；复测后应再更新 Word 并重新导出 PDF。
+
+二、根目录各个子文件夹
+
+src：Python 主程序，包括音频处理、识别、说话人、教学指标、MTD、语义复核和本地 HTTP 接口。
+frontend：网页工程。src 是可编辑的 React/TypeScript 源码；dist 是已经构建、由 Python 提供的网页；node_modules 是前端开发依赖。
+configs：默认参数和各项对照实验配置，base.yaml 是基础配置，E13/E14 对应精细和增强实验配置。
+scripts：可执行辅助脚本，包括环境检查 doctor.py、GPU 实测 gpu_verify.py、启动器 launch_workbench.py、统一评分 benchmark_frozen.py 等。
+tests：自动回归测试代码，验证接口、时间轴、复核保存、配置和算法逻辑等。
+data：原始录音、课堂素材及相关数据，课堂音频主要在 data\lecture。
+annot：人工参考标注与评测参考，包括师生角色、文字及已有时间标注。
+models：已经下载的模型权重和缓存，主要分 hf 与 modelscope 两类；真实推理需要这些文件和对应的软件依赖。
+outputs：每次分析的产物。不同运行独立建目录，包含转写、字幕、角色时间、指标、实际配置等；网页新任务主要保存到 outputs\app。
+reports：评分结果、对照实验统计、报告图表和验证证据。release_benchmark 是本轮四套冻结转写的统一复评；JSON/XML 是可追溯记录。
+docs：正式报告、GPU 指南、提交清单、优化记录及历史研发文档。
+demo：功能演示视频。
+exp_ext：早期 E7 至 E11 等扩展实验的运行产物及日志。
+tools：报告生成、格式转换等辅助工具。
+work：中间音频、调试片段、运行缓存、日志、历史工作区，以及下面列出的备份。它同时含有可保留的重要备份。
+.venv：这台电脑的独立 Python 网页运行环境。迁移到室友电脑时按指南重新建立环境。
+.git：Git 版本历史和工作区元数据。
+.pytest_cache：pytest 测试缓存。
+.workbuddy：先前 WorkBuddy 工具的本地记忆和项目辅助资料。
+
+根目录其他文件：
+requirements-web.txt：浏览页面、人工复核及无模型测试的依赖。
+requirements-inference.txt：真实模型推理的额外依赖；GPU 版 torch/torchaudio 需按显卡与驱动先安装。
+requirements.txt：原工程依赖入口。
+.gitignore：告诉 Git 哪些大文件、模型、缓存、环境或密钥不纳入版本管理。
+tmp_atoms.py：历史临时诊断脚本，用于查看特定 MTD 时间片段。
+
+三、源码备份和原始报告
+
+1. 首轮优化前，被替换文件的原版本：
+E:\7\work\codex_backup_20261129_030925
+内部按原相对路径保留 src、frontend、configs、scripts、tests 和根目录文件；manifest.json 记录修改文件、原始/新版本哈希及新增文件。
+
+2. 最后一次时间轴修正前的已部署版本：
+E:\7\work\codex_backup_20261129_031608
+保留此次修改前的 README、脚本、网页处理函数和验证记录等。
+
+3. 启动器“等待服务就绪再打开浏览器”修正前的文件：
+E:\7\work\startup_fix_backup_20261129_114850\launch_workbench.py
+
+这些是按修改文件逐项保留的备份。完整工程、模型、原始数据和历史输出仍分别位于 E:\7 的对应目录。恢复历史源码应结合 manifest 与具体路径进行。
+
+你提供的桌面原始 Word：
+C:\Users\92011\Desktop\REPORT_v3.docx
+另有原始副本：
+C:\Users\92011\Documents\ChatGPT\数字语音处理期末\tmp\docx\REPORT_v3_original.docx
+docs 中的 REPORT_v2、REPORT_v3、REPORT.md 等属于历史版本；后续修改以 REPORT_优化版.docx 为基础。
+work 中 preopt_backup、env_backup、base57、base_bd9 等属于原工程已有的历史备份或实验工作区，和本轮 codex_backup 分开存放。
+
+四、下一步按什么顺序做
+
+1. 在室友电脑按 GPU复测指南.md 检查显卡、驱动和模型环境；先短片段，再整课，分别验证三种模式并保存真实耗时、显存和结果。
+2. 填写报告身份、分工、贡献比例（合计 100%）、个人体会、AI 工具名称/版本/全项目占比和人工核验签署。
+3. 增加一节没有参与调参的独立课堂，建立双人核验的文字与角色参考。
+4. 补齐真实时间戳，验证分段、提问、话轮、占比和语速的误差；抽查典型失败片段。
+5. 如要论证语义复核的收益，补开关对照，记录改对、误改、耗时和费用。
+6. 请教师或同学试用，记录人工整理耗时与需要修改的工作量。
+7. 把实际新增结果写回 Word，更新目录并重新导出 PDF，再核对演示视频、代码和 README。
+
+本轮的 281 项自动测试、浏览器检查和冻结输出复评已完成；室友电脑的真实 GPU 复测、独立课堂与用户试用尚未完成。
+docs\NEXT_STEPS.md、OPTIMIZATION_LOG.md、PLAN.md、PROGRESS.md 等保留历史研发过程，其中可能出现旧盘符、旧环境和旧测试数量。当前交付与操作优先查看 README、GPU复测指南、提交前核对、优化完成记录。

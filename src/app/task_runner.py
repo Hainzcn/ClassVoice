@@ -49,6 +49,8 @@ def iter_task_events(task_type: str, fn: Callable[[EventSink], Any], *, sink: Ev
     if result.error is not None and bus.snapshot().status != "failed":
         yield bus.emit("task_failed", stage="task", level="error", message=str(result.error),
                        payload={"error_type": type(result.error).__name__}), None
+    elif bus.snapshot().status == "cancelled":
+        return
     elif result.error is None and bus.snapshot().status != "completed":
         yield bus.emit("task_completed", stage="task", level="success", progress=1.0,
                        message="任务完成", payload={}), result.value

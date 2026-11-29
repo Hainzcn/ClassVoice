@@ -339,6 +339,9 @@ def main() -> None:
         "question": {
             "tp": tp, "fp": fp, "fn": fn,
             "precision": round(precision, 4), "recall": round(recall, 4),
+            "f1": round(2 * precision * recall / max(1e-9, precision + recall), 4),
+            "n_predicted_ref_groups": tp + fp,
+            "denominator_note": "P/R 在参考组覆盖配对上计算；n_hyp 是原始系统句数，分母不同",
             "n_ref": sum(1 for g in ref_groups if g["is_question"]),
             "n_hyp": sum(1 for u in utts if u.get("is_question")),
         },

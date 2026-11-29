@@ -94,3 +94,15 @@ frontend/node_modules/
 frontend/dist/
 frontend/tsconfig.tsbuildinfo
 docs/_build/preview/
+
+# 可追溯交付验证
+!reports/release_benchmark/
+!reports/release_benchmark/**
+
+# 本机部署记录、测试日志和交付快照在本地保留
+reports/deployment_*.json
+reports/local_environment.json
+reports/*test-results.xml
+*.log
+*.tsbuildinfo
+/小组进度*/

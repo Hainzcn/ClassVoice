@@ -723,7 +723,12 @@ def compute_metrics(
     # --- 角色推断：多信号加权打分（见 score_speaker_roles 的说明） ---
     role_cfg = cfg.get_path("metrics.teacher_role", "auto")
     role_info: dict = {"method": "disabled", "teacher": None, "students": known_speakers}
-    if role_cfg == "none" or not known_speakers:
+    fixed_teacher = cfg.get_path("metrics.teacher_speaker", None)
+    if fixed_teacher in known_speakers:
+        teacher = fixed_teacher
+        students = [s for s in known_speakers if s != teacher]
+        role_info = {"method": "manual_teacher", "teacher": teacher, "students": students}
+    elif role_cfg == "none" or not known_speakers:
         teacher, students = None, known_speakers
     elif role_cfg == "spk1":
         teacher = "spk1"

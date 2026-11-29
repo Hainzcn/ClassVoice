@@ -54,6 +54,7 @@ _UTT_FIELDS = {
     "overlap_unresolved", "attribution_confidence",
     "decision_source", "needs_review", "semantic_action", "semantic_confidence",
     "semantic_reason", "original", "cleaned",
+    "segment_id",
 }
 
 
@@ -182,6 +183,8 @@ def discover_runs(root: str | Path = "outputs", *, max_depth: int = 3,
     runs: list[RunInfo] = []
     for metrics_path in root.rglob(METRICS_FILE):
         rel_parts = metrics_path.parent.relative_to(root).parts
+        if "asr_source" in rel_parts:
+            continue  # 精细分析的内部字源，不是另一份用户课堂记录
         if len(rel_parts) > max_depth or (rel_parts and rel_parts[0] in skip_dirs):
             continue
         try:

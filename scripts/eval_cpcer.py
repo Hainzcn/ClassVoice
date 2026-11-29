@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import hashlib
 import sys
 from pathlib import Path
 
@@ -70,12 +71,14 @@ def main() -> None:
     pairs = E.align(ref, hyp, 0.4)                      # 只为定课堂时间范围
     n_raw = len(hyp)
     if args.cut_end is None:
-        cut = max(hyp[j]["end"] for _, j in pairs)
+        cut = max((hyp[j]["end"] for _, j in pairs), default=0.0)
         hyp = [h for h in hyp if h["start"] <= cut + 1]  # 剔掉片尾视频旁白
     else:
         cut = float(args.cut_end)
         hyp = [h for h in hyp if h["start"] < cut]
     res = {"run": Path(args.run).name, "ref": Path(args.ref).name, "n_hyp": len(hyp),
+           "ref_sha256": hashlib.sha256(Path(args.ref).read_bytes()).hexdigest(),
+           "hyp_sha256": hashlib.sha256((Path(args.run) / "transcript.json").read_bytes()).hexdigest(),
            "n_hyp_dropped": n_raw - len(hyp), "cut_s": round(cut, 1),
            "cut_mode": "explicit" if args.cut_end is not None else "auto",
            **cpcer(ref, hyp)}

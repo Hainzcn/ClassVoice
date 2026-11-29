@@ -110,6 +110,7 @@ def run_mtd_pipeline(
     progress=None,
     keep_raw: bool = True,
     raw_segments: list | None = None,
+    event_sink=None,
 ):
     """跑一次 MTD 轨道。``limit_s`` 只截前 N 秒（调试/冒烟），时间轴仍是原坐标。"""
     from ..pipeline import PipelineResult  # 延迟导入，避免循环依赖
@@ -121,6 +122,40 @@ def run_mtd_pipeline(
     log = logger or get_logger("csr.mtd", out_dir / "run.log")
     started = time.perf_counter()
     timings: dict[str, float] = {}
+
+    def emit(kind, message, value):
+        if event_sink is not None:
+            event_sink.raise_if_cancelled()
+            event_sink.emit(kind, stage="diarization", message=message, progress=value)
+
+    # 面向任意输入的两遍法：字源必须由当前音频生成；历史实验可显式指定冻结字源。
+    if str(cfg.get_path("mtd.text_backend", "mtd")) == "align" and not cfg.get_path("mtd.align_run"):
+        from ..config import Cfg
+        from ..pipeline import run_pipeline
+        source_cfg = Cfg(cfg.to_dict())
+        source_cfg["mtd"]["enabled"] = False
+        source_cfg["semantic"]["enabled"] = False
+        source_cfg["runtime"]["offload_after_use"] = True
+        source_cfg["preprocess"]["trim_silence"] = False
+        emit("asr_source_started", "精细分析第一步：生成本次音频的文字与时间戳", 0.04)
+        source_dir = out_dir / "asr_source"
+        class SourceEvents:
+            def raise_if_cancelled(self):
+                if event_sink is not None:
+                    event_sink.raise_if_cancelled()
+            def emit(self, kind, **kw):
+                self.raise_if_cancelled()
+                if event_sink is not None:
+                    if kw.get("progress") is not None:
+                        kw["progress"] = .04 + .38 * kw["progress"]
+                    event_sink.emit(f"source_{kind}", **kw)
+        run_pipeline(audio_path, source_cfg, source_dir, logger=log, event_sink=SourceEvents() if event_sink else None)
+        cfg = Cfg(cfg.to_dict())
+        cfg["mtd"]["align_run"] = str(source_dir)
+        # 两遍使用同一原始时间轴，避免静音裁剪造成字源和说话人时间漂移。
+        cfg["preprocess"]["trim_silence"] = False
+        timings["asr_source_s"] = round(time.perf_counter() - started, 3)
+        emit("asr_source_completed", "文字已生成，开始定位说话人边界", 0.48)
 
     sr = int(cfg.get_path("io.sample_rate", 16000))
     with timer() as t:
@@ -156,9 +191,10 @@ def run_mtd_pipeline(
     )
 
     def _cb(done: int, total: int, n_seg: int) -> None:
+        emit("mtd_window_completed", f"说话人分析 {done}/{total} 窗，累计 {n_seg} 段", 0.48 + 0.4 * done / max(1, total))
         log.info("MTD 窗口 %d/%d，累计 %d 段", done, total, n_seg)
         if progress is not None:
-            progress(done / max(1, total), n_seg)
+            progress(0.48 + 0.4 * done / max(1, total), f"说话人分析 {done}/{total} 窗")
 
     if raw_segments is not None:
         raw = list(raw_segments)
@@ -579,6 +615,7 @@ def run_mtd_pipeline(
 
     # ---------------- 产物 ---------------- #
     meta = {
+        "audio": str(audio_path.resolve()),
         "pipeline": "mtd",
         "model": {
             "name": "MOSS-Transcribe-Diarize",
@@ -617,6 +654,7 @@ def run_mtd_pipeline(
             "merge": report.to_dict() if report else {},
         }))
     paths["diarization"] = str(write_rttm(out_dir / "diarization.rttm", turns))
+    paths["config"] = str(write_json(out_dir / "config_used.json", cfg.to_dict()))
     paths["timeline"] = paths.get("timeline") or str(write_json(out_dir / "timeline.json", timeline))
 
     total = time.perf_counter() - started

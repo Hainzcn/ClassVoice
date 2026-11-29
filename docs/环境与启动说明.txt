@@ -1,0 +1,219 @@
+﻿课声环境与启动说明
+
+数字语音处理课程项目  |  Windows 使用与迁移  |  2026 年 11 月 29 日
+
+本说明供教师验收和小组成员使用。当前工程通过浏览器访问本机 Python 服务；配置网页环境后即可查看已有结果、回听、人工复核和导出。重新识别录音还需安装推理依赖并准备模型。
+
+使用目的 | 设备与环境 | 阅读位置
+
+查看已有课堂结果 | 普通 Windows 电脑；Python 和网页依赖 | 第 1、2、4 部分
+
+分析新的课堂录音 | 模型、推理依赖、FFmpeg；精细与增强模式建议 NVIDIA GPU | 第 3、4 部分
+
+复现性能与评分 | 固定输入和参考标注，保存环境与运行记录 | 第 3、4 部分
+
+1 当前电脑快速启动
+
+1. 打开文件资源管理器，在地址栏输入 E:\7 并回车。当前电脑已建立网页运行环境。
+
+2. 双击 start_workbench.bat，等待服务就绪和浏览器自动打开；运行期间保留命令窗口。
+
+3. 通常访问 http://127.0.0.1:8000。若端口占用，启动器会尝试后续端口，以窗口打印的地址为准。
+
+127.0.0.1 表示当前电脑，8000 是服务端口。老师电脑需要先启动自己的工程服务。当前启动器仅供本机访问；跨电脑访问需要另行部署。已有服务运行时可直接打开网址，重复启动可能使用其他端口。
+
+命令行备用入口
+
+在 PowerShell 逐行执行。若工程位于其他目录，只替换第一行路径。
+
+
+
+Set-Location 'E:\7'
+.\.venv\Scripts\python.exe scripts\launch_workbench.py
+
+
+
+首次加载依赖可能较慢，等待窗口出现 Application startup complete。由命令窗口启动的服务可按 Ctrl+C 停止；停止后本地网址暂不可用。
+
+本机已验证网页、回听、人工复核、下载和 281 项无模型测试。当前网页环境未安装 GPU 推理依赖与完整 FFmpeg；新增录音的真实模型推理须按第 3 部分配置。
+
+
+============================================================
+
+
+2 在老师或其他 Windows 电脑配置
+
+先复制工程和所需数据
+
+工程可放在任意盘符，以下统一以 E:\7 为例。保留 src、configs、scripts、frontend\dist、requirements*.txt、start_workbench.bat 和 README.md。
+
+用途 | 需随工程提供的内容
+
+查看与回听 | outputs 中所选运行的完整目录，以及 data\lecture 中对应原录音；新任务已归档的 audio.* 位于运行目录内。
+
+重新识别 | models 中对应模型权重及输入录音。模型路径结构与配置保持一致。
+
+评分与检查 | annot、reports、tests；报告和视频分别在 docs、demo。
+
+在目标电脑重新建立 .venv。迁移包可排除原电脑 .venv、frontend\node_modules、测试缓存及 work 中的临时缓存。使用已提供的 frontend\dist 浏览页面无需安装 Node.js。
+
+安装 Python 和网页依赖
+
+使用 64 位 Python 3.12 环境。可从 Python 官方页面获取 Windows 安装器 [1]；已有其他 Python 时确认版本与依赖兼容。本项目最低版本检查为 3.10，本轮网页验证为 3.12.14。安装依赖时需要联网。
+
+确认 Python 3.12 已安装，并在工程根目录的 PowerShell 依次执行：
+
+
+
+Set-Location 'E:\7'
+py -3.12 --version
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-web.txt
+.\.venv\Scripts\python.exe scripts\doctor.py
+.\.venv\Scripts\python.exe scripts\launch_workbench.py
+
+
+
+若 py 命令不可用，使用已安装 Python 3.12 的 python.exe 完整路径执行 -m venv .venv。后续始终使用工程 .venv\Scripts\python.exe，便于避免多个 Python 环境混用。上述命令无需执行 Activate.ps1。
+
+首次启动成功的标志
+
+页面显示“本地服务已连接”，课堂记录可打开，转写和指标可见。页面提示“推理依赖待配置”时仍可查看历史结果；首次打开的记录数量取决于复制的 outputs 内容。之后双击 start_workbench.bat 即可启动。
+
+
+============================================================
+
+
+3 配置新录音分析和 GPU 复测
+
+本部分供需要重新运行模型的电脑使用。先完成第 2 部分；仅浏览已有结果可直接进入第 4 部分。三种分析模式和最终完整耗时需在实际显卡电脑分别验证。
+
+1. 检查显卡。NVIDIA 电脑可在 PowerShell 执行 nvidia-smi，确认驱动可识别显卡并记录型号、显存。当前复测脚本以 CUDA GPU 为验收条件。
+
+2. 安装匹配的 PyTorch 和 torchaudio。按 PyTorch 官方安装选择器 [2] 选择 Windows、Pip、Python 和与驱动兼容的 CUDA 构建。把生成命令开头的 pip 或 pip3 替换为 .\.venv\Scripts\python.exe -m pip，保留 install 及其后所有参数，然后执行。
+
+先完成官方安装命令，再确认 CUDA 可用：
+
+
+
+.\.venv\Scripts\python.exe -c "import torch; print(torch.cuda.is_available())"
+
+
+
+3. 安装项目推理依赖。模型依赖版本以 requirements-inference.txt 为准；该文件不会代替你选择 GPU 版 torch 与 torchaudio。
+
+
+
+.\.venv\Scripts\python.exe -m pip install -r requirements-inference.txt
+
+
+
+4. 安装完整 FFmpeg。通过官方页面 [3] 提供的 Windows 构建获取程序，将包含 ffmpeg.exe、ffprobe.exe 的 bin 目录加入 PATH，重新打开 PowerShell。
+
+
+
+ffmpeg -version
+ffprobe -version
+
+
+
+5. 准备模型并检查环境。快速模式使用 FSMN、CAM++、Paraformer 等；精细模式另需 MTD；增强模式另需 Qwen3、ForcedAligner、Nemotron。启动器设置项目内 ModelScope 缓存。
+
+
+
+.\.venv\Scripts\python.exe scripts\doctor.py --gpu --out reports\gpu_environment.json
+
+
+
+6. 先用 30 至 60 秒真实录音试运行，再测整课。网页可选择快速、精细或增强；正式记录性能时使用 scripts\gpu_verify.py，具体三模式命令见同目录 GPU复测指南.md。
+
+验收脚本保存 environment.json、gpu_verification.json、实际配置、转写与指标，并记录输入哈希、完整耗时、RTF、进程显存峰值及失败状态。每次指定新的空输出目录；失败后保留记录并换目录重试。
+
+语义复核默认关闭。使用该可选功能时，在页面填写自己的兼容接口、模型和密钥；启用后转写会发送至所配置的服务。声学模式不要求填写大模型密钥。
+
+
+============================================================
+
+
+4 功能验收与结果位置
+
+建议老师按这个顺序查看
+
+1. 进入“课堂记录”，选择已保存的课堂。可以按运行名称搜索，必要时切换到包含调试与对照实验的范围。
+
+2. 检查教师占比、提问候选、语速和话轮；点击语句时间或时间轴回听，再用关键词与角色筛选。
+
+3. 选择一句修改文字、已有说话人或起止时间，点击“保存复核”。系统生成独立人工版并重新计算指标，原始版保留。验收时可使用专门复制的演示运行，保留冻结评分输入。
+
+4. 在原始版、语义版和人工版之间切换；查看“问答互动”和“导出结果”，下载字幕、表格或 JSON。
+
+5. 具备推理环境时，进入“新建分析”，上传录音并选择模式。等待完成后，在课堂记录查看新结果。取消为合作式取消，正在执行的模型调用可能需要返回后才结束。
+
+文件保存位置
+
+位置或文件 | 内容
+
+outputs\app\运行名 | 网页新分析的录音归档、转写、指标和实际配置。
+
+transcript.json / .srt / .txt | 原始分析结果；逐句表格见 utterances.csv。
+
+transcript_manual.* | 人工复核版；配套 metrics_manual.json 和 manual_review_log.json。
+
+transcript_optimized.* | 已运行可选语义复核后保存的语义版。
+
+reports\release_benchmark | 冻结输出的统一重新评分、参考和输出哈希。
+
+运行工程检查
+
+在项目根目录执行以下命令。测试不下载模型；冻结复评需要保留对应 outputs 与 annot。测试通过验证实现行为，真实识别质量由录音与独立人工参考评估。
+
+
+
+.\.venv\Scripts\python.exe -m pytest tests -q
+.\.venv\Scripts\python.exe scripts\benchmark_frozen.py --project .
+
+
+
+复评默认使用 L6 的四套冻结输出、320 行参考和句起点小于 2333 秒的窗口。更换课堂时，参数需指定相应的参考标注 --ref、运行目录 --runs 和截取终点 --cut-end。新复测建议通过 --out 保存到新评分目录。
+
+
+============================================================
+
+
+5 常见问题与交付核对
+
+现象 | 处理方式
+
+网页拒绝连接 | 先启动脚本并保留命令窗口；等待启动完成，确认使用窗口显示的端口。
+
+8000 打不开而脚本已运行 | 检查是否自动选择了 8001 等端口。网址以启动窗口为准。
+
+Python 版本不符或缺包 | 确认使用 .venv\Scripts\python.exe，并通过同一解释器重新安装网页依赖文件。
+
+历史记录为空 | 确认对应 outputs 运行目录已复制，包含 metrics.json 和 transcript.json；检查记录范围筛选。
+
+回听提示没有音频 | 确认运行目录有归档 audio.*，或 data\lecture 下有元信息记录的同名原录音。部分旧实验未记录音频路径，需单独核实来源。
+
+CUDA 不可用或显存不足 | 按官方选择器检查驱动与 PyTorch。先测试短片段；保存失败记录，核对模式所需权重和显卡容量。
+
+无法解码 MP3 或 M4A | 确认 ffmpeg 和 ffprobe 均可在新打开的终端执行。普通 WAV 的回退读取不替代完整解码依赖。
+
+提交和迁移时核对
+
+提交报告 PDF、完整代码与 README；演示视频为课程方案列出的可选加分材料。建议随附本说明、可打开的历史结果及对应录音，便于老师在普通电脑验收。模型文件按实际复现需要随包提供或明确获取方式。
+
+本工程当前采用本机访问。教师在自己的电脑运行后，使用自己的 127.0.0.1 地址；仅发送你电脑的环回网址不能形成远程访问。局域网或公网版本需另行部署。
+
+正式报告见 docs\REPORT_优化版.docx 与 .pdf；视频见 demo\课声功能演示.mp4；待办见 docs\提交前核对.md；改动记录见 docs\优化完成记录.md。填写真实个人信息，并在 GPU 复测后同步更新 Word 和 PDF。
+
+官方安装参考
+
+[1] Python 3.12 Windows 安装器 https://www.python.org/downloads/release/python-31210/
+
+Python 虚拟环境说明 https://docs.python.org/3.12/library/venv.html
+
+[2] PyTorch 安装选择器 https://pytorch.org/get-started/locally/
+
+[3] FFmpeg 下载与 Windows 构建入口 https://ffmpeg.org/download.html
+
+FunASR 官方环境说明 https://github.com/modelscope/FunASR/blob/main/docs/installation/installation.md

@@ -1,242 +1,91 @@
-import { useEffect, useRef, useState } from 'react'
-import { Activity, ArrowUpRight, BrainCircuit, CheckCircle2, ChevronDown, Clock3, FileAudio, History, RefreshCw, Settings2, UploadCloud, X, XCircle } from 'lucide-react'
-import { api, Event, Run, Task } from './api'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Activity, ArrowDownToLine, ArrowRight, AudioLines, Check, CheckCircle2, ChevronRight, Clock3, FileAudio, FolderOpen, Headphones, LayoutDashboard, LoaderCircle, MessageCircle, Mic2, Pause, Play, Plus, RefreshCw, Save, Search, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, UploadCloud, X, XCircle } from 'lucide-react'
+import { api, terminal, type Event, type Model, type Run, type RunData, type Task, type Utterance } from './api'
 
-type Model = { enabled: boolean; provider: string; base_url: string; model: string; api_key: string; effort: string; first_pass: boolean; second_pass: boolean; auto_apply: number; correction_strength: string }
-type View = 'new' | 'history' | 'settings' | 'llm'
+const time = (seconds: number) => { const s = Math.max(0, Math.floor(seconds || 0)); return `${Math.floor(s / 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}` }
+const pct = (value: number | undefined) => value == null ? '—' : `${(value * 100).toFixed(1)}%`
+const defaults: Model = { enabled: false, provider: 'openai_compatible', base_url: '', model: '', api_key: '', effort: 'off', first_pass: true, second_pass: true, auto_apply: .88, correction_strength: 'conservative' }
+const labels: Record<string, string> = { queued: '等待中', validating: '检查配置', preparing: '准备音频', acoustic_processing: '分析中', llm_processing: '语义复核', exporting: '整理结果', completed: '已完成', failed: '处理失败', cancelled: '已停止' }
+const speakerName = (speaker: string, teacher: string) => speaker === 'unknown' ? '未确定' : speaker === teacher ? '教师' : `学生 · ${speaker}`
+type View = 'home' | 'new' | 'history' | 'settings'
 
-const defaultModel: Model = { enabled: false, provider: 'mock', base_url: 'https://api.openai.com/v1', model: 'mock-semantic-v1', api_key: '', effort: 'off', first_pass: true, second_pass: true, auto_apply: .75, correction_strength: 'balanced' }
-const strategyCopy: Record<string, { label: string; hint: string; preview: string }> = {
-  conservative: { label: '保守修复', hint: '只处理明确的识别错误，尽量保持原始句式与说话人的表达。', preview: '明确错误 → 保留原意' },
-  balanced: { label: '均衡修复', hint: '在保持原意的前提下修正错词、断句和明显的上下文问题。', preview: '错词与断句 → 保留原意' },
-  aggressive: { label: '积极修复', hint: '结合上下文处理低置信句，让转写更连贯；较大的改动会保留在复核记录中。', preview: '上下文修复 → 低置信句复核' },
-  maximal: { label: '三阶段深度修复', hint: '分三阶段完成文字纠错、断句重组和说话人重分配，适合需要完整整理的课堂记录。', preview: '文字纠错 → 断句重组 → 说话人重分配' },
-}
-const stageLabel: Record<string, string> = { task: '任务', config: '配置', input: '输入', pipeline: '流水线', preprocess: '预处理', diarization: '说话人', asr: '识别', llm: 'LLM 优化', export: '导出' }
-const fmtTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
-const speakerPalette = ['#b8f36a', '#7fd1ff', '#ffb86b', '#c9a2ff', '#6ee7c7', '#ff8fa3', '#e8c552', '#9db4ff', '#ff9e6b', '#8fe0b0']
-const speakerDisplayMap = (utterances: any[]) => {
-  const map = new Map<string, string>()
-  const ordered: string[] = []
-  utterances.forEach(u => {
-    const raw = String(u.speaker ?? u.speakers?.[0] ?? 'unknown')
-    if (!map.has(raw)) { map.set(raw, ''); ordered.push(raw) }
-  })
-  if (map.has('unknown')) map.set('unknown', '未确定')
-  const numeric = ordered.filter(s => /^spk\d+$/i.test(s)).sort((a, b) => Number(a.slice(3)) - Number(b.slice(3)))
-  const used = new Set<string>()
-  numeric.forEach(raw => { const label = raw.toLowerCase(); map.set(raw, label); used.add(label) })
-  let next = 1
-  ordered.forEach(raw => {
-    if (map.get(raw)) return
-    while (used.has(`spk${next}`)) next += 1
-    map.set(raw, `spk${next}`); used.add(`spk${next}`); next += 1
-  })
-  return map
-}
-const summaryOrder = ['total_duration_s', 'speech_duration_s', 'speech_ratio', 'n_utterances', 'n_speakers', 'teacher_talk_ratio_of_speech', 'student_talk_ratio_of_speech', 'questions_total', 'turn_switches']
-const summaryLabels: Record<string, string> = {
-  total_duration_s: '总时长',
-  speech_duration_s: '语音时长',
-  speech_ratio: '语音占比',
-  n_utterances: '语句数',
-  n_speakers: '说话人数',
-  teacher: '教师',
-  students: '学生',
-  teacher_talk_ratio_of_speech: '教师话语占比',
-  student_talk_ratio_of_speech: '学生话语占比',
-  teacher_speaking_rate_cpm: '教师语速',
-  questions_total: '提问总数',
-  questions_effective: '有效提问',
-  self_questions: '自问自答',
-  teacher_questions: '教师提问',
-  questions_per_min: '每分钟提问',
-  turn_switches: '话轮切换',
-  student_turns: '学生话轮',
-  mean_response_latency_s: '平均应答间隔',
-  mean_confidence: '平均置信度',
-  low_confidence_ratio: '低置信占比',
-  speaker_conf_mean: '说话人置信均值',
-  low_speaker_conf_ratio: '低说话人置信占比',
-}
-const metricValue = (key: string, value: unknown) => {
-  if (value === null || value === undefined) return '—'
-  if (typeof value !== 'number') return String(value)
-  if (key.endsWith('_s')) return fmtTime(value)
-  if (key.includes('ratio')) return `${(value * 100).toFixed(1)}%`
-  if (key.endsWith('confidence') || key.endsWith('conf_mean')) return `${(value * 100).toFixed(1)}%`
-  return Number.isInteger(value) ? String(value) : String(Math.round(value * 100) / 100)
-}
-const eventIcon = (e: Event) => e.level === 'error' ? <XCircle size={16}/> : e.level === 'success' ? <CheckCircle2 size={16}/> : <Activity size={16}/>
-const llmCalls = (events: Event[]) => {
-  const map = new Map<string, { started?: Event; completed?: Event }>()
-  for (const event of events.filter(e => e.stage === 'llm' && (e.kind.includes('call_started') || e.kind.includes('call_completed')))) {
-    const key = `${event.payload.pass ?? ''}-${event.payload.call_index ?? event.seq}`
-    const item = map.get(key) ?? {}
-    if (event.kind.includes('call_started')) item.started = event
-    else item.completed = event
-    map.set(key, item)
-  }
-  return [...map.values()].sort((a, b) => Number(a.started?.payload.pass ?? a.completed?.payload.pass ?? 0) - Number(b.started?.payload.pass ?? b.completed?.payload.pass ?? 0) || Number(a.started?.payload.call_index ?? a.completed?.payload.call_index ?? 0) - Number(b.started?.payload.call_index ?? b.completed?.payload.call_index ?? 0))
+function ModelSettings({ model, setModel }: { model: Model; setModel: (v: Model) => void }) {
+  const [message, setMessage] = useState(''); const [available, setAvailable] = useState<string[]>([]); const [loading, setLoading] = useState(false)
+  const update = (patch: Partial<Model>) => setModel({ ...model, ...patch })
+  const load = async () => { setLoading(true); try { const r = await api.models(model); setAvailable(r.models); setMessage(`已连接，可选择 ${r.models.length} 个模型`) } catch (e) { setMessage(String(e)) } finally { setLoading(false) } }
+  return <section className="settings-page card"><div className="section-heading"><div><span className="eyebrow">可选功能</span><h2>语义复核设置</h2><p>先完成声学分析，再用上下文辅助检查。原始转写始终保留。</p></div><Sparkles size={25}/></div>
+    <label className="switch-row"><span><strong>新分析后启用语义复核</strong><small>精细模式请在分析完成后单独复核。密钥仅保存在当前页面内存。</small></span><input aria-label="启用语义复核" type="checkbox" checked={model.enabled} onChange={e => update({ enabled: e.target.checked })}/></label>
+    <div className="form-grid"><label>接口地址<input placeholder="https://服务商地址/v1" value={model.base_url} onChange={e => update({ base_url: e.target.value })}/></label><label>API Key<input type="password" autoComplete="off" value={model.api_key} onChange={e => update({ api_key: e.target.value })} placeholder="输入后仅用于本次会话"/></label>
+    <label>模型名称<input list="model-list" value={model.model} placeholder="输入模型名称" onChange={e => update({ model: e.target.value })}/><datalist id="model-list">{available.map(m => <option key={m} value={m}/>)}</datalist></label><label>校正策略<select value={model.correction_strength} onChange={e => update({ correction_strength: e.target.value })}><option value="conservative">保守复核</option><option value="balanced">均衡复核</option><option value="aggressive">积极复核</option><option value="maximal">三阶段整理</option></select></label>
+    <label>自动采纳阈值<input type="number" min="0" max="1" step="0.01" value={model.auto_apply} onChange={e => update({ auto_apply: Number(e.target.value) })}/></label><label>思考强度<select value={model.effort} onChange={e => update({ effort: e.target.value })}>{['off','low','medium','high'].map(v => <option key={v} value={v}>{v === 'off' ? '关闭' : v}</option>)}</select></label></div>
+    <div className="inline-actions"><button className="button secondary" onClick={load} disabled={loading || !model.api_key || !model.base_url}>{loading ? <LoaderCircle className="spin" size={16}/> : <RefreshCw size={16}/>} 检查连接并读取模型</button><span className="helper" role="status">{message}</span></div>
+    <p className="definition">保守策略优先保留原文；三阶段整理可能修改文字。所有模型建议都需核验，不能作为人工参考标注。</p></section>
 }
 
-function LlmCard({ events, task, onClose }: { events: Event[]; task?: Task | null; onClose?: () => void }) {
-  const calls = llmCalls(events)
-  const completed = calls.filter(c => c.completed)
-  const maximal = calls.filter(e => e.completed?.payload.phase).length
-  const p1 = calls.filter(e => !e.completed?.payload.phase && e.completed?.payload.pass === 1).length
-  const p2 = calls.filter(e => !e.completed?.payload.phase && e.completed?.payload.pass === 2).length
-  const metadata = [...events].reverse().find(e => e.payload.provider || e.payload.model)
-  const last = completed[completed.length - 1]?.completed
-  const failure = [...events].reverse().find(e => e.kind === 'task_failed' || e.kind === 'semantic_failed')
-  const started = events.some(e => e.stage === 'llm' && (e.kind === 'semantic_started' || e.kind.endsWith('_started')))
-  const status = failure ? '调用失败' : task?.status === 'cancelled' ? '已停止' : task?.status === 'completed' ? '已完成' : calls.some(c => c.started && !c.completed) ? '调用中' : calls.length ? '调用中' : started ? '已进入 LLM 阶段' : '等待调用'
-  const provider = metadata?.payload.provider ?? '—'; const model = metadata?.payload.model ?? '—'
-  const compactRounds = maximal ? `极致三阶段 ${maximal} 次` : `${p1 ? `第一轮 ${p1} 次` : '第一轮未完成'}${p2 ? ` / 第二轮 ${p2} 次` : ''}`
-  return <section className={`panel llm-card ${failure ? 'llm-failed' : ''}`}><div className="panel-title"><BrainCircuit size={18}/> LLM 调用信息 <span className="llm-state">{status}</span>{onClose && <button className="pop-close" onClick={onClose} aria-label="关闭"><X size={14}/></button>}</div><div className="llm-compact">模型：{String(model)} · 阶段：{compactRounds} · 状态：{status}</div><div className="call-strip">{failure ? `失败：${failure.message}` : last ? `最近：${last.message}` : events.length ? `当前：${events[events.length - 1].message}` : '等待任务事件…'}</div>{calls.map(({ started, completed: call }) => { const item = call ?? started!; const phase = item.payload.phase ? `极致·${String(item.payload.phase)}` : `第 ${String(item.payload.pass)} 轮`; return <details className="llm-call-detail" key={`${item.task_id}-${item.seq}`} open={!call}><summary>{phase} · 调用 {String(item.payload.call_index)}/{String(item.payload.total_calls)} · {call ? call.message : '请求已发送，等待返回…'}</summary><div className="wire-block"><h4>发送</h4><pre>{JSON.stringify((call ?? started)?.payload.request ?? {}, null, 2)}</pre><h4>LLM 返回</h4><pre>{call ? JSON.stringify(call.payload.response ?? {}, null, 2) : '等待模型返回…'}</pre></div></details> })}</section>
+function TaskPanel({ task, events, stop }: { task: Task | null; events: Event[]; stop: () => void }) {
+  if (!task) return null
+  return <section className="card task-panel" aria-live="polite"><div className="section-heading"><div><span className="eyebrow">处理进度</span><h3>{labels[task.status] ?? task.status}</h3></div><strong>{Math.round((task.progress ?? 0) * 100)}<small>%</small></strong></div><div className="progress-track"><span style={{ width: `${(task.progress ?? 0) * 100}%` }}/></div><p>{task.message || '任务正在准备'}</p>{!terminal(task) && <button className="text-button danger" onClick={stop}><XCircle size={15}/>停止任务</button>}
+    <details className="event-details"><summary>查看处理记录 <span>{events.length} 条</span></summary><div className="event-log">{events.map(e => <div className={`event ${e.level}`} key={e.seq}><time>{new Date(e.timestamp).toLocaleTimeString('zh-CN', { hour12: false })}</time><span>{e.message}</span></div>)}</div></details></section>
 }
 
-function Timeline({ events }: { events: Event[] }) {
-  return <section className="panel timeline"><div className="panel-title"><Activity size={18}/> 任务事件流 <span className="muted">{events.length} 条</span></div><div className="event-list">{events.slice(-30).map(e => <div className={`event ${e.level}`} key={`${e.task_id}-${e.seq}`}><span className="event-icon">{eventIcon(e)}</span><time>{e.timestamp.slice(11, 19)}</time><span className="stage">{stageLabel[e.stage] ?? e.stage}</span><span>{e.message}</span></div>)}</div></section>
+function Result({ data, selected, reload, notify }: { data: RunData; selected: Run; reload: (variant: string) => void; notify: (m: string) => void }) {
+  const [tab, setTab] = useState('transcript'); const [query, setQuery] = useState(''); const [filter, setFilter] = useState('all'); const [reviewOnly, setReviewOnly] = useState(false)
+  const [current, setCurrent] = useState(0); const [playing, setPlaying] = useState(false); const [drafts, setDrafts] = useState<Record<number, Utterance>>({}); const [editing, setEditing] = useState<number | null>(null); const [saving, setSaving] = useState(false)
+  const audio = useRef<HTMLAudioElement>(null); const stopAt = useRef<number | null>(null); const teacher = String(data.summary.teacher ?? '')
+  useEffect(() => { setDrafts({}); setEditing(null); setQuery(''); setFilter('all'); setCurrent(0); setPlaying(false) }, [data.id, data.variant, data.revision])
+  useEffect(() => { const warn = (e: BeforeUnloadEvent) => { if (Object.keys(drafts).length) { e.preventDefault(); e.returnValue = '' } }; window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn) }, [drafts])
+  const rows = data.utterances.map(u => drafts[u.index] ?? u)
+  const speakers = [...new Set(rows.map(u => u.speaker))]
+  const visible = rows.filter(u => (filter === 'all' || u.speaker === filter) && (!query || u.text.includes(query)) && (!reviewOnly || u.needs_review || u.speaker === 'unknown'))
+  const pending = Object.keys(drafts).length
+  const seek = (u: Utterance) => { if (!audio.current) return; audio.current.currentTime = u.start; stopAt.current = u.end; void audio.current.play().catch(e => notify(`无法播放：${String(e)}`)) }
+  const patch = (u: Utterance, key: string, value: string | number) => setDrafts(prev => ({ ...prev, [u.index]: { ...(prev[u.index] ?? u), [key]: value } }))
+  const save = async () => { setSaving(true); try { const r = await api.save(data.id, { base_variant: data.variant, revision: data.revision, changes: Object.values(drafts).map(({ index, start, end, speaker, text }) => ({ index, start, end, speaker, text })) }); notify(`已保存 ${r.saved} 处复核，指标已重新计算`); setDrafts({}); reload('manual') } catch (e) { notify(String(e)) } finally { setSaving(false) } }
+  const summary = data.summary; const total = Number(summary.total_duration_s || selected.duration_s)
+  return <>
+    <div className="result-heading"><div><span className="eyebrow">课堂分析结果</span><h2>{selected.lesson} <span className="file-tag">{time(total)}</span></h2><p>{data.utterances.length} 条转写 · {data.variant === 'manual' ? '人工复核版' : data.variant === 'optimized' ? '语义优化版' : '原始分析版'} · 发声标签不代表实际学生人数</p></div><div className="version-control" aria-label="结果版本">{[['original','原始版',true], ['optimized','语义版',selected.has_optimized], ['manual','人工版',selected.has_manual]].map(([v,l,enabled]) => <button key={String(v)} className={data.variant === v ? 'active' : ''} disabled={!enabled} onClick={() => { if (!pending || window.confirm('尚有未保存修改，确定切换版本吗？')) reload(String(v)) }}>{l}</button>)}</div></div>
+    <div className="stats-grid"><div><span><Mic2 size={15}/>教师话语占比</span><strong>{pct(summary.teacher_talk_ratio_of_speech)}</strong><small>占有效发声时长</small></div><div><span><MessageCircle size={15}/>教师提问候选</span><strong>{summary.teacher_questions ?? '—'}<em>次</em></strong><small>基于规则，需人工复核</small></div><div><span><Activity size={15}/>教师语速</span><strong>{Math.round(summary.teacher_speaking_rate_cpm ?? 0)}<em>字/分</em></strong><small>按教师发声时间计算</small></div><div><span><RefreshCw size={15}/>话轮切换</span><strong>{summary.turn_switches ?? '—'}<em>次</em></strong><small>相邻语句的角色变化</small></div></div>
+    <section className="card audio-card"><div className="audio-title"><div className="audio-symbol"><Headphones size={21}/></div><div><strong>回到课堂现场</strong><span>{data.has_audio ? '点击语句或时间轴，回听对应片段' : '未找到对应音频，请放入 data/lecture 后刷新'}</span></div><span className="audio-position">{time(current)} <i>/ {time(total)}</i></span></div>
+    {data.has_audio && <><audio ref={audio} controls preload="metadata" src={api.audio(data.id)} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onTimeUpdate={() => { const a = audio.current!; setCurrent(a.currentTime); if (stopAt.current !== null && a.currentTime >= stopAt.current) { a.pause(); stopAt.current = null } }}/><div className="speaker-timeline" aria-label="说话人时间轴">{data.utterances.map(u => <button key={u.index} title={`${time(u.start)} ${speakerName(u.speaker, teacher)}：${u.text}`} aria-label={`回听 ${time(u.start)}`} className={u.speaker === teacher ? 'teacher' : u.speaker === 'unknown' ? 'unknown' : 'student'} style={{ left: `${u.start / total * 100}%`, width: `${Math.max(.15, (u.end - u.start) / total * 100)}%` }} onClick={() => seek(u)}/>)}<span className="playhead" style={{ left: `${current / total * 100}%` }}/></div><div className="timeline-legend"><span><i className="teacher"/>教师</span><span><i className="student"/>学生</span><span>时间轴按实际分段绘制</span></div></>}
+    </section>
+    <section className="card workbench"><div className="workbench-top"><div className="tabs">{[['transcript','逐句转写'],['questions','问答互动'],['downloads','导出结果']].map(([key,label]) => <button key={key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>{label}{key === 'transcript' && <span>{rows.length}</span>}</button>)}</div>{pending > 0 && <button className="button primary small" onClick={save} disabled={saving}>{saving ? <LoaderCircle className="spin" size={15}/> : <Save size={15}/>}保存 {pending} 处复核</button>}</div>
+    {tab === 'transcript' && <><div className="transcript-tools"><label className="search-field"><Search size={16}/><input aria-label="搜索转写内容" placeholder="搜索课堂内容…" value={query} onChange={e => setQuery(e.target.value)}/></label><select aria-label="筛选角色" value={filter} onChange={e => setFilter(e.target.value)}><option value="all">全部角色</option>{speakers.map(s => <option key={s} value={s}>{speakerName(s, teacher)}</option>)}</select><label className="check-label"><input type="checkbox" checked={reviewOnly} onChange={e => setReviewOnly(e.target.checked)}/>只看待复核</label><span className="helper">{visible.length} 条</span></div>
+    <div className="transcript-list">{visible.length === 0 && <div className="empty small-empty"><Search/><h3>没有匹配的语句</h3><p>试试其他关键词或角色。</p></div>}{visible.map(u => { const active = current >= u.start && current <= u.end && playing; return <article key={u.index} className={`utterance ${active ? 'playing' : ''} ${drafts[u.index] ? 'changed' : ''}`}><button className="timestamp" disabled={!data.has_audio} onClick={() => seek(u)} aria-label={`播放第 ${u.index + 1} 句`}>{active ? <Pause size={13}/> : <Play size={13}/>} {time(u.start)}</button><span className={`role ${u.speaker === teacher ? 'teacher' : u.speaker === 'unknown' ? 'unknown' : 'student'}`}>{speakerName(u.speaker, teacher)}</span><div className="utterance-content">{editing === u.index ? <><textarea aria-label="修改转写文本" value={u.text} onChange={e => patch(u, 'text', e.target.value)}/><div className="edit-controls"><label>角色<select value={u.speaker} onChange={e => patch(u, 'speaker', e.target.value)}>{[...new Set([...speakers, 'unknown'])].map(s => <option key={s} value={s}>{speakerName(s, teacher)}</option>)}</select></label><label>开始秒<input type="number" min="0" step="0.1" value={u.start} onChange={e => patch(u, 'start', Number(e.target.value))}/></label><label>结束秒<input type="number" min="0" step="0.1" value={u.end} onChange={e => patch(u, 'end', Number(e.target.value))}/></label><button className="button secondary small" onClick={() => setEditing(null)}><Check size={14}/>完成编辑</button></div></> : <p onClick={() => seek(u)}>{u.text}</p>}{u.needs_review && <span className="review-badge">待复核</span>}{u.decision_source === 'manual' && <span className="manual-badge"><Check size={11}/>人工已核</span>}</div><button className="edit-button" onClick={() => setEditing(editing === u.index ? null : u.index)} aria-label={`编辑第 ${u.index + 1} 句`}><SlidersHorizontal size={15}/></button></article> })}</div><div className="workbench-foot"><ShieldCheck size={14}/>人工修改另存为复核版，保留原始转写和修改记录。{pending > 0 && <button className="text-button" onClick={() => { if (window.confirm('确定放弃当前未保存的修改？')) { setDrafts({}); setEditing(null) } }}>放弃修改</button>}</div></>}
+    {tab === 'questions' && <div className="question-list"><p className="definition">下列为规则生成的问答候选：在教师提问后 20 秒内寻找学生发言，遇到下一次教师提问停止搜索。未匹配不等于无人回答。</p>{data.interactions.length === 0 && <div className="empty small-empty"><MessageCircle/><h3>暂未检测到教师提问</h3><p>可回听转写，核查提问文本与角色标签。</p></div>}{data.interactions.map(({ question, answer, latency_s }) => <article className="question-pair" key={question.index}><div><span className="role teacher">教师提问</span><button className="text-button" disabled={!data.has_audio} onClick={() => seek(question)}><Play size={12}/>{time(question.start)}</button></div><p>{question.text}</p>{answer ? <div className="answer"><MessageCircle size={16}/><div><small>学生应答候选 · 间隔 {latency_s} 秒</small><p>{answer.text}</p></div><button className="icon-button" aria-label="回听学生应答" onClick={() => seek(answer)} disabled={!data.has_audio}><Play size={15}/></button></div> : <span className="helper">未匹配到学生应答，建议回听核查</span>}</article>)}</div>}
+    {tab === 'downloads' && <div className="download-grid">{data.files.map(name => <a className="download-item" key={name} href={api.download(data.id, name)} download><FileAudio size={20}/><span><strong>{name}</strong><small>{name.includes('manual') ? '人工复核产物' : name.includes('optimized') ? '语义优化产物' : '原始分析产物'}</small></span><ArrowDownToLine size={16}/></a>)}</div>}
+    </section><p className="result-note">统计用于课堂复盘，不直接评价教学质量。角色归属、齐读和短应答的误差会传递至指标。</p>
+  </>
 }
-
-function LlmWorkPage({ events, task }: { events: Event[]; task: Task | null }) {
-  const calls = llmCalls(events)
-  const failure = [...events].reverse().find(e => e.kind === 'task_failed' || e.kind === 'semantic_failed')
-  const lastMeta = [...events].reverse().find(e => e.payload.model || e.payload.provider)
-  return <section className="llm-work-page"><div className="llm-work-summary panel"><div><small>当前任务</small><strong>{task?.task_type === 'historical_optimization' ? '历史结果优化' : task?.task_type === 'new_analysis' ? '新分析' : '尚未启动'}</strong></div><div><small>状态</small><strong className={failure || task?.status === 'cancelled' ? 'danger-text' : ''}>{failure ? '调用失败' : task?.status === 'cancelled' ? '已停止' : task?.status ?? '等待中'}</strong></div><div><small>模型</small><strong>{String(lastMeta?.payload.model ?? '—')}</strong></div><div><small>事件</small><strong>{events.length} 条</strong></div></div>{failure && <div className="error-banner"><XCircle size={17}/> {failure.message}</div>}<div className="llm-work-layout"><div className="panel llm-call-list"><div className="panel-title"><BrainCircuit size={18}/> 调用列表 <span className="muted">实时更新</span></div>{calls.length === 0 ? <div className="llm-empty">{events.length ? '已进入任务流程，等待模型调用或正在处理失败。' : '等待任务开始…'}</div> : calls.map(({ started, completed: call }, index) => { const item = call ?? started!; return <details className="llm-call-detail work-call" open={!call || index === calls.length - 1} key={`${item.task_id}-${item.seq}`}><summary><span className={`call-badge round-${Math.min(Number(item.payload.pass) || 1, 3)}`}>第 {String(item.payload.pass)} 轮</span><span>调用 {String(item.payload.call_index)}/{String(item.payload.total_calls)}</span><span className="muted">{call ? call.message : '请求已发送，等待返回…'}</span></summary><div className="wire-stack"><div className="wire-panel"><h4>发送</h4><div className="wire-label">System</div><pre>{String((item.payload.request as any)?.system ?? '未记录')}</pre><div className="wire-label">User</div><pre>{String((item.payload.request as any)?.user ?? '未记录')}</pre></div><div className="wire-panel"><h4>返回</h4><pre>{call ? JSON.stringify(call.payload.response ?? {}, null, 2) : '等待模型返回…'}</pre></div></div></details> })}</div><div className="llm-side"><LlmCard events={events} task={task}/><Timeline events={events}/></div></div></section>
-}
-
-function Select({ value, options, onChange, disabled }: { value: string; options: { value: string; label: string }[]; onChange: (v: string) => void; disabled?: boolean }) {
-  const [open, setOpen] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false) }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('mousedown', onDown); document.addEventListener('keydown', onKey)
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
-  }, [open])
-  const current = options.find(o => o.value === value)
-  return <div className={`select ${open ? 'open' : ''} ${disabled ? 'disabled' : ''}`} ref={box}>
-    <button type="button" className="select-trigger" disabled={disabled} onClick={() => setOpen(v => !v)} aria-haspopup="listbox" aria-expanded={open}>
-      <span>{current?.label ?? value ?? '未选择'}</span>
-      <ChevronDown size={13} className="select-caret"/>
-    </button>
-    {open && <ul className="select-menu" role="listbox">{options.map(o => <li key={o.value} role="option" aria-selected={o.value === value} className={o.value === value ? 'selected' : ''} onClick={() => { onChange(o.value); setOpen(false) }}><span>{o.label}</span></li>)}</ul>}
-  </div>
-}
-
-function LlmSettingsPage({ model, setModel }: { model: Model; setModel: (m: Model) => void }) {
-  const [models, setModels] = useState<string[]>([]); const [loading, setLoading] = useState(false); const [message, setMessage] = useState('')
-  const change = (p: Partial<Model>) => setModel({ ...model, ...p })
-  const strategy = strategyCopy[model.correction_strength] ?? strategyCopy.balanced
-  const loadModels = async () => {
-    setLoading(true); setMessage('')
-    try {
-      const result = await api.models(model)
-      setModels(result.models)
-      if (result.models.length && !result.models.includes(model.model)) change({ model: result.models[0] })
-    } catch (e) { setMessage(`读取失败：${String(e)}`) } finally { setLoading(false) }
-  }
-  return <section className="settings-page">
-    <div className="config-layout">
-      <div className="panel config-card">
-        <div className="panel-title"><Settings2 size={18}/> 接口与凭据 <span className="muted">{model.enabled ? '已启用' : '未启用'}</span></div>
-        <p className="config-hint">连接任意 OpenAI 兼容服务，用于对转写结果做语义校正。API Key 只在本次请求中透传，不会写入日志或落盘。</p>
-        <label className="toggle config-master"><input type="checkbox" checked={model.enabled} onChange={e => change({ enabled: e.target.checked })}/><span/><div><strong>启用 LLM 转译</strong><small>关闭后直接使用 ASR 原始结果</small></div></label>
-        <div className="config-grid">
-          <div className="field"><span>Provider</span><Select value={model.provider} options={[{ value: 'mock', label: 'mock · 本地模拟' }, { value: 'openai_compatible', label: 'OpenAI 兼容接口' }, { value: 'openai', label: 'OpenAI 官方' }]} onChange={v => change({ provider: v })}/></div>
-          <div className="field"><span>Base URL</span><input value={model.base_url} onChange={e => change({ base_url: e.target.value })}/></div>
-          <div className="field span-2"><span>API Key</span><input type="password" value={model.api_key} onChange={e => change({ api_key: e.target.value })} placeholder="仅本次请求使用"/></div>
-          <div className="field span-2"><span>模型</span><div className="field-row"><Select value={model.model} options={models.length ? models.map(m => ({ value: m, label: m })) : [{ value: model.model, label: model.model || '先读取模型列表' }]} onChange={v => change({ model: v })}/><button className="small-button" onClick={loadModels} disabled={loading || model.provider === 'mock'}>{loading ? '读取中…' : '读取模型列表'}</button></div></div>
-        </div>
-        {message && <p className="settings-message">{message}</p>}
-      </div>
-      <div className="panel config-card">
-        <div className="panel-title"><BrainCircuit size={18}/> 优化策略 <span className="muted">{strategy.label}</span></div>
-        <p className="config-hint">{strategy.hint}</p>
-        <div className="config-grid single">
-          <div className="field"><span>思考强度</span><Select value={model.effort} options={[{ value: 'off', label: '关闭' }, { value: 'low', label: '低' }, { value: 'medium', label: '中' }, { value: 'high', label: '高' }]} onChange={v => change({ effort: v })}/></div>
-          <div className="field"><span>修正强度</span><Select value={model.correction_strength} options={[{ value: 'conservative', label: '保守：只处理明确错误' }, { value: 'balanced', label: '均衡：常规修复' }, { value: 'aggressive', label: '积极：最大范围优化' }, { value: 'maximal', label: '极致：三阶段深度修复' }]} onChange={v => change({ correction_strength: v })}/><small className="field-help">积极模式允许主题联想；极致模式直接执行文字纠错、断句重组、说话人重分配三次调用。</small></div>
-          <div className="field"><span>自动应用阈值</span><input type="number" min="0" max="1" step=".05" value={model.auto_apply} onChange={e => change({ auto_apply: Number(e.target.value) })}/></div>
-        </div>
-        <div className="config-preview"><small>当前组合</small><strong>{strategy.preview}</strong><span>思考 {model.effort} · 修正 {model.correction_strength} · 阈值 {model.auto_apply}</span></div>
-      </div>
-    </div>
-  </section>
-}
-
-function TaskOverview({ task, progress, message }: { task: Task | null; progress: number; message: string }) { return <div className="panel task-overview"><div className="panel-title"><Clock3 size={18}/> 当前任务 <span className="muted">{task?.task_type === 'new_analysis' ? '新分析' : task ? '历史优化' : '未开始'}</span></div><div className="progress-number">{progress}<small>%</small></div><div className="progress-track"><i style={{ width: `${progress}%` }}/></div><strong>{message}</strong><p>{task?.status === 'completed' ? '任务已完成，结果可以查看。' : task?.status === 'failed' ? `任务失败：${task.error ?? message}` : '系统会持续更新阶段、LLM 调用和导出状态。'}</p></div> }
 
 export function App() {
-  const [view, setView] = useState<View>('new'); const [model, setModel] = useState(defaultModel); const [runs, setRuns] = useState<Run[]>([]); const [selected, setSelected] = useState<Run | null>(null); const [variant, setVariant] = useState('original'); const [task, setTask] = useState<Task | null>(null); const [events, setEvents] = useState<Event[]>([]); const [file, setFile] = useState<File | null>(null); const [runData, setRunData] = useState<any>(null); const [error, setError] = useState(''); const [llmPop, setLlmPop] = useState(false)
-  const refresh = () => api.runs().then(next => { setRuns(next); setSelected(current => current ? next.find(item => item.id === current.id) ?? current : current) }).catch(e => setError(String(e)))
-  useEffect(() => { refresh() }, [])
-  useEffect(() => { if (!task) return; const source = new EventSource(api.eventsUrl(task.task_id)); source.onmessage = e => { try { const event = JSON.parse(e.data) as Event; setEvents(prev => prev.some(item => item.seq === event.seq) ? prev : [...prev, event]); api.task(task.task_id).then(data => setTask(data)).catch(() => {}) } catch { /* 忽略损坏的单条事件 */ } }; source.onerror = () => source.close(); return () => source.close() }, [task?.task_id])
-  useEffect(() => { if (!task || ['completed', 'failed', 'cancelled'].includes(task.status)) return; const timer = window.setInterval(() => api.task(task.task_id).then(data => { setTask(data); setEvents(data.events) }).catch(e => setError(`读取任务状态失败：${String(e)}`)), 1200); return () => clearInterval(timer) }, [task?.task_id, task?.status])
-  useEffect(() => { if (!task || !['completed', 'failed', 'cancelled'].includes(task.status)) return; refresh(); if (task.status === 'completed' && selected) { api.run(selected.id, variant).then(setRunData).catch(() => {}) } }, [task?.status, task?.task_id])
-  useEffect(() => { if (selected) api.run(selected.id, variant).then(setRunData).catch(e => setError(String(e))) }, [selected, variant])
-  useEffect(() => { setLlmPop(false) }, [selected?.id, view])
-  const progress = Math.round((task?.progress ?? 0) * 100); const displayed = runData?.utterances ?? []
-  const start = async () => { if (!file) return; setError(''); setEvents([]); try { const created = await api.create(file, model); setTask(created); const data = await api.task(created.task_id); setTask(data); setEvents(data.events) } catch (e) { setError(String(e)) } }
-  const optimize = async () => { if (!selected) return; setError(''); setLlmPop(true); setEvents([]); setTask(null); setView('llm'); try { const created = await api.optimize(selected.id, model); setTask(created); const data = await api.task(created.task_id); setTask(data); setEvents(data.events) } catch (e) { setError(String(e)) } }
-  const stop = async () => { if (!task || ['completed', 'failed', 'cancelled'].includes(task.status)) return; try { const data = await api.cancel(task.task_id); setTask(data); setEvents(data.events) } catch (e) { setError(`停止任务失败：${String(e)}`) } }
-  const speakerLabels = speakerDisplayMap(displayed)
-  const speakerColors: Record<string, string> = {}
-  displayed.forEach((u: any) => { const key = String(u.speaker); if (!(key in speakerColors)) speakerColors[key] = speakerPalette[Object.keys(speakerColors).length % speakerPalette.length] })
-  const summary: Record<string, unknown> = runData?.summary ?? {}
-  const ordered = summaryOrder.filter(k => summary[k] !== undefined && summary[k] !== null)
-  const metricEntries: [string, unknown][] = (ordered.length ? ordered : Object.keys(summary)).slice(0, 4).map(k => [k, summary[k]])
-  return <div className="app-shell">
-    <aside className="sidebar">
-      <div className="brand"><div className="brand-mark">C</div><div><strong>Classroom Signal</strong><small>课堂语音分析工作台</small></div></div>
-      <nav>
-        <button className={view === 'new' ? 'active' : ''} onClick={() => setView('new')}><UploadCloud size={18}/> 新建分析</button>
-        <button className={view === 'history' ? 'active' : ''} onClick={() => setView('history')}><History size={18}/> 历史结果 <span>{runs.length}</span></button>
-        <button className={view === 'llm' ? 'active' : ''} onClick={() => setView('llm')}><BrainCircuit size={18}/> LLM 工作详情 {events.length > 0 && <span>{events.length}</span>}</button>
-      </nav>
-      <nav className="nav-bottom">
-        <button className={view === 'settings' ? 'active' : ''} onClick={() => setView('settings')}><Settings2 size={18}/> LLM 配置</button>
-      </nav>
-      <div className="sidebar-foot"><div className="status-pill"><span className="green-dot"/> Python pipeline online</div></div>
-    </aside>
-    <main className={`main ${view === 'history' ? 'main-fixed' : ''}`}>
-      <header className="topbar">
-        <div><p className="eyebrow">{view === 'settings' ? '模型配置' : view === 'llm' ? 'LLM 工作详情' : '课堂分析工作台'}</p><h1>{view === 'new' ? '开始新的课堂分析' : view === 'history' ? '历史结果浏览' : view === 'llm' ? 'LLM 工作详情' : 'LLM 配置'}</h1></div>
-        {task && !['completed', 'failed', 'cancelled'].includes(task.status) && <button className="danger-button" onClick={stop}><XCircle size={16}/> 强制停止</button>}
-        <button className="ghost-button" onClick={refresh}><RefreshCw size={16}/> 刷新数据</button>
-      </header>
-      {error && <div className="error-banner"><XCircle size={17}/>{error}</div>}
-      {view === 'new' && <>
-        <section className="hero-grid">
-          <div className="upload-card panel">
-            <div className="upload-icon"><FileAudio size={26}/></div>
-            <h2>上传课堂录音</h2>
-            <p>支持 wav、mp3、m4a、mp4、flac。处理期间会实时显示阶段和模型调用。</p>
-            <label className="dropzone"><input type="file" accept="audio/*,video/*" onChange={e => setFile(e.target.files?.[0] ?? null)}/><UploadCloud size={25}/><strong>{file?.name ?? '选择或拖入音频文件'}</strong><small>{file ? `${(file.size / 1024 / 1024).toFixed(1)} MB` : '建议 20–90 分钟，单通道'}</small></label>
-            <button className="primary-button" disabled={!file || !!task && !['completed', 'failed'].includes(task.status)} onClick={start}><ArrowUpRight size={17}/> 开始处理</button>
-          </div>
-          <TaskOverview task={task} progress={progress} message={task?.message ?? '等待开始'}/>
-        </section>
-        <LlmCard events={events} task={task}/>
-        <Timeline events={events}/>
-      </>}
-      {view === 'history' && <section className="history-layout">
-        <div className="panel run-list">
-          <div className="panel-title"><History size={18}/> 运行记录 <span className="muted">{runs.length} 次</span></div>
-          <div className="run-list-body">{runs.map(run => <button className={`run-item ${selected?.id === run.id ? 'selected' : ''}`} key={run.id} onClick={() => { setSelected(run); setVariant('original') }}><div><strong>{run.lesson} · {fmtTime(run.duration_s)}</strong><small>{run.n_utterances} 句 · {run.n_speakers} 人</small></div><span>{run.has_optimized ? '已优化' : '原始'}</span></button>)}</div>
-        </div>
-        <div className="history-content">
-          {selected ? <>
-            <div className="history-header"><div><h2>{selected.label}</h2></div><div className="history-actions"><button className="secondary-button compact-button" onClick={optimize} disabled={!!task && !['completed', 'failed'].includes(task.status)}><BrainCircuit size={15}/> 生成优化版</button><div className="variant-tabs"><button className={variant === 'original' ? 'active' : ''} onClick={() => setVariant('original')}>原始版</button><button disabled={!selected.has_optimized} className={variant === 'optimized' ? 'active' : ''} onClick={() => setVariant('optimized')}>优化版</button></div></div></div>
-            <div className="metric-grid">{metricEntries.map(([key, value]) => <div className="metric" key={key}><small>{summaryLabels[key] ?? key}</small><strong>{metricValue(key, value)}</strong></div>)}</div>
-            <div className="panel transcript"><div className="panel-title">转写内容 <span className="muted">{displayed.length} 句</span></div><div className="transcript-body">{displayed.map((u: any) => { const raw = String(u.speaker ?? u.speakers?.[0] ?? 'unknown'); return <div className="transcript-row" key={u.index}><span>{String(u.start).padStart(6, ' ')}</span><b style={{ color: speakerColors[raw] ?? '#b8f36a' }}>{speakerLabels.get(raw) ?? 'spk1'}</b><p>{u.text}</p></div> })}</div></div>{llmPop && <div className="llm-pop"><LlmCard events={events} task={task} onClose={() => setLlmPop(false)}/></div>}
-          </> : <div className="empty-state"><History size={36}/><h2>选择一次历史运行</h2><p>左侧记录会展示原始转写、指标和可用的优化版本。</p></div>}
-        </div>
-      </section>}
-      {view === 'settings' && <LlmSettingsPage model={model} setModel={setModel}/>}
-      {view === 'llm' && <LlmWorkPage events={events} task={task}/>}
-    </main>
-  </div>
+  const [view, setView] = useState<View>('home'); const [runs, setRuns] = useState<Run[]>([]); const [selected, setSelected] = useState<Run | null>(null); const [data, setData] = useState<RunData | null>(null); const [variant, setVariant] = useState('original'); const [loading, setLoading] = useState(false)
+  const [health, setHealth] = useState<'checking' | 'online' | 'offline'>('checking'); const [ready, setReady] = useState(false); const [file, setFile] = useState<File | null>(null); const [mode, setMode] = useState('fast'); const [drag, setDrag] = useState(false)
+  const [model, setModel] = useState(defaults); const [task, setTask] = useState<Task | null>(null); const [events, setEvents] = useState<Event[]>([]); const [notice, setNotice] = useState(''); const [runQuery, setRunQuery] = useState(''); const [scope, setScope] = useState('main')
+  const generation = useRef(0); const finished = useRef(''); const [requesting, setRequesting] = useState(false)
+  const notify = (text: string) => setNotice(text)
+  const refresh = async () => { try { const values = await api.runs(); setRuns(values); setSelected(current => current ? values.find(r => r.id === current.id) ?? current : current) } catch (e) { notify(String(e)) } }
+  useEffect(() => { void refresh(); const check = () => api.health().then(r => { setHealth('online'); setReady(r.inference_ready && r.ffmpeg_ready) }).catch(() => setHealth('offline')); void check(); const timer = window.setInterval(check, 15000); return () => clearInterval(timer) }, [])
+  useEffect(() => { if (!selected) return; const n = ++generation.current; setLoading(true); api.run(selected.id, variant).then(value => { if (n === generation.current) setData(value) }).catch(e => notify(String(e))).finally(() => { if (n === generation.current) setLoading(false) }) }, [selected?.id, variant])
+  useEffect(() => { if (!task || terminal(task)) return; let active = true; const poll = () => api.task(task.task_id).then(value => { if (active) { setTask(value); setEvents(value.events ?? []) } }).catch(e => { if (active) notify(`读取任务状态失败：${String(e)}`) }); void poll(); const timer = window.setInterval(poll, 1000); return () => { active = false; clearInterval(timer) } }, [task?.task_id, task?.status])
+  useEffect(() => { if (!task || task.status !== 'completed' || finished.current === task.task_id) return; finished.current = task.task_id; void api.runs().then(values => { setRuns(values); const out = String(task.result?.output_dir ?? task.result?.result_dir ?? task.result_dir ?? '').replace(/\\/g, '/'); const next = values.find(r => out.endsWith(r.id)) ?? (task.task_type === 'historical_optimization' ? selected : values[0]); if (next) { setSelected(next); setVariant(task.task_type === 'historical_optimization' ? 'optimized' : 'original'); setView('history'); api.run(next.id, task.task_type === 'historical_optimization' ? 'optimized' : 'original').then(setData).catch(e => notify(String(e))) } }); }, [task?.status, task?.task_id, task?.result])
+  const open = (run: Run) => { setSelected(run); setVariant('original'); setView('history') }
+  const selectFile = (next?: File) => { if (!next) return; if (!/\.(wav|mp3|m4a|mp4|flac|ogg|aac|webm)$/i.test(next.name)) { notify('请选择 wav、mp3、m4a、mp4、flac、ogg 或 aac 文件'); return } setFile(next) }
+  const start = async () => { if (!file) return; setRequesting(true); setNotice(''); setEvents([]); try { const created = await api.create(file, { ...model, enabled: mode !== 'fast' ? false : model.enabled }, mode); setTask(await api.task(created.task_id)) } catch (e) { notify(String(e)) } finally { setRequesting(false) } }
+  const stop = async () => { if (!task) return; try { setTask(await api.cancel(task.task_id)) } catch (e) { notify(String(e)) } }
+  const optimize = async () => { if (!selected) return; if (!model.base_url || !model.model || !model.api_key) { setView('settings'); notify('请先填写语义复核接口、模型和密钥'); return } setRequesting(true); try { const created = await api.optimize(selected.id, { ...model, enabled: true }); setTask(await api.task(created.task_id)); setEvents([]) } catch (e) { notify(String(e)) } finally { setRequesting(false) } }
+  const recent = runs.filter(r => r.kind === 'main').slice(0, 4)
+  const filtered = useMemo(() => runs.filter(r => (scope === 'all' || r.kind === 'main') && `${r.lesson} ${r.id}`.toLowerCase().includes(runQuery.toLowerCase())), [runs, scope, runQuery])
+  const hours = runs.filter(r => r.kind === 'main').reduce((sum, r) => sum + r.duration_s, 0) / 3600
+  return <div className="app-shell"><aside className="sidebar"><a className="brand" href="#" onClick={e => { e.preventDefault(); setView('home') }}><span className="brand-mark"><AudioLines size={23}/></span><span>课声<small>CLASSROOM SIGNAL</small></span></a><div className="nav-caption">工作空间</div><nav>{[['home','概览',LayoutDashboard],['new','新建分析',Plus],['history','课堂记录',FolderOpen]].map(([v, label, Icon]) => { const NavIcon = Icon as typeof Plus; return <button key={String(v)} className={view === v ? 'active' : ''} onClick={() => setView(v as View)}><NavIcon size={18}/>{String(label)}{v === 'history' && <span className="nav-count">{runs.length}</span>}</button> })}</nav><div className="sidebar-bottom"><button className={view === 'settings' ? 'nav-setting active' : 'nav-setting'} onClick={() => setView('settings')}><Settings2 size={17}/>模型设置</button><div className="local-status"><span className={`status-dot ${health}`}/><div>{health === 'online' ? '本地服务已连接' : health === 'offline' ? '服务未连接' : '正在连接服务'}<small>{health === 'online' ? ready ? '推理环境已就绪' : '可浏览结果，推理依赖待配置' : '检查 Python 服务是否启动'}</small></div></div><div className="sidebar-meta">数字语音处理课程项目 <span>v0.2</span></div></div></aside>
+    <main><header className="topbar"><div className="breadcrumb">工作空间 <ChevronRight size={13}/><span>{view === 'home' ? '概览' : view === 'new' ? '新建分析' : view === 'history' ? '课堂记录' : '模型设置'}</span></div><div className="topbar-right"><span className="local-chip"><span className={`status-dot ${health}`}/>本地工作台</span><button className="icon-button" aria-label="刷新记录" onClick={() => void refresh()}><RefreshCw size={16}/></button></div></header>
+    <div className="page-content">{notice && <div className="notice" role="alert"><Activity size={17}/><span>{notice}</span><button aria-label="关闭提示" onClick={() => setNotice('')}><X size={16}/></button></div>}
+    {view === 'home' && <><div className="page-title"><div><span className="eyebrow">听见课堂的每一次互动</span><h1>把课堂声音，变成清晰记录。</h1><p>从一段录音开始，回看教师讲授与学生回应。</p></div><button className="button primary" onClick={() => setView('new')}><Plus size={17}/>新建分析</button></div>
+      <section className="welcome-card"><div><span className="eyebrow">课堂语音分析</span><h2>专注内容，<br/>让记录更轻松。</h2><p>自动转写、师生分段、教学指标。<br/>保留原始声音，让每个结果都可以回听与复核。</p><button className="button light" onClick={() => setView('new')}>上传课堂录音<ArrowRight size={16}/></button><div className="welcome-tags"><span><CheckCircle2 size={13}/>本地声学处理</span><span><CheckCircle2 size={13}/>支持人工复核</span></div></div><div className="sound-illustration" aria-hidden="true"><div className="sound-orbit orbit-one"/><div className="sound-orbit orbit-two"/><div className="sound-center"><AudioLines size={54} strokeWidth={1.1}/></div><div className="floating-label label-teacher"><span className="teacher-dot"/>教师讲授</div><div className="floating-label label-student"><span className="student-dot"/>学生回应</div><div className="sound-bars">{Array.from({ length: 37 }, (_, i) => <i key={i} style={{ height: `${12 + Math.abs(Math.sin(i * .73)) * (i > 8 && i < 30 ? 48 : 22)}px` }}/>)}</div></div></section>
+      <div className="overview-stats"><div><span>已保存分析</span><strong>{runs.filter(r => r.kind === 'main').length}<small>份</small></strong></div><div><span>累计录音时长</span><strong>{hours.toFixed(1)}<small>小时 · 含同课多版本</small></strong></div><div><span>已生成人工复核版</span><strong>{runs.filter(r => r.has_manual).length}<small>份</small></strong></div></div>
+      <div className="section-title"><h2>最近的课堂记录</h2><button className="text-button" onClick={() => setView('history')}>查看全部<ArrowRight size={15}/></button></div><div className="recent-grid">{recent.map((r,i) => <button className="recent-card card" key={r.id} onClick={() => open(r)}><div className={`record-icon tone-${i % 3}`}><FileAudio size={22}/></div><span className="record-type">课堂录音</span><h3>{r.lesson}</h3><p title={r.id}>{r.id}</p><div><span><Clock3 size={13}/>{time(r.duration_s)}</span><span>{r.n_utterances} 条转写</span><ArrowRight size={16}/></div></button>)}{recent.length === 0 && <button className="empty-upload card" onClick={() => setView('new')}><UploadCloud/><h3>开始第一份课堂分析</h3><p>上传录音后，结果会保存在这里。</p></button>}</div><div className="privacy-note"><ShieldCheck size={16}/><p>声学分析在本机运行。启用语义复核时，转写会发送至你配置的模型服务，请确认素材适合使用。</p></div></>}
+    {view === 'new' && <><div className="page-title"><div><span className="eyebrow">新建分析</span><h1>留下一堂课的声音。</h1><p>上传录音，选择分析方式，剩下的交给课声。</p></div></div><div className="new-layout"><section className="card upload-panel"><div className="section-heading"><h2>上传课堂录音</h2><span className="step-number">01</span></div><label className={`dropzone ${drag ? 'dragging' : ''} ${file ? 'has-file' : ''}`} onDragOver={e => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)} onDrop={e => { e.preventDefault(); setDrag(false); selectFile(e.dataTransfer.files[0]) }}><input type="file" accept="audio/*,video/mp4" onChange={e => selectFile(e.target.files?.[0])}/><span className="upload-icon">{file ? <FileAudio size={29}/> : <UploadCloud size={29}/>}</span><strong>{file ? file.name : '拖入文件，或点击选择'}</strong><span>{file ? `${(file.size / 1024 / 1024).toFixed(1)} MB · 点击重新选择` : '支持 MP3、WAV、M4A、MP4、FLAC 等常见格式'}</span><small>建议使用清晰的单节课录音</small></label>
+      <div className="section-heading mode-heading"><h2>选择分析方式</h2><span className="step-number">02</span></div><div className="mode-options">{[['fast','快速分析','适合日常记录，使用传统声纹与转写链路。',Activity],['precise','精细分析','加强师生换人边界处理，耗时更长，建议使用独立显卡。',AudioLines],['enhanced','增强分析','使用 Qwen3 与 MTD，并复核边界，需额外权重与独立显卡。',Sparkles]].map(([value,label,desc,Icon]) => { const ModeIcon = Icon as typeof Activity; return <button key={String(value)} className={`mode-card ${mode === value ? 'selected' : ''}`} onClick={() => setMode(String(value))}><ModeIcon size={20}/><strong>{String(label)}</strong><p>{String(desc)}</p><span className="radio-dot">{mode === value && <Check size={10}/>}</span></button> })}</div><div className="analysis-footer"><span className="helper">{mode !== 'fast' ? '对本次音频生成文字后再分析说话人，完整记录处理耗时。' : model.enabled ? '已开启可选语义复核' : '语义复核默认关闭，可在结果页单独运行。'}</span><button className="button primary" disabled={!file || !terminal(task) || requesting || health !== 'online'} onClick={start}>{requesting ? <LoaderCircle className="spin" size={17}/> : <ArrowRight size={17}/>}开始分析</button></div></section><aside className="analysis-side"><div className="card tips-card"><Headphones size={25}/><h3>好的录音，让分析更准确</h3><p>尽量靠近发言区域，减少持续背景音乐。齐读、短应答与远距离发言可能需要人工复核。</p><div><span><CheckCircle2 size={15}/>原始转写始终保留</span><span><CheckCircle2 size={15}/>分析完成后可导出字幕与表格</span><span><CheckCircle2 size={15}/>支持逐句回听和人工修订</span></div></div><TaskPanel task={task} events={events} stop={stop}/></aside></div></>}
+    {view === 'history' && <><div className="page-title compact-title"><div><span className="eyebrow">所有课堂，妥善留存</span><h1>课堂记录</h1></div><button className="button primary" onClick={() => setView('new')}><Plus size={17}/>新建分析</button></div><div className="history-layout"><aside className="card run-sidebar"><label className="search-field"><Search size={15}/><input placeholder="搜索课堂记录" aria-label="搜索课堂记录" value={runQuery} onChange={e => setRunQuery(e.target.value)}/></label><select aria-label="运行记录范围" value={scope} onChange={e => setScope(e.target.value)}><option value="main">主要分析结果</option><option value="all">包含调试与对照实验</option></select><div className="run-items">{filtered.map(r => <button className={`run-item ${selected?.id === r.id ? 'active' : ''}`} key={r.id} onClick={() => open(r)}><FileAudio size={18}/><div><strong>{r.lesson}</strong><small title={r.id}>{r.id}</small><span>{time(r.duration_s)} · {r.n_utterances} 句{r.has_manual ? ' · 已复核' : ''}</span></div><ChevronRight size={14}/></button>)}{filtered.length === 0 && <p className="helper">暂无匹配记录</p>}</div></aside><div className="result-content">{loading ? <div className="empty card"><LoaderCircle className="spin"/><p>正在读取课堂记录…</p></div> : selected && data && selected.id === data.id ? <><Result key={`${data.id}-${data.variant}`} data={data} selected={selected} notify={notify} reload={v => { setVariant(v); void refresh(); api.run(selected.id, v).then(setData).catch(e => notify(String(e))) }}/><div className="result-actions"><span className="helper">语义复核为可选实验功能，采纳前请检查原文。</span><button className="button secondary" disabled={!terminal(task) || requesting} onClick={optimize}><Sparkles size={15}/>运行语义复核</button></div></> : <div className="empty card"><FolderOpen size={34}/><h3>选择一份课堂记录</h3><p>回听录音、复核转写，查看课堂互动与导出结果。</p></div>}</div></div>{task?.task_type === 'historical_optimization' && <TaskPanel task={task} events={events} stop={stop}/>}</>}
+    {view === 'settings' && <><div className="page-title"><div><span className="eyebrow">按需开启</span><h1>模型设置</h1><p>课堂声学分析无需填写此处，语义复核使用你自己的模型接口。</p></div></div><ModelSettings model={model} setModel={setModel}/></>}
+    </div><footer className="page-footer"><span>课声 · 让课堂记录可追溯</span><span>数字语音处理</span></footer></main></div>
 }

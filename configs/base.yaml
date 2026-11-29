@@ -24,7 +24,7 @@ preprocess:
   trim_tail_s: 0.3            # 首尾各保留的余量，防止裁掉起始辅音
 
 vad:
-  backend: energy             # energy | fsmn | silero（backends.vad.name 优先）
+  backend: fsmn               # 与 backends.vad.name 一致，显式加载 base.yaml 不回退
   frame_ms: 25
   hop_ms: 10
   # 自适应噪声门限：帧能量高于局部噪声底 thr 判为语音
@@ -60,7 +60,7 @@ chunking:
   boundary_overlap_s: 0.0
 
 speaker:
-  backend: mfcc               # mfcc（离线基线） | campplus（CAM++ 声纹）
+  backend: campplus           # 与 backends.speaker.name 一致；离线测试显式用 mfcc
   campplus_model: iic/speech_campplus_sv_zh-cn_16k-common
   n_mels: 40
   n_mfcc: 20
@@ -218,7 +218,7 @@ mtd:
   #          | paraformer / sensevoice / whisper（按段重识别，实测不如上面两种）
   # align 是两遍法：主链出字 + MTD 出人，align_run 指向主链运行目录。
   text_backend: align
-  align_run: outputs/l6_cur_default
+  align_run: ""                # 留空时自动对本次音频生成主链文字，禁止借用另一节课
   # 字归属容差：字的落点离最近一段超过它就丢弃。0.35 会丢 195 字（含真源内容），
   # 2.5 只丢 75 字且 CER 5.27%→4.64%，行级/角色指标不变。
   align_tolerance_s: 2.5
