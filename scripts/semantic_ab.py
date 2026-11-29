@@ -137,7 +137,8 @@ def main() -> None:
                  "calls": (summary.get("pass1", {}).get("calls") or 0)
                  + (summary.get("pass2", {}).get("calls") or 0)},
         "mis_edit_rate": {"value": None,
-                          "denominator": "经人工核验为错误的实际采纳修改数",
+                          "numerator": "经人工核验为误改的实际采纳修改数",
+                          "denominator": "经人工核验的全部实际采纳修改数",
                           "note": "未做人工核验时为 not_verified，需组员逐条核查采纳修改"},
         "metrics": {"off": off, "on": on, "delta_pp": delta},
         "run_meta_keys": sorted(run_meta)[:8],

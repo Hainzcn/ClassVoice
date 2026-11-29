@@ -119,3 +119,24 @@ def test_cancelled_worker_cannot_emit_completion():
     list(iter_task_events('new_analysis', work, sink=sink))
     assert sink.snapshot().status == 'cancelled'
     assert not any(e.kind == 'task_completed' for e in sink.events())
+
+
+def test_gpu_wav_migration_uses_packaged_work_audio(run):
+    root, path, _ = run
+    audio = root / "work" / "audio" / "lesson.wav"
+    audio.parent.mkdir(parents=True)
+    audio.write_bytes(b"RIFF-gpu-archive")
+    assert resolve_audio(path, root) == audio
+    (path / "audio.wav").write_bytes(b"RIFF-local")
+    assert resolve_audio(path, root) == path / "audio.wav"
+
+    # 同一迁移契约还覆盖未记录audio字段的历史MTD；侧记缺失或损坏时不猜源文件。
+    (path / "audio.wav").unlink()
+    metrics = json.loads((path / "metrics.json").read_text(encoding="utf-8"))
+    metrics["meta"].pop("audio")
+    (path / "metrics.json").write_text(json.dumps(metrics), encoding="utf-8")
+    assert resolve_audio(path, root) is None
+    (path / "audio_source.json").write_text(json.dumps({"audio": "old/lesson.wav"}), encoding="utf-8")
+    assert resolve_audio(path, root) == audio
+    (path / "audio_source.json").write_text("{broken", encoding="utf-8")
+    assert resolve_audio(path, root) is None

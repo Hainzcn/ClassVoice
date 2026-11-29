@@ -1,0 +1,17 @@
+{
+  "sample_rate": 16000,
+  "offset_s": 0.0,
+  "info": {
+    "path": "E:\\7\\work\\audio\\L6_congcong_50pct_16k.wav",
+    "sample_rate": 16000,
+    "duration_s": 2521.0369375,
+    "channels": 1,
+    "codec": "wav",
+    "bit_rate": 256000
+  },
+  "stats": {
+    "duration_s": 2416.755,
+    "rms_db": -25.743265657561608,
+    "peak_db": -0.9999997091223114
+  }
+}

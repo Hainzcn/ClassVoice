@@ -1,0 +1,8 @@
+# 2026-11-29 GPU 实测环境已记录的核心版本；不是完整环境锁文件。
+# 先安装 torch==2.6.0 与 torchaudio==2.6.0 的 CUDA 12.4 构建，见 PyTorch 官方安装页。
+-r requirements-inference.txt
+numpy==1.26.4
+scipy==1.15.3
+funasr==1.4.27
+modelscope==1.40.3
+transformers==5.20.2

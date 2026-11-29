@@ -1,0 +1,23 @@
+模型权重独立提供说明
+
+普通网页验收无需模型。模型约8.1 GiB，留在本硬盘 E:\7\models；代码ZIP不重复包含它们。
+需要离线重新推理时，把整个models目录复制到解压后的ClassVoice根目录。不要复制原机.venv。
+模型文件_SHA256.json记录实际文件和哈希，可核验复制是否一致。无权重时可联网下载；下载版本可能变化，不能保证与原实测相同。
+
+来源与结构：
+ModelScope模型位于 models/modelscope/models/。下载到对应 iic--名称 / OpenMOSS--名称 / Qwen--名称 目录。
+FSMN: iic/speech_fsmn_vad_zh-cn-16k-common-pytorch
+CAM++: iic/speech_campplus_sv_zh-cn_16k-common
+Paraformer: iic/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch
+标点: iic/punc_ct-transformer_cn-en-common-vocab471067-large
+MTD: OpenMOSS/MOSS-Transcribe-Diarize
+Qwen3: Qwen/Qwen3-ASR-0.6B-hf
+对齐: Qwen/Qwen3-ForcedAligner-0.6B-hf
+Nemotron: https://huggingface.co/nvidia/Nemotron-3-Diarization，目录 models/hf/Nemotron-3-Diarization。
+SenseVoice为历史对照模型，快速/精细/增强常规验收不需要加载。
+
+联网下载示例（先安装ModelScope）：
+python -c "from modelscope import snapshot_download; snapshot_download('OpenMOSS/MOSS-Transcribe-Diarize', local_dir='models/modelscope/models/OpenMOSS--MOSS-Transcribe-Diarize')"
+其余模型替换模型ID与目标目录，保持configs/base.yaml结构。FunASR也会按模型ID读取项目缓存。
+
+开源组件及权重遵循各来源许可；已有模型目录中的LICENSE、README和配置一并复制保留。课堂录音来源记录见报告和docs，不向公共托管新增上传原录音。

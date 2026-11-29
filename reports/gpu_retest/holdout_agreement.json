@@ -1,0 +1,20 @@
+{
+  "kind": "inter_mode_agreement",
+  "created_at": "2026-11-29T12:30:02.398095+00:00",
+  "run_a": "E:\\7\\outputs\\gpu_holdout_fast",
+  "run_b": "E:\\7\\outputs\\gpu_holdout_enhanced",
+  "warning": "两模式一致性不是准确率；共同错误不会被此指标发现",
+  "n_utt_a": 113,
+  "n_utt_b": 109,
+  "n_paired": 95,
+  "coverage_by_duration": 0.7635,
+  "role_agreement": 1.0,
+  "role_agreement_by_duration": 1.0,
+  "text_diff_rate": 0.0723,
+  "text_chars_a": 2490,
+  "text_chars_b": 2468,
+  "teacher_share_a": 0.8266,
+  "teacher_share_b": 0.742,
+  "span_s": 719.7,
+  "denominator_note": "分母为按时间重叠≥50%成功配对的 A 句；未覆盖部分不计入角色一致率"
+}

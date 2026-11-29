@@ -1,90 +1,31 @@
-﻿﻿E:\7 项目文件导航
-更新日期：2026-11-29
+﻿项目文件导航  2026年11月30日
 
-一、最常用的入口
+优先打开：最终提交材料_20261130\提交前请先读.txt
+报告正文：docs\课程报告_最终版.docx 和 .pdf
+视频：demo\课声功能演示_最终版.mp4
+启动说明：docs\环境与启动说明.pdf 和 .txt
+本次记录：docs\本次交付整理记录.md
+源文件更改前备份：E:\7\work\final_delivery_backup_20261130_015703
 
-打开工作台：E:\7\start_workbench.bat
-常用网址：http://127.0.0.1:8000
-双击启动脚本后，浏览器会等待服务就绪再打开；若 8000 被占用，以启动窗口显示的地址为准。
+src 核心语音流水线、网页接口和复核逻辑。
+frontend 前端源码；dist为生产页面，node_modules是开发依赖不随包提交。
+configs 模型、流程及历史实验参数。
+scripts 运行、评分、迁移检查及实验工具。
+tests 无模型自动检查，不能当作识别准确率证据。
+tools 开发辅助工具；tmp_atoms.py是历史诊断脚本。
+data 原录音和L5参考。
+annot 文本参考、历史时间参考、局部确认表，不混用其分母。
+outputs 各次推理结果及失败记录；gpu_l6_*为本次三模式实测。
+reports 评分JSON、图表、GPU汇总、语义对照和空白试用表。
+exp_ext 扩展实验运行产物。
+models 模型权重约8.1GiB，原样保留；普通浏览无需加载。
+docs 当前正文、部署说明、技术设计及历史版本。
+demo 视频；提交采用带“最终版”的文件。
+work 固定WAV、标注试听、librosa兼容副本、开发缓存和历史备份。
+.venv 原机网页环境，换电脑重新建立，不复制提交。
+.git 版本历史；.pytest_cache等是自动缓存。
+.screenshots 界面检查截图；.workbuddy等是编辑工具状态。
+小组进度2026_11_29 是之前的材料快照，不能当最新报告。
+最终提交材料_20261130 是本次整理的交付入口。
 
-当前可编辑报告：E:\7\docs\REPORT_优化版.docx
-当前课程提交 PDF：E:\7\docs\REPORT_优化版.pdf
-功能演示视频：E:\7\demo\课声功能演示.mp4
-显卡电脑复测步骤：E:\7\docs\GPU复测指南.md
-下一步与提交前清单：E:\7\docs\提交前核对.md
-本轮修改及验证记录：E:\7\docs\优化完成记录.md
-老师及新电脑环境与启动说明：E:\7\docs\环境与启动说明.pdf（另有 .docx 和 .txt 版本）
-环境、启动和开发说明：E:\7\README.md
-
-视频约 3 分 40 秒，展示保存结果上的真实操作。课程方案将视频列为可选加分材料。
-当前报告仍需填写真实姓名、学号、教师、分工与贡献、个人体会、AI 使用记录及人工签署；复测后应再更新 Word 并重新导出 PDF。
-
-二、根目录各个子文件夹
-
-src：Python 主程序，包括音频处理、识别、说话人、教学指标、MTD、语义复核和本地 HTTP 接口。
-frontend：网页工程。src 是可编辑的 React/TypeScript 源码；dist 是已经构建、由 Python 提供的网页；node_modules 是前端开发依赖。
-configs：默认参数和各项对照实验配置，base.yaml 是基础配置，E13/E14 对应精细和增强实验配置。
-scripts：可执行辅助脚本，包括环境检查 doctor.py、GPU 实测 gpu_verify.py、启动器 launch_workbench.py、统一评分 benchmark_frozen.py；本轮新增时间候选 make_time_candidates.py、局部窗口评分 eval_region_ref.py、语义开关对照 semantic_ab.py、两模式一致性 compare_modes_agreement.py。
-tests：自动回归测试代码，验证接口、时间轴、复核保存、配置和算法逻辑等。
-data：原始录音、课堂素材及相关数据，课堂音频主要在 data\lecture。
-annot：人工参考标注与评测参考，包括师生角色、文字及已有时间标注。
-models：已经下载的模型权重和缓存，主要分 hf 与 modelscope 两类；真实推理需要这些文件和对应的软件依赖。
-outputs：每次分析的产物。不同运行独立建目录，包含转写、字幕、角色时间、指标、实际配置等；网页新任务主要保存到 outputs\app。
-reports：评分结果、对照实验统计、报告图表和验证证据。release_benchmark 是冻结转写的统一复评；gpu_retest 是本机三模式整课复测与同参考重评分；l6_time_candidates.json 与 l6_window_eval_440_468.json 是时间标注候选和局部窗口诊断；semantic_ab 保存语义开关对照；user_trial 是真实用户试用方案与空记录表。JSON/XML 是可追溯记录。
-docs：正式报告、GPU 指南、提交清单、优化记录及历史研发文档。
-demo：功能演示视频。
-exp_ext：早期 E7 至 E11 等扩展实验的运行产物及日志。
-tools：报告生成、格式转换等辅助工具。
-work：中间音频、调试片段、运行缓存、日志、历史工作区，以及下面列出的备份。它同时含有可保留的重要备份。
-.venv：这台电脑的独立 Python 网页运行环境。迁移到室友电脑时按指南重新建立环境。
-.git：Git 版本历史和工作区元数据。
-.pytest_cache：pytest 测试缓存。
-.workbuddy：先前 WorkBuddy 工具的本地记忆和项目辅助资料。
-
-根目录其他文件：
-requirements-web.txt：浏览页面、人工复核及无模型测试的依赖。
-requirements-inference.txt：真实模型推理的额外依赖；GPU 版 torch/torchaudio 需按显卡与驱动先安装。
-requirements.txt：原工程依赖入口。
-.gitignore：告诉 Git 哪些大文件、模型、缓存、环境或密钥不纳入版本管理。
-tmp_atoms.py：历史临时诊断脚本，用于查看特定 MTD 时间片段。
-
-三、源码备份和原始报告
-
-1. 首轮优化前，被替换文件的原版本：
-E:\7\work\codex_backup_20261129_030925
-内部按原相对路径保留 src、frontend、configs、scripts、tests 和根目录文件；manifest.json 记录修改文件、原始/新版本哈希及新增文件。
-
-2. 最后一次时间轴修正前的已部署版本：
-E:\7\work\codex_backup_20261129_031608
-保留此次修改前的 README、脚本、网页处理函数和验证记录等。
-
-3. 启动器“等待服务就绪再打开浏览器”修正前的文件：
-E:\7\work\startup_fix_backup_20261129_114850\launch_workbench.py
-
-这些是按修改文件逐项保留的备份。完整工程、模型、原始数据和历史输出仍分别位于 E:\7 的对应目录。恢复历史源码应结合 manifest 与具体路径进行。
-
-你提供的桌面原始 Word：
-C:\Users\92011\Desktop\REPORT_v3.docx
-另有原始副本：
-C:\Users\92011\Documents\ChatGPT\数字语音处理期末\tmp\docx\REPORT_v3_original.docx
-docs 中的 REPORT_v2、REPORT_v3、REPORT.md 等属于历史版本；后续修改以 REPORT_优化版.docx 为基础。
-work 中 preopt_backup、env_backup、base57、base_bd9 等属于原工程已有的历史备份或实验工作区，和本轮 codex_backup 分开存放。
-
-四、下一步按什么顺序做
-
-1. 本机（RTX 4060 Laptop 8 GB）已按 GPU复测指南 的流程完成三种模式的整课真实推理，
-   产物在 outputs\gpu_l6_fast、gpu_l6_precise、gpu_l6_enhanced，汇总与同参考重评分在
-   reports\gpu_retest。若课程仍要求另一台电脑，按指南在室友电脑重跑并另建目录。
-2. 填写报告身份、分工、贡献比例（合计 100%）、个人体会、AI 工具名称/版本/全项目占比和人工核验签署。
-3. 独立课堂 L4 第 1200—1920 秒已完成冻结配置的两模式推理（outputs\gpu_holdout_*）；
-   还需组员听录音建立双人核验的文字与角色参考，再用同一窗口评分。
-4. 补齐真实时间戳：先看 annot\L6_congcong\时间标注候选_自动对齐.xlsx 的「待核验」表，
-   逐行填「人工确认起/止」；至少先完成 440—468 秒齐读块。确认后用 scripts\eval_region_ref.py 计算局部指标。
-5. 如要论证语义复核的收益，用 scripts\semantic_ab.py 在有可用接口凭据时做开关对照，
-   记录改对、误改、耗时和费用；没有凭据时不要写净收益结论。
-6. 请教师或同学试用，用 reports\user_trial\试用记录表.xlsx 记录人工整理耗时与需要修改的工作量。
-7. 把实际新增结果写回 Word，更新目录并重新导出 PDF，再核对演示视频、代码和 README。
-
-本轮的 281 项自动测试、浏览器检查、冻结输出复评与本机 GPU 三模式复测已完成；
-独立课堂人工参考、L6 人工时间戳、语义真实开关对照与真实用户试用尚未完成，报告中均按未完成表述。
-docs\NEXT_STEPS.md、OPTIMIZATION_LOG.md、PLAN.md、PROGRESS.md 等保留历史研发过程，其中可能出现旧盘符、旧环境和旧测试数量。当前交付与操作优先查看 README、GPU复测指南、提交前核对、优化完成记录。
+小组只需补封面、分工、个人体会和AI声明等预留信息，重新导出PDF；其他未验证项已写为局限。

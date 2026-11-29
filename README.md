@@ -6,6 +6,8 @@
 
 教师验收和新电脑首次配置的分步说明见 [环境与启动说明](docs/环境与启动说明.pdf)，另提供同名 Word 与纯文本版。
 
+教师使用提交包时，完整解压后双击 `setup_workbench.bat`；已配置环境则双击 `start_workbench.bat`。推荐网页环境 Python 3.12。命令行步骤见环境说明。
+
 Python 3.10 或以上。在项目根目录执行：
 
 ```powershell
@@ -69,7 +71,7 @@ python scripts/doctor.py --gpu --out reports/gpu_environment.json
 python scripts/gpu_verify.py --audio data/lecture/L6_congcong_50pct.mp3 --mode enhanced --out outputs/gpu_enhanced
 ```
 
-先用短片段确认环境，再测整课。保留实际显卡、驱动对应的 CUDA／PyTorch、模型版本、完整耗时与失败记录；独立测试课不应参与阈值调整。最终仍需人工标注时间戳和教师试用验证。
+先用短片段确认环境，再测整课。保留实际显卡、驱动对应的 CUDA／PyTorch、模型版本、完整耗时与失败记录；独立测试课不应参与阈值调整。已有30行局部确认记录，整课时间戳和真实用户试用仍属于后续研究，本次不追加为提交前必做。
 
 本机已在 RTX 4060 Laptop 8 GB 上完成快速、精细、增强三种模式的整课推理，产物在 `outputs/gpu_l6_*`，环境与汇总在 `reports/gpu_retest/summary.json`，同参考重新评分在 `reports/gpu_retest/manifest.json`。输入先由 MP3 解码为 16 kHz 单声道 WAV，因此耗时不含容器解码；本机没有可用的 FFmpeg，`gpu_verify.py` 需加 `--allow-wav-without-ffmpeg` 才能跳过该检查（压缩音频仍必须安装 FFmpeg）。
 
@@ -77,7 +79,7 @@ python scripts/gpu_verify.py --audio data/lecture/L6_congcong_50pct.mp3 --mode e
 
 ```powershell
 python scripts/make_time_candidates.py --run outputs/l6_mtd_p2_snap
-python scripts/eval_region_ref.py --run outputs/l6_mtd_p2_snap --window 440:468 --use-candidate
+python scripts/eval_region_ref.py --run outputs/gpu_l6_enhanced --window 440:468 --out reports/recheck_region.json
 python scripts/semantic_ab.py --run outputs/l6_mtd_p2_snap --provider openai_compatible --model <模型名>
 python scripts/compare_modes_agreement.py --a outputs/gpu_holdout_fast --b outputs/gpu_holdout_enhanced
 ```
@@ -93,3 +95,17 @@ python scripts/compare_modes_agreement.py --a outputs/gpu_holdout_fast --b outpu
 人工结果命名为 `transcript_manual.*`、`metrics_manual.json`、`diarization_manual.rttm`，修改日志为 `manual_review_log.json`。改字或改时间后不保留失效的字级时间戳。原始和语义产物保留。
 
 参考：[FunASR 安装说明](https://github.com/modelscope/FunASR/blob/main/docs/installation/installation.md)、[Qwen3 ASR Transformers 文档](https://huggingface.co/docs/transformers/model_doc/qwen3_asr)、[MOSS 模型卡](https://huggingface.co/OpenMOSS-Team/MOSS-Transcribe-Diarize)。旧开发说明保存在 `docs/README_legacy.md`，不作为当前启动指引。
+
+## 当前交付版本
+
+- [报告 PDF](docs/课程报告_最终版.pdf) · [可编辑 Word](docs/课程报告_最终版.docx)：44 页，成员信息、分工、个人体会和 AI 声明待小组填写。
+- [功能演示视频](demo/课声功能演示_最终版.mp4)：4 分 08 秒，中文字幕，使用保存结果进行页面实录。
+- [环境与启动说明](docs/环境与启动说明.pdf) · [模型权重说明](docs/模型权重说明.txt)。
+- [工程与迁移验证摘要](reports/final_delivery_summary.json) · [三模式 GPU 实测](reports/gpu_retest/summary.json) · [真实语义开关对照](reports/semantic_ab/semantic_ab_real.json)。
+- [本次交付整理记录](docs/本次交付整理记录.md)。旧报告保留作历史记录。
+
+GitHub 仓库同步源码、报告、视频与轻量验证记录。约 371 MiB 的完整代码与演示数据 ZIP，以及模型、原始录音和保存输出在本地硬盘独立保留；它们不随 Git 克隆下载。克隆后先在 `frontend` 执行 `npm ci` 和 `npm run build`。仅安装网页依赖不会生成历史录音与结果。
+
+本地完整代码提交包已含生产前端、原录音、GPU固定WAV输入、保存结果和评价依据；不含原机环境、node_modules和约8.1GiB模型权重。普通网页验收无需权重，新录音推理按模型说明复制或下载。首次安装依赖需要联网，配置完成后查看保存结果无需外部模型接口。
+
+本次三模式新推理：快速226.29s/RTF0.090、精细1054.54s/0.418、增强1502.13s/0.596；同参考CER依次7.46%、7.98%、7.96%。计时分母2521.04秒，评分按句起点<2333秒，输入预解码不计时；勿与历史最佳冻结输出混用。

@@ -1,5 +1,5 @@
 # 浏览已有结果、人工复核和无模型测试；不安装或替换 PyTorch。
-numpy>=2.0,<2.4
+numpy>=1.26,<2.4
 scipy>=1.13,<1.19
 PyYAML>=6.0,<7
 matplotlib>=3.9,<3.12
@@ -11,3 +11,6 @@ python-multipart>=0.0.18,<0.1
 jieba==0.42.1
 pytest>=8,<10
 httpx>=0.27,<0.30
+
+# 时间标注表与试用表的读取与生成
+openpyxl>=3.1,<4

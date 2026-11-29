@@ -1,0 +1,85 @@
+{
+  "run": "gpu_l6_fast",
+  "ref": "L6_congcong_标注_简表.txt",
+  "ref_sha256": "bd5a57e4c29d452cd6b7766332caeab53fc2d52a8153750972dea7681679e80a",
+  "hyp_sha256": "f0292b2a54f23da348182ea921485160c66236bbdc7dc1ee5fb44435ca0f2b0c",
+  "match_min": 0.4,
+  "cer_window": "explicit_cut_end",
+  "n_ref_lines": 320,
+  "n_ref_aside": 1,
+  "n_hyp_utt": 246,
+  "cut_end": 2333.0,
+  "n_hyp_dropped": 15,
+  "n_aligned": 276,
+  "coverage": 0.8625,
+  "role_acc": 0.8297,
+  "role_correct_lines": 229,
+  "correct_reference_coverage": 0.7156,
+  "role_acc_denominator": "matched_reference_lines",
+  "n_role_err": 47,
+  "confusion": {
+    "teacher->teacher": 151,
+    "teacher->student": 24,
+    "student->student": 78,
+    "student->teacher": 23
+  },
+  "n_missed_ref": 44,
+  "missed_chars": 251,
+  "n_extra_hyp": 27,
+  "extra_chars": 116,
+  "cer": 0.0746,
+  "cer_n_char": 4235,
+  "n_merge_turn": 34,
+  "missed_examples": [
+    "老师好",
+    "没有",
+    "孩子们，匆什么意思？请你。",
+    "好，还有，请你来",
+    "斜斜",
+    "白白"
+  ],
+  "extra_examples": [
+    "拿起笔，认认真一点。",
+    "请你",
+    "请你",
+    "默呦。",
+    "哦，请你请谢哦，",
+    "请你"
+  ],
+  "role_concatenated": {
+    "teacher": {
+      "ref_chars": 2280,
+      "hyp_chars": 2266,
+      "sub": 103,
+      "del": 149,
+      "ins": 135,
+      "dist": 387,
+      "cpcer": 0.1697,
+      "acc": 0.8303,
+      "recall": 0.9346,
+      "char_prec": 0.9404
+    },
+    "student": {
+      "ref_chars": 1955,
+      "hyp_chars": 1800,
+      "sub": 128,
+      "del": 249,
+      "ins": 94,
+      "dist": 471,
+      "cpcer": 0.2409,
+      "acc": 0.7591,
+      "recall": 0.8726,
+      "char_prec": 0.9478
+    },
+    "overall": {
+      "ref_chars": 4235,
+      "dist": 858,
+      "cpcer": 0.2026,
+      "acc": 0.7974,
+      "recall": 0.906,
+      "acc_macro": 0.7947
+    }
+  },
+  "evaluation_elapsed_s": 13.929,
+  "config_sha256": "178490089becf6b10f860a5b24ff129e68b379850972ac252f32890b3860ac83"
+}

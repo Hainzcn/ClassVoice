@@ -45,10 +45,19 @@ def resolve_audio(path: Path, project_root: Path) -> Path | None:
         if item.is_file() and item.suffix.lower() in AUDIO_SUFFIXES:
             return item
     meta = load_run(path).meta
-    name = Path(str(meta.get("audio") or "").replace("\\", "/")).name
+    source_audio = meta.get("audio")
+    if not source_audio:
+        # 早期 MTD 未记录音频路径，用单独的可追溯侧记补充回听来源。
+        # 原转写、指标和配置保持原始字节；仍仅在项目受控音频目录查找。
+        try:
+            sidecar = json.loads((path / "audio_source.json").read_text(encoding="utf-8-sig"))
+            source_audio = sidecar.get("audio") if isinstance(sidecar, dict) else None
+        except (OSError, ValueError, TypeError):
+            source_audio = None
+    name = Path(str(source_audio or "").replace("\\", "/")).name
     if not name or Path(name).suffix.lower() not in AUDIO_SUFFIXES:
         return None
-    for parent in (project_root / "data" / "lecture", project_root / "data" / "real", project_root / "data"):
+    for parent in (project_root / "data" / "lecture", project_root / "data" / "real", project_root / "data", project_root / "work" / "audio"):
         candidate = parent / name
         if candidate.is_file():
             return candidate

@@ -106,3 +106,22 @@ reports/*test-results.xml
 *.log
 *.tsbuildinfo
 /小组进度*/
+
+# 本地最终交付压缩包由硬盘单独提供
+/最终提交材料_*/
+
+# 本机绝对路径与逐文件交付校验另存本地；仓库保留便携验证摘要
+reports/browser_qa_final.json
+reports/final_delivery_qa.json
+
+# 与最终报告配套的轻量验证记录，不包含模型、录音与原始调用日志
+!reports/gpu_retest/
+!reports/gpu_retest/*.json
+!reports/gpu_retest/summary.md
+!reports/semantic_ab/
+reports/semantic_ab/*
+!reports/semantic_ab/semantic_ab_real.json
+!reports/semantic_ab/semantic_ab_real.md
+!reports/user_trial/
+reports/user_trial/*
+!reports/user_trial/试用记录表.xlsx

@@ -1,0 +1,97 @@
+{
+  "kind": "portable_final_delivery_verification",
+  "source_created_at": "2026-11-30T02:15:49.914020+08:00",
+  "scope": "交付文件与普通网页环境；本轮未重新做GPU模型实验",
+  "tests": {
+    "passed": 282,
+    "failures": 0,
+    "environment": "Python3.12.14独立venv",
+    "pip_check": "No broken requirements found"
+  },
+  "typescript": "passed",
+  "browser": {
+    "python": "3.12.14 isolated venv",
+    "health": {
+      "status": "ok",
+      "version": "0.2.0",
+      "inference_ready": false,
+      "ffmpeg_ready": false
+    },
+    "audio_duration_s": 2521.036938,
+    "search_matches": 17,
+    "manual_save": true,
+    "manual_export": true,
+    "mobile": {
+      "doc": 390,
+      "viewport": 390
+    },
+    "page_errors": []
+  },
+  "unpacked_runtime": {
+    "status": "passed",
+    "checked_at": "2026-11-30T02:34:09.795591+08:00",
+    "health": {
+      "status": "ok",
+      "version": "0.2.0",
+      "inference_ready": false,
+      "ffmpeg_ready": false
+    },
+    "records": 33,
+    "audio_and_export_runs": [
+      "gpu_l6_fast",
+      "gpu_l6_precise",
+      "gpu_l6_enhanced",
+      "gpu_holdout_fast",
+      "gpu_holdout_enhanced",
+      "l6_mtd_p2_snap",
+      "l6_cur_default",
+      "l5_cur"
+    ],
+    "environment": "隔离Python3.12.14，仅网页依赖"
+  },
+  "gpu_rescore": [
+    {
+      "run": "gpu_l6_fast",
+      "matches_recorded_metrics_and_hashes": true
+    },
+    {
+      "run": "gpu_l6_precise",
+      "matches_recorded_metrics_and_hashes": true
+    },
+    {
+      "run": "gpu_l6_enhanced",
+      "matches_recorded_metrics_and_hashes": true
+    }
+  ],
+  "report": {
+    "pages": 44,
+    "all_pages_visually_checked": true,
+    "personal_and_AI_sections": "小组待填写"
+  },
+  "guide": {
+    "pages": 4,
+    "all_pages_visually_checked": true
+  },
+  "video": {
+    "duration_s": 248.125,
+    "format": "H264 MP4 1440x960 24fps",
+    "audio": "无旁白，中文字幕",
+    "full_decode": "passed",
+    "basis": "真实页面保存结果实录，加片头与实测结果片尾"
+  },
+  "archive": {
+    "bytes": 388450989,
+    "sha256": "a807f3cf8040663a57193c5a344c17127e54c22d522045116afd5f421b63fb35",
+    "crc": "passed",
+    "unpacked_files_checked": 1479,
+    "all_sha256_match": true,
+    "extra_or_duplicate_entries": 0,
+    "checked_at": "2026-11-30T02:32:31.876337+08:00"
+  },
+  "archive_filename": "03_代码与演示数据.zip",
+  "archive_storage": "本地硬盘完整提交目录，未上传Git",
+  "models": "111个实际本地文件，8.1GiB，独立保留并附SHA256；代码ZIP不含权重",
+  "legacy_audio_fix": "历史两份MTD输出通过audio_source.json补原录音来源；已复核起始偏移0及尾部静音裁剪长度，未改原实验数值。",
+  "local_raw_record_sha256": "b6f25c5e3d0a5dde4d46dbb41a98ff1965a42884392104a94ebd6107c7c55df0",
+  "note": "由本机原始验证记录提取，省略本机用户目录及部署绝对路径；保留原始结果，未再次运行GPU推理。"
+}

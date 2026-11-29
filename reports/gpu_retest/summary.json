@@ -1,0 +1,510 @@
+{
+  "created_at": "2026-11-29T12:29:19.643597+00:00",
+  "kind": "gpu_retest_summary",
+  "note": "本机真实推理；输入为 16 kHz 单声道 WAV（由原 MP3 预先解码），解码耗时不计入管线耗时",
+  "smoke": {
+    "fast": {
+      "mode": "fast",
+      "audio": "E:\\7\\work\\audio\\L6_short_300_360.wav",
+      "audio_sha256": "14947d01390b893a690bb7c9b673d8b0c6905c946b224be40dd9fffb15d59f05",
+      "started_at": "2026-11-29T08:18:15.200669+00:00",
+      "status": "completed",
+      "duration_s": 60.0,
+      "pipeline_rtf": 1.0656,
+      "timings": {
+        "preprocess_s": 0.868,
+        "vad_s": 29.994,
+        "speaker_s": 2.4,
+        "chunking_s": 0.0,
+        "asr_s": 30.225,
+        "gap_recovery_s": 0.0,
+        "alignment_s": 0.02,
+        "metrics_s": 0.141,
+        "total_s": 63.937
+      },
+      "wall_time_s": 63.992422799999986,
+      "finished_at": "2026-11-29T08:19:21.542516+00:00",
+      "peak_allocated_mib": 2011.2880859375,
+      "peak_reserved_mib": 2028.0,
+      "memory_note": "PyTorch 当前设备进程分配／保留峰值，不等于显卡所有进程占用",
+      "wall_rtf": 1.0665403799999997,
+      "rtf_meta": 1.0656,
+      "gpu_peak_mb": 2011.3,
+      "run_dir": "e:\\7\\outputs\\gpu_smoke_fast"
+    },
+    "precise": {
+      "status": "missing_output"
+    },
+    "enhanced": {
+      "status": "missing_output"
+    }
+  },
+  "l6": {
+    "fast": {
+      "mode": "fast",
+      "audio": "E:\\7\\work\\audio\\L6_congcong_50pct_16k.wav",
+      "audio_sha256": "81ab7c6a6b46bd9fc26d58cb950389058ea867a673ec9985a074eaf0234e1255",
+      "started_at": "2026-11-29T08:59:02.650080+00:00",
+      "status": "completed",
+      "duration_s": 2521.037,
+      "pipeline_rtf": 0.0897,
+      "timings": {
+        "preprocess_s": 2.127,
+        "vad_s": 49.007,
+        "speaker_s": 16.981,
+        "chunking_s": 0.0,
+        "asr_s": 45.545,
+        "gap_recovery_s": 1.945,
+        "alignment_s": 0.69,
+        "metrics_s": 108.576,
+        "total_s": 226.207
+      },
+      "wall_time_s": 226.2913426999985,
+      "finished_at": "2026-11-29T09:02:51.139467+00:00",
+      "peak_allocated_mib": 3168.48974609375,
+      "peak_reserved_mib": 3184.0,
+      "memory_note": "PyTorch 当前设备进程分配／保留峰值，不等于显卡所有进程占用",
+      "wall_rtf": 0.08976121663826217,
+      "rtf_meta": 0.0897,
+      "gpu_peak_mb": 3168.5,
+      "run_dir": "e:\\7\\outputs\\gpu_l6_fast"
+    },
+    "precise": {
+      "mode": "precise",
+      "audio": "E:\\7\\work\\audio\\L6_congcong_50pct_16k.wav",
+      "audio_sha256": "81ab7c6a6b46bd9fc26d58cb950389058ea867a673ec9985a074eaf0234e1255",
+      "started_at": "2026-11-29T11:22:20.578323+00:00",
+      "status": "completed",
+      "duration_s": 2521.0369375,
+      "pipeline_rtf": 0.4183,
+      "timings": {
+        "asr_source_s": 232.986,
+        "preprocess_s": 1.141,
+        "mtd_s": 800.611,
+        "embed_s": 19.585,
+        "text_align_s": 0.004,
+        "total_s": 1054.476
+      },
+      "wall_time_s": 1054.5380957000016,
+      "finished_at": "2026-11-29T11:39:56.875780+00:00",
+      "peak_allocated_mib": 4639.94921875,
+      "peak_reserved_mib": 5162.0,
+      "memory_note": "PyTorch 当前设备进程分配／保留峰值，不等于显卡所有进程占用",
+      "wall_rtf": 0.4182953768006827,
+      "rtf_meta": 0.4183,
+      "gpu_peak_mb": null,
+      "run_dir": "e:\\7\\outputs\\gpu_l6_precise"
+    },
+    "enhanced": {
+      "mode": "enhanced",
+      "audio": "E:\\7\\work\\audio\\L6_congcong_50pct_16k.wav",
+      "audio_sha256": "81ab7c6a6b46bd9fc26d58cb950389058ea867a673ec9985a074eaf0234e1255",
+      "started_at": "2026-11-29T11:47:11.548378+00:00",
+      "status": "completed",
+      "duration_s": 2521.0369375,
+      "pipeline_rtf": 0.5958,
+      "timings": {
+        "asr_source_s": 394.47,
+        "preprocess_s": 1.155,
+        "mtd_s": 1082.061,
+        "embed_s": 17.28,
+        "text_align_s": 6.915,
+        "total_s": 1502.068
+      },
+      "wall_time_s": 1502.1316864,
+      "finished_at": "2026-11-29T12:12:15.432418+00:00",
+      "peak_allocated_mib": 4785.0634765625,
+      "peak_reserved_mib": 6704.0,
+      "memory_note": "PyTorch 当前设备进程分配／保留峰值，不等于显卡所有进程占用",
+      "wall_rtf": 0.5958388249121003,
+      "rtf_meta": 0.5958,
+      "gpu_peak_mb": null,
+      "run_dir": "e:\\7\\outputs\\gpu_l6_enhanced"
+    }
+  },
+  "holdout": {
+    "fast": {
+      "mode": "fast",
+      "audio": "E:\\7\\work\\audio\\L4_holdout_1200_1920.wav",
+      "audio_sha256": "78119f338a60e095e42a5f67faa28f35541370a76d964033dc9f43c48685e875",
+      "started_at": "2026-11-29T12:16:04.906656+00:00",
+      "status": "completed",
+      "duration_s": 720.0,
+      "pipeline_rtf": 0.1535,
+      "timings": {
+        "preprocess_s": 1.128,
+        "vad_s": 59.461,
+        "speaker_s": 8.464,
+        "chunking_s": 0.0,
+        "asr_s": 35.835,
+        "gap_recovery_s": 0.0,
+        "alignment_s": 0.259,
+        "metrics_s": 4.772,
+        "total_s": 110.52
+      },
+      "wall_time_s": 110.57261060000019,
+      "finished_at": "2026-11-29T12:17:57.591525+00:00",
+      "peak_allocated_mib": 2027.9013671875,
+      "peak_reserved_mib": 2078.0,
+      "memory_note": "PyTorch 当前设备进程分配／保留峰值，不等于显卡所有进程占用",
+      "wall_rtf": 0.15357307027777803,
+      "rtf_meta": 0.1535,
+      "gpu_peak_mb": 2027.9,
+      "run_dir": "e:\\7\\outputs\\gpu_holdout_fast"
+    },
+    "enhanced": {
+      "mode": "enhanced",
+      "audio": "E:\\7\\work\\audio\\L4_holdout_1200_1920.wav",
+      "audio_sha256": "78119f338a60e095e42a5f67faa28f35541370a76d964033dc9f43c48685e875",
+      "started_at": "2026-11-29T12:18:06.323662+00:00",
+      "status": "completed",
+      "duration_s": 720.0,
+      "pipeline_rtf": 0.7227,
+      "timings": {
+        "asr_source_s": 177.808,
+        "preprocess_s": 0.427,
+        "mtd_s": 328.785,
+        "embed_s": 10.39,
+        "text_align_s": 2.79,
+        "total_s": 520.312
+      },
+      "wall_time_s": 520.3687992000014,
+      "finished_at": "2026-11-29T12:26:48.546922+00:00",
+      "peak_allocated_mib": 4786.0869140625,
+      "peak_reserved_mib": 6698.0,
+      "memory_note": "PyTorch 当前设备进程分配／保留峰值，不等于显卡所有进程占用",
+      "wall_rtf": 0.7227344433333353,
+      "rtf_meta": 0.7227,
+      "gpu_peak_mb": null,
+      "run_dir": "e:\\7\\outputs\\gpu_holdout_enhanced"
+    }
+  },
+  "environment": {
+    "checked_at": "2026-11-29T08:18:01.285806+00:00",
+    "project_root": "E:\\7",
+    "python": "3.10.20 | packaged by Anaconda, Inc. | (main, Jun 11 2026, 15:13:20) [MSC v.1942 64 bit (AMD64)]",
+    "executable": "D:\\Tools\\anaconda3\\envs\\yolo\\python.exe",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "packages": {
+      "numpy": "1.26.4",
+      "scipy": "1.15.3",
+      "fastapi": null,
+      "uvicorn": null,
+      "python-multipart": null,
+      "funasr": "1.4.27",
+      "modelscope": "1.40.3",
+      "torch": "2.6.0+cu124",
+      "torchaudio": "2.6.0+cu124",
+      "transformers": "5.20.2",
+      "jieba": "0.42.1"
+    },
+    "gpu": {
+      "available": true,
+      "devices": [
+        {
+          "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+          "vram_gb": 8.0
+        }
+      ],
+      "torch_cuda": "12.4"
+    },
+    "ffmpeg": null,
+    "ffprobe": null,
+    "frontend_built": true,
+    "model_cache": "E:\\7\\models\\modelscope",
+    "problems": [
+      "缺少 ffmpeg，请安装完整 FFmpeg 并加入 PATH",
+      "缺少 ffprobe，请安装完整 FFmpeg 并加入 PATH"
+    ]
+  },
+  "benchmark_cmd": "e:\\7\\.venv\\Scripts\\python.exe e:\\7\\scripts\\benchmark_frozen.py --project e:\\7 --runs gpu_l6_fast gpu_l6_precise gpu_l6_enhanced --out e:\\7\\reports\\gpu_retest",
+  "benchmark_stdout": "Scoring gpu_l6_fast\nScoring gpu_l6_precise\nScoring gpu_l6_enhanced\ne:\\7\\reports\\gpu_retest\\summary.md\n",
+  "benchmark_stderr": "",
+  "benchmark": {
+    "created_at": "2026-11-29T12:29:20.451899+00:00",
+    "kind": "frozen_output_rescore",
+    "python": "3.12.14",
+    "ref": "e:\\7\\annot\\L6_congcong_标注_简表.txt",
+    "ref_sha256": "bd5a57e4c29d452cd6b7766332caeab53fc2d52a8153750972dea7681679e80a",
+    "cut_end": 2333.0,
+    "reference_lines": 320,
+    "excluded_aside_lines": 1,
+    "runs": [
+      {
+        "run": "gpu_l6_fast",
+        "ref": "L6_congcong_标注_简表.txt",
+        "ref_sha256": "bd5a57e4c29d452cd6b7766332caeab53fc2d52a8153750972dea7681679e80a",
+        "hyp_sha256": "f0292b2a54f23da348182ea921485160c66236bbdc7dc1ee5fb44435ca0f2b0c",
+        "match_min": 0.4,
+        "cer_window": "explicit_cut_end",
+        "n_ref_lines": 320,
+        "n_ref_aside": 1,
+        "n_hyp_utt": 246,
+        "cut_end": 2333.0,
+        "n_hyp_dropped": 15,
+        "n_aligned": 276,
+        "coverage": 0.8625,
+        "role_acc": 0.8297,
+        "role_correct_lines": 229,
+        "correct_reference_coverage": 0.7156,
+        "role_acc_denominator": "matched_reference_lines",
+        "n_role_err": 47,
+        "confusion": {
+          "teacher->teacher": 151,
+          "teacher->student": 24,
+          "student->student": 78,
+          "student->teacher": 23
+        },
+        "n_missed_ref": 44,
+        "missed_chars": 251,
+        "n_extra_hyp": 27,
+        "extra_chars": 116,
+        "cer": 0.0746,
+        "cer_n_char": 4235,
+        "n_merge_turn": 34,
+        "missed_examples": [
+          "老师好",
+          "没有",
+          "孩子们，匆什么意思？请你。",
+          "好，还有，请你来",
+          "斜斜",
+          "白白"
+        ],
+        "extra_examples": [
+          "拿起笔，认认真一点。",
+          "请你",
+          "请你",
+          "默呦。",
+          "哦，请你请谢哦，",
+          "请你"
+        ],
+        "role_concatenated": {
+          "teacher": {
+            "ref_chars": 2280,
+            "hyp_chars": 2266,
+            "sub": 103,
+            "del": 149,
+            "ins": 135,
+            "dist": 387,
+            "cpcer": 0.1697,
+            "acc": 0.8303,
+            "recall": 0.9346,
+            "char_prec": 0.9404
+          },
+          "student": {
+            "ref_chars": 1955,
+            "hyp_chars": 1800,
+            "sub": 128,
+            "del": 249,
+            "ins": 94,
+            "dist": 471,
+            "cpcer": 0.2409,
+            "acc": 0.7591,
+            "recall": 0.8726,
+            "char_prec": 0.9478
+          },
+          "overall": {
+            "ref_chars": 4235,
+            "dist": 858,
+            "cpcer": 0.2026,
+            "acc": 0.7974,
+            "recall": 0.906,
+            "acc_macro": 0.7947
+          }
+        },
+        "evaluation_elapsed_s": 13.929,
+        "config_sha256": "178490089becf6b10f860a5b24ff129e68b379850972ac252f32890b3860ac83"
+      },
+      {
+        "run": "gpu_l6_precise",
+        "ref": "L6_congcong_标注_简表.txt",
+        "ref_sha256": "bd5a57e4c29d452cd6b7766332caeab53fc2d52a8153750972dea7681679e80a",
+        "hyp_sha256": "5a07dd7499280e605b63066be1dd10af6aa572a54dcd3b17f1632e9e086abc16",
+        "match_min": 0.4,
+        "cer_window": "explicit_cut_end",
+        "n_ref_lines": 320,
+        "n_ref_aside": 1,
+        "n_hyp_utt": 332,
+        "cut_end": 2333.0,
+        "n_hyp_dropped": 12,
+        "n_aligned": 268,
+        "coverage": 0.8375,
+        "role_acc": 0.9627,
+        "role_correct_lines": 258,
+        "correct_reference_coverage": 0.8063,
+        "role_acc_denominator": "matched_reference_lines",
+        "n_role_err": 10,
+        "confusion": {
+          "teacher->teacher": 165,
+          "student->student": 93,
+          "student->teacher": 7,
+          "teacher->student": 3
+        },
+        "n_missed_ref": 52,
+        "missed_chars": 324,
+        "n_extra_hyp": 93,
+        "extra_chars": 371,
+        "cer": 0.0798,
+        "cer_n_char": 4235,
+        "n_merge_turn": 5,
+        "missed_examples": [
+          "老师好",
+          "没有",
+          "孩子们，匆什么意思？请你。",
+          "请你。",
+          "好，还有，请你来",
+          "斜斜"
+        ],
+        "extra_examples": [
+          "上课",
+          "孩子们。",
+          "拿起笔，认认真真的把这两个字写在课题旁边",
+          "拿起笔，",
+          "认认真一点。",
+          "请你"
+        ],
+        "role_concatenated": {
+          "teacher": {
+            "ref_chars": 2280,
+            "hyp_chars": 2286,
+            "sub": 85,
+            "del": 55,
+            "ins": 61,
+            "dist": 201,
+            "cpcer": 0.0882,
+            "acc": 0.9118,
+            "recall": 0.9759,
+            "char_prec": 0.9733
+          },
+          "student": {
+            "ref_chars": 1955,
+            "hyp_chars": 1751,
+            "sub": 38,
+            "del": 231,
+            "ins": 27,
+            "dist": 296,
+            "cpcer": 0.1514,
+            "acc": 0.8486,
+            "recall": 0.8818,
+            "char_prec": 0.9846
+          },
+          "overall": {
+            "ref_chars": 4235,
+            "dist": 497,
+            "cpcer": 0.1174,
+            "acc": 0.8826,
+            "recall": 0.9325,
+            "acc_macro": 0.8802
+          }
+        },
+        "evaluation_elapsed_s": 13.456,
+        "config_sha256": "991dce2d8e62328cd5b0984010ee3ea4aeb0952fbc6f935b660f4653b2f31b99"
+      },
+      {
+        "run": "gpu_l6_enhanced",
+        "ref": "L6_congcong_标注_简表.txt",
+        "ref_sha256": "bd5a57e4c29d452cd6b7766332caeab53fc2d52a8153750972dea7681679e80a",
+        "hyp_sha256": "8477451d83c8ed4046d9e062d6bbbee2d76c3591bf91ed70232774be831b9007",
+        "match_min": 0.4,
+        "cer_window": "explicit_cut_end",
+        "n_ref_lines": 320,
+        "n_ref_aside": 1,
+        "n_hyp_utt": 316,
+        "cut_end": 2333.0,
+        "n_hyp_dropped": 13,
+        "n_aligned": 286,
+        "coverage": 0.8938,
+        "role_acc": 0.9685,
+        "role_correct_lines": 277,
+        "correct_reference_coverage": 0.8656,
+        "role_acc_denominator": "matched_reference_lines",
+        "n_role_err": 9,
+        "confusion": {
+          "teacher->teacher": 174,
+          "student->student": 103,
+          "teacher->student": 6,
+          "student->teacher": 3
+        },
+        "n_missed_ref": 34,
+        "missed_chars": 217,
+        "n_extra_hyp": 66,
+        "extra_chars": 415,
+        "cer": 0.0796,
+        "cer_n_char": 4235,
+        "n_merge_turn": 4,
+        "missed_examples": [
+          "没有",
+          "茫茫然，匆匆零伶俐俐，还有",
+          "还有吗",
+          "渐",
+          "渐渐",
+          "默默"
+        ],
+        "extra_examples": [
+          "拿起笔，认认真真的把这两个字写在课题旁边。",
+          "请",
+          "开始。",
+          "茫茫然",
+          "匆匆，淋淋沥沥，还有",
+          "好，还有"
+        ],
+        "role_concatenated": {
+          "teacher": {
+            "ref_chars": 2280,
+            "hyp_chars": 2270,
+            "sub": 72,
+            "del": 83,
+            "ins": 73,
+            "dist": 228,
+            "cpcer": 0.1,
+            "acc": 0.9,
+            "recall": 0.9636,
+            "char_prec": 0.9678
+          },
+          "student": {
+            "ref_chars": 1955,
+            "hyp_chars": 1845,
+            "sub": 64,
+            "del": 141,
+            "ins": 31,
+            "dist": 236,
+            "cpcer": 0.1207,
+            "acc": 0.8793,
+            "recall": 0.9279,
+            "char_prec": 0.9832
+          },
+          "overall": {
+            "ref_chars": 4235,
+            "dist": 464,
+            "cpcer": 0.1096,
+            "acc": 0.8904,
+            "recall": 0.9471,
+            "acc_macro": 0.8897
+          }
+        },
+        "evaluation_elapsed_s": 13.769,
+        "config_sha256": "2e25f848714c48d951bbe1a38d9785a27af1df1bb1c032941246e022a8956ee3"
+      }
+    ]
+  },
+  "holdout_agreement": {
+    "kind": "inter_mode_agreement",
+    "created_at": "2026-11-29T12:30:02.398095+00:00",
+    "run_a": "E:\\7\\outputs\\gpu_holdout_fast",
+    "run_b": "E:\\7\\outputs\\gpu_holdout_enhanced",
+    "warning": "两模式一致性不是准确率；共同错误不会被此指标发现",
+    "n_utt_a": 113,
+    "n_utt_b": 109,
+    "n_paired": 95,
+    "coverage_by_duration": 0.7635,
+    "role_agreement": 1.0,
+    "role_agreement_by_duration": 1.0,
+    "text_diff_rate": 0.0723,
+    "text_chars_a": 2490,
+    "text_chars_b": 2468,
+    "teacher_share_a": 0.8266,
+    "teacher_share_b": 0.742,
+    "span_s": 719.7,
+    "denominator_note": "分母为按时间重叠≥50%成功配对的 A 句；未覆盖部分不计入角色一致率"
+  }
+}
