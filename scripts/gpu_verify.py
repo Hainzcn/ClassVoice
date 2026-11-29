@@ -19,6 +19,9 @@ def main():
     ap.add_argument("--audio", type=Path, required=True)
     ap.add_argument("--mode", choices=["fast", "precise", "enhanced"], default="fast")
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--allow-wav-without-ffmpeg", action="store_true",
+                    help="输入为普通 WAV 时，允许缺少 ffmpeg/ffprobe（走本地回退读取）；"
+                         "压缩音频仍必须安装完整 FFmpeg。该豁免会写入 environment.json。")
     args = ap.parse_args()
     os.chdir(ROOT); os.environ["MODELSCOPE_CACHE"] = str(ROOT / "models/modelscope")
     if not args.audio.is_file(): raise SystemExit("找不到音频文件")
@@ -26,6 +29,12 @@ def main():
         raise SystemExit("输出目录非空，请指定新的目录以保留既有实验")
     args.out.mkdir(parents=True, exist_ok=True)
     environment = inspect(require_gpu=True)
+    if args.allow_wav_without_ffmpeg and args.audio.suffix.lower() == ".wav":
+        waived = [p for p in environment["problems"] if ("ffmpeg" in p or "ffprobe" in p)]
+        environment["problems"] = [p for p in environment["problems"] if p not in waived]
+        environment["waived_problems"] = waived
+        environment["waiver"] = ("输入为普通 WAV，按 preprocess 的本地回退读取解码；"
+                                "压缩音频（MP3/M4A/MP4）不适用该豁免")
     (args.out / "environment.json").write_text(json.dumps(environment, ensure_ascii=False, indent=2), encoding="utf-8")
     record = {"mode": args.mode, "audio": str(args.audio.resolve()),
               "audio_sha256": _sha256(args.audio),

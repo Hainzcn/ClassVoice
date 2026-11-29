@@ -1,0 +1,38 @@
+{
+  "checked_at": "2026-11-29T08:18:01.285806+00:00",
+  "project_root": "E:\\7",
+  "python": "3.10.20 | packaged by Anaconda, Inc. | (main, Jun 11 2026, 15:13:20) [MSC v.1942 64 bit (AMD64)]",
+  "executable": "D:\\Tools\\anaconda3\\envs\\yolo\\python.exe",
+  "platform": "Windows-10-10.0.26200-SP0",
+  "packages": {
+    "numpy": "1.26.4",
+    "scipy": "1.15.3",
+    "fastapi": null,
+    "uvicorn": null,
+    "python-multipart": null,
+    "funasr": "1.4.27",
+    "modelscope": "1.40.3",
+    "torch": "2.6.0+cu124",
+    "torchaudio": "2.6.0+cu124",
+    "transformers": "5.20.2",
+    "jieba": "0.42.1"
+  },
+  "gpu": {
+    "available": true,
+    "devices": [
+      {
+        "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "vram_gb": 8.0
+      }
+    ],
+    "torch_cuda": "12.4"
+  },
+  "ffmpeg": null,
+  "ffprobe": null,
+  "frontend_built": true,
+  "model_cache": "E:\\7\\models\\modelscope",
+  "problems": [
+    "缺少 ffmpeg，请安装完整 FFmpeg 并加入 PATH",
+    "缺少 ffprobe，请安装完整 FFmpeg 并加入 PATH"
+  ]
+}

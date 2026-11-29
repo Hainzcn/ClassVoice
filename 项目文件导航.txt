@@ -1,4 +1,4 @@
-﻿E:\7 项目文件导航
+﻿﻿E:\7 项目文件导航
 更新日期：2026-11-29
 
 一、最常用的入口
@@ -24,13 +24,13 @@
 src：Python 主程序，包括音频处理、识别、说话人、教学指标、MTD、语义复核和本地 HTTP 接口。
 frontend：网页工程。src 是可编辑的 React/TypeScript 源码；dist 是已经构建、由 Python 提供的网页；node_modules 是前端开发依赖。
 configs：默认参数和各项对照实验配置，base.yaml 是基础配置，E13/E14 对应精细和增强实验配置。
-scripts：可执行辅助脚本，包括环境检查 doctor.py、GPU 实测 gpu_verify.py、启动器 launch_workbench.py、统一评分 benchmark_frozen.py 等。
+scripts：可执行辅助脚本，包括环境检查 doctor.py、GPU 实测 gpu_verify.py、启动器 launch_workbench.py、统一评分 benchmark_frozen.py；本轮新增时间候选 make_time_candidates.py、局部窗口评分 eval_region_ref.py、语义开关对照 semantic_ab.py、两模式一致性 compare_modes_agreement.py。
 tests：自动回归测试代码，验证接口、时间轴、复核保存、配置和算法逻辑等。
 data：原始录音、课堂素材及相关数据，课堂音频主要在 data\lecture。
 annot：人工参考标注与评测参考，包括师生角色、文字及已有时间标注。
 models：已经下载的模型权重和缓存，主要分 hf 与 modelscope 两类；真实推理需要这些文件和对应的软件依赖。
 outputs：每次分析的产物。不同运行独立建目录，包含转写、字幕、角色时间、指标、实际配置等；网页新任务主要保存到 outputs\app。
-reports：评分结果、对照实验统计、报告图表和验证证据。release_benchmark 是本轮四套冻结转写的统一复评；JSON/XML 是可追溯记录。
+reports：评分结果、对照实验统计、报告图表和验证证据。release_benchmark 是冻结转写的统一复评；gpu_retest 是本机三模式整课复测与同参考重评分；l6_time_candidates.json 与 l6_window_eval_440_468.json 是时间标注候选和局部窗口诊断；semantic_ab 保存语义开关对照；user_trial 是真实用户试用方案与空记录表。JSON/XML 是可追溯记录。
 docs：正式报告、GPU 指南、提交清单、优化记录及历史研发文档。
 demo：功能演示视频。
 exp_ext：早期 E7 至 E11 等扩展实验的运行产物及日志。
@@ -72,13 +72,19 @@ work 中 preopt_backup、env_backup、base57、base_bd9 等属于原工程已有
 
 四、下一步按什么顺序做
 
-1. 在室友电脑按 GPU复测指南.md 检查显卡、驱动和模型环境；先短片段，再整课，分别验证三种模式并保存真实耗时、显存和结果。
+1. 本机（RTX 4060 Laptop 8 GB）已按 GPU复测指南 的流程完成三种模式的整课真实推理，
+   产物在 outputs\gpu_l6_fast、gpu_l6_precise、gpu_l6_enhanced，汇总与同参考重评分在
+   reports\gpu_retest。若课程仍要求另一台电脑，按指南在室友电脑重跑并另建目录。
 2. 填写报告身份、分工、贡献比例（合计 100%）、个人体会、AI 工具名称/版本/全项目占比和人工核验签署。
-3. 增加一节没有参与调参的独立课堂，建立双人核验的文字与角色参考。
-4. 补齐真实时间戳，验证分段、提问、话轮、占比和语速的误差；抽查典型失败片段。
-5. 如要论证语义复核的收益，补开关对照，记录改对、误改、耗时和费用。
-6. 请教师或同学试用，记录人工整理耗时与需要修改的工作量。
+3. 独立课堂 L4 第 1200—1920 秒已完成冻结配置的两模式推理（outputs\gpu_holdout_*）；
+   还需组员听录音建立双人核验的文字与角色参考，再用同一窗口评分。
+4. 补齐真实时间戳：先看 annot\L6_congcong\时间标注候选_自动对齐.xlsx 的「待核验」表，
+   逐行填「人工确认起/止」；至少先完成 440—468 秒齐读块。确认后用 scripts\eval_region_ref.py 计算局部指标。
+5. 如要论证语义复核的收益，用 scripts\semantic_ab.py 在有可用接口凭据时做开关对照，
+   记录改对、误改、耗时和费用；没有凭据时不要写净收益结论。
+6. 请教师或同学试用，用 reports\user_trial\试用记录表.xlsx 记录人工整理耗时与需要修改的工作量。
 7. 把实际新增结果写回 Word，更新目录并重新导出 PDF，再核对演示视频、代码和 README。
 
-本轮的 281 项自动测试、浏览器检查和冻结输出复评已完成；室友电脑的真实 GPU 复测、独立课堂与用户试用尚未完成。
+本轮的 281 项自动测试、浏览器检查、冻结输出复评与本机 GPU 三模式复测已完成；
+独立课堂人工参考、L6 人工时间戳、语义真实开关对照与真实用户试用尚未完成，报告中均按未完成表述。
 docs\NEXT_STEPS.md、OPTIMIZATION_LOG.md、PLAN.md、PROGRESS.md 等保留历史研发过程，其中可能出现旧盘符、旧环境和旧测试数量。当前交付与操作优先查看 README、GPU复测指南、提交前核对、优化完成记录。

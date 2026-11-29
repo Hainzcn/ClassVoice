@@ -62,7 +62,7 @@ python scripts/benchmark_frozen.py --project . --out reports/release_benchmark
 
 以上只适用于本课与已冻结输出，详情在 `reports/release_benchmark/`。它不是当前电脑重新推理的成绩，历史 190 秒等 GPU 数字也不代表新增组合模式的完整耗时。
 
-## 在室友显卡电脑复测
+## 在显卡电脑复测
 
 ```powershell
 python scripts/doctor.py --gpu --out reports/gpu_environment.json
@@ -70,6 +70,19 @@ python scripts/gpu_verify.py --audio data/lecture/L6_congcong_50pct.mp3 --mode e
 ```
 
 先用短片段确认环境，再测整课。保留实际显卡、驱动对应的 CUDA／PyTorch、模型版本、完整耗时与失败记录；独立测试课不应参与阈值调整。最终仍需人工标注时间戳和教师试用验证。
+
+本机已在 RTX 4060 Laptop 8 GB 上完成快速、精细、增强三种模式的整课推理，产物在 `outputs/gpu_l6_*`，环境与汇总在 `reports/gpu_retest/summary.json`，同参考重新评分在 `reports/gpu_retest/manifest.json`。输入先由 MP3 解码为 16 kHz 单声道 WAV，因此耗时不含容器解码；本机没有可用的 FFmpeg，`gpu_verify.py` 需加 `--allow-wav-without-ffmpeg` 才能跳过该检查（压缩音频仍必须安装 FFmpeg）。
+
+## 新增的验证脚本
+
+```powershell
+python scripts/make_time_candidates.py --run outputs/l6_mtd_p2_snap
+python scripts/eval_region_ref.py --run outputs/l6_mtd_p2_snap --window 440:468 --use-candidate
+python scripts/semantic_ab.py --run outputs/l6_mtd_p2_snap --provider openai_compatible --model <模型名>
+python scripts/compare_modes_agreement.py --a outputs/gpu_holdout_fast --b outputs/gpu_holdout_enhanced
+```
+
+`make_time_candidates.py` 只生成机器候选并写进 `annot/L6_congcong/时间标注候选_自动对齐.xlsx`，人工填「人工确认起/止」后才算真值；`eval_region_ref.py` 的分母只含已确认行，`--use-candidate` 仅用于跑通流程，输出会标记为 `machine_candidate`。`semantic_ab.py` 复用同一份冻结转写做开关对照，mock 只能验证脚本、不能作为结论。`compare_modes_agreement.py` 报告两模式一致性，不是准确率。真实用户试用表在 `reports/user_trial/试用记录表.xlsx`，需由试用者本人填写。
 
 ## 开发与产物
 

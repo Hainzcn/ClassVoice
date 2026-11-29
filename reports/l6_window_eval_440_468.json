@@ -1,0 +1,127 @@
+{
+  "status": "ok",
+  "window": [
+    440.0,
+    468.0
+  ],
+  "window_s": 28.0,
+  "n_ref_lines": 6,
+  "n_matched": 6,
+  "n_role_correct": 3,
+  "coverage": 1.0,
+  "role_acc_matched": 0.5,
+  "correct_reference_coverage": 0.5,
+  "boundary_abs_err_s": {
+    "start_median": 0.0,
+    "end_median": 0.0,
+    "start_p90": 0.0,
+    "end_p90": 0.0
+  },
+  "der": {
+    "der": 49.604,
+    "miss": 0.0,
+    "fa": 0.0,
+    "conf": 49.604,
+    "n_ref_frames": 379,
+    "ref_duration_s": 3.79,
+    "n_ref_speakers": 1,
+    "n_hyp_speakers": 2,
+    "overlap_ratio": 0.0,
+    "mapping": {
+      "ref1": "hyp1"
+    },
+    "hop_s": 0.01,
+    "basis": "仅参考已标注时段的并集；未标注区间不计入",
+    "n_marked_spans": 4,
+    "marked_duration_s": 7.06
+  },
+  "denominator_note": "分母只含本窗口内已核验（或候选）参考行；未核验行不计入",
+  "details": [
+    {
+      "ref_line": 47,
+      "role": "teacher",
+      "text": "默",
+      "ref_start": 445.98,
+      "ref_end": 447.86,
+      "hyp_start": 445.98,
+      "hyp_end": 447.86,
+      "hyp_role": "teacher",
+      "role_ok": true,
+      "overlap_s": 1.88
+    },
+    {
+      "ref_line": 49,
+      "role": "teacher",
+      "text": "斜",
+      "ref_start": 447.86,
+      "ref_end": 448.92,
+      "hyp_start": 447.86,
+      "hyp_end": 448.92,
+      "hyp_role": "teacher",
+      "role_ok": true,
+      "overlap_s": 1.06
+    },
+    {
+      "ref_line": 51,
+      "role": "teacher",
+      "text": "轻",
+      "ref_start": 449.1,
+      "ref_end": 450.52,
+      "hyp_start": 449.1,
+      "hyp_end": 450.52,
+      "hyp_role": "student",
+      "role_ok": false,
+      "overlap_s": 1.42
+    },
+    {
+      "ref_line": 61,
+      "role": "teacher",
+      "text": "白",
+      "ref_start": 460.39,
+      "ref_end": 461.87,
+      "hyp_start": 460.39,
+      "hyp_end": 461.87,
+      "hyp_role": "student",
+      "role_ok": false,
+      "overlap_s": 1.48
+    },
+    {
+      "ref_line": 65,
+      "role": "teacher",
+      "text": "泪潸",
+      "ref_start": 466.98,
+      "ref_end": 468.2,
+      "hyp_start": 466.98,
+      "hyp_end": 468.2,
+      "hyp_role": "teacher",
+      "role_ok": true,
+      "overlap_s": 1.22
+    },
+    {
+      "ref_line": 66,
+      "role": "student",
+      "text": "泪潸潸",
+      "ref_start": 466.98,
+      "ref_end": 468.2,
+      "hyp_start": 466.98,
+      "hyp_end": 468.2,
+      "hyp_role": "teacher",
+      "role_ok": false,
+      "overlap_s": 1.22
+    }
+  ],
+  "kind": "region_eval",
+  "created_at": "2026-11-29T17:11:37.946169+00:00",
+  "sheet": "E:\\7\\annot\\L6_congcong\\时间标注候选_自动对齐.xlsx",
+  "run": "E:\\7\\outputs\\gpu_l6_enhanced",
+  "reference_status": "human_confirmed",
+  "sheet_counts": {
+    "n_confirmed": 28,
+    "n_candidate": 0
+  },
+  "tolerance": {
+    "min_overlap_ratio": 0.5,
+    "der_collar_s": 0.25
+  },
+  "warning": "参考为人工确认行，仍需注明窗口范围与分母"
+}
