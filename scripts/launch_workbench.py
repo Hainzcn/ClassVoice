@@ -16,6 +16,8 @@ def main():
         raise SystemExit("需要 Python >= 3.10。请先激活正确的 conda 环境。")
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="监听地址；容器内使用 0.0.0.0，本机默认仅环回")
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
     os.chdir(ROOT)
@@ -31,9 +33,9 @@ def main():
             except OSError: continue
     else: raise SystemExit("本地端口均被占用，请使用 --port 指定其他端口。")
     address = f"http://127.0.0.1:{port}"
-    print(f"正在启动课声工作台，请等待服务就绪。\n地址 {address}\n项目目录 {ROOT}", flush=True)
+    print(f"正在启动课声工作台，请等待服务就绪。\n地址 {address}\n监听 {args.host}:{port}\n项目目录 {ROOT}", flush=True)
     import uvicorn
-    server = uvicorn.Server(uvicorn.Config("src.app.api:app", host="127.0.0.1", port=port))
+    server = uvicorn.Server(uvicorn.Config("src.app.api:app", host=args.host, port=port))
     stopped = threading.Event()
 
     def open_when_ready():

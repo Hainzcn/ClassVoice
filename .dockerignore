@@ -1,0 +1,46 @@
+# 只把运行所需文件送进构建上下文；模型、录音、历史输出一律挂载
+.git
+.gitignore
+.workbuddy
+.screenshots
+.VSCodeCounter
+.pytest_cache
+**/__pycache__
+**/*.py[cod]
+.venv
+venv
+node_modules
+frontend/node_modules
+frontend/dist
+frontend/tsconfig.tsbuildinfo
+
+# 体积大或与镜像无关
+models
+data
+work
+outputs
+exp_ext
+docs
+demo
+reports
+tmp_atoms.py
+*.zip
+*.7z
+
+# data/ 只经卷挂载进容器；镜像构建不读原录音，clone 后该目录本来也不存在
+
+# 音频不进镜像：容器通过 -v ./data 挂载
+*.mp3
+*.wav
+*.flac
+*.m4a
+*.opus
+*.aac
+
+# 密钥与本地配置
+.env
+.env.*
+*.key
+*.pem
+configs/local*.yaml
+configs/*.local.yaml

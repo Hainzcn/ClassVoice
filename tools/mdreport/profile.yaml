@@ -4,7 +4,8 @@
 
 reference:
   file: tools/templates/reference.docx
-  source: A:/programs/works/5/第5次作业_报告.docx
+  # 仅在 file 不存在、需要重建模板时使用：改成你自己的样板 docx 路径
+  source: 样板文档.docx
 
 pandoc:
   from: markdown+pipe_tables+tex_math_dollars+implicit_figures+footnotes+task_lists

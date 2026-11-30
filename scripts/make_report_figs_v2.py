@@ -35,7 +35,7 @@ from matplotlib.patches import FancyArrowPatch, FancyBboxPatch  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 FIG = ROOT / "reports" / "figs"
 QA = FIG / "qa"
-SKILL_SCRIPTS = Path("C:/Users/Hainzcn/.workbuddy/skills/nature-figure/scripts")
+SKILL_SCRIPTS = Path.home() / ".workbuddy" / "skills" / "nature-figure" / "scripts"
 
 sys.path.insert(0, str(SKILL_SCRIPTS))
 try:

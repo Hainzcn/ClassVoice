@@ -109,6 +109,7 @@ reports/*test-results.xml
 
 # 本地最终交付压缩包由硬盘单独提供
 /最终提交材料_*/
+/dist_packages/
 
 # 本机绝对路径与逐文件交付校验另存本地；仓库保留便携验证摘要
 reports/browser_qa_final.json

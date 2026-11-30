@@ -1,24 +1,77 @@
 # 课声课堂语音分析工作台
 
-数字语音处理课程实践项目。输入课堂录音，输出带师生角色和时间戳的转写、教学指标，并支持回听、人工复核与多格式导出。项目的声学与识别模型来自开源，本组实现课堂适配、边界处理、指标、复核工作台和评价工具。
+**数字语音处理课程期末作业**。输入课堂录音，输出带师生角色和时间戳的转写、教学指标，并支持回听、人工复核与多格式导出。项目的声学与识别模型来自开源，本组实现课堂适配、边界处理、指标、复核工作台和评价工具。
 
-## 快速启动
+## 快速开始
 
-教师验收和新电脑首次配置的分步说明见 [环境与启动说明](docs/环境与启动说明.pdf)，另提供同名 Word 与纯文本版。
+按你手上的东西选一条路，三条互斥，不用都做。
 
-教师使用提交包时，完整解压后双击 `setup_workbench.bat`；已配置环境则双击 `start_workbench.bat`。推荐网页环境 Python 3.12。命令行步骤见环境说明。
+| 你手上的东西 | 走哪条 | 首次耗时 |
+|---|---|---|
+| 一个压缩包（解压即用） | [A 压缩包](#a-压缩包解压即用) | 约 5 分钟，需联网一次 |
+| 能 `git clone`（读代码、复现） | [B 仓库克隆](#b-仓库克隆开发与复现) | 约 3 分钟，需联网 |
+| 有 Docker（不想装 Python） | [C 容器](#c-容器不装-python) | 2 分钟起，需联网 |
 
-Python 3.10 或以上。在项目根目录执行：
+三条路的共同点：**只浏览已保存的结果，都不需要 GPU、模型权重或任何外部接口**。只有要新建分析时才需要真实模型依赖、约 8.1 GiB 权重和 NVIDIA 显卡。
+
+### A 压缩包：解压即用
+
+前置：Windows 10/11 x64、**已安装 64 位 Python 3.12**、首次运行时能联网。
+
+1. 把 zip 解压到路径较短的本地目录，例如 `D:\课声`。解压后是一个 `ClassVoice` 文件夹，**所有操作都在这个文件夹里进行**；不要放在 OneDrive、坚果云等同步盘，同步盘会锁住 `.venv` 里的文件导致安装中断。
+2. 双击 `ClassVoice\setup_workbench.bat`。首次运行会创建 `.venv` 并安装网页依赖（`requirements-web.txt`），约 2–5 分钟，**这一步必须联网**。
+3. 结束后浏览器自动打开 `http://127.0.0.1:8000`。关闭命令行窗口即停止服务。
+4. 以后每次使用只需双击 `start_workbench.bat`，离线可用，不再装依赖。
+
+包内已带：预构建网页、历史运行结果、原课堂录音、评分与验证记录。
+不需要：Node、GPU、FFmpeg、模型权重（约 8.1 GiB）、大模型密钥。
+
+双击后窗口一闪而过、或提示找不到 Python：先看 [环境与启动说明](docs/环境与启动说明.pdf)，再在文件夹里执行 `python scripts/doctor.py` 自检，它会逐项报告 Python 版本、依赖和目录状态。
+
+### B 仓库克隆：开发与复现
+
+前置：Python 3.10 以上、Node 20.19+/22、能联网。
 
 ```powershell
-python -m pip install -r requirements-web.txt
-python scripts/doctor.py
-python scripts/launch_workbench.py
+git clone https://github.com/Hainzcn/ClassVoice.git
+cd ClassVoice
+
+# 1. 前端：仓库不含 dist，需自己构建
+cd frontend
+npm ci
+npm run build
+cd ..
+
+# 2. 后端：建独立环境，依赖不要装进全局 Python
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements-web.txt
+
+# 3. 自检后启动
+.venv\Scripts\python.exe scripts/doctor.py
+.venv\Scripts\python.exe scripts/launch_workbench.py
 ```
 
-从 GitHub 克隆后，需要先在 `frontend` 执行 `npm ci` 和 `npm run build` 生成网页。录音、模型权重、历史运行输出和本机 Python 环境保留在完整交付包或本地目录，按本说明准备；它们不随 Git 仓库下载。查看已有结果须同时提供所选 `outputs` 运行目录及对应原录音。
+（用 Git Bash 时把 `.venv\Scripts\python.exe` 换成 `.venv/Scripts/python.exe`。）
 
-也可在激活正确环境后双击 `start_workbench.bat`。启动器自动定位工程目录、设置项目模型缓存、寻找空闲本地端口并打开网页。已提供 `frontend/dist` 时无需 Node；仅浏览保存结果和人工复核无需 GPU、FunASR 或大模型密钥。
+仓库不含录音、模型权重和历史运行结果，所以首次打开时**历史列表是空的**——这是正常的，不是配置失败。要查看已保存结果，需要另外取得 `outputs/` 与 `data/` 目录，说明见 [交付与打包说明](docs/交付打包说明.md)。
+
+### C 容器：不装 Python
+
+前置：Docker 24+ 与 Compose v2；真实推理另需 NVIDIA 驱动 ≥ 550 和 `nvidia-container-toolkit`。
+
+```bash
+docker compose up -d web                   # 浏览、复核、导出；约 1.3 GB，首次构建约 2 分钟
+docker compose --profile gpu up -d gpu     # 真实推理；约 6 GB，首次 10 分钟以上
+bash scripts/build_images.sh               # 可选：一次构建并在容器内自检（pytest + health）
+```
+
+镜像**不在任何镜像仓库发布**：web 1.3 GB、GPU 约 6 GB 的分发成本高于它带来的便利，仓库只保留 `Dockerfile`，需要的人本地构建。模型权重不进镜像，由 `./models` 外挂；首次跑推理前执行 `python scripts/fetch_models.py --group fast`。构建要求与境内网络注意事项见 [交付与打包说明](docs/交付打包说明.md) 第 5.2 节。
+
+## 功能演示
+
+[![课声工作台功能演示](docs/demo_cover.png)](demo/课声功能演示_最终版.mp4)
+
+4 分 08 秒，中文字幕，使用已保存结果进行页面实录。点击封面或[直接打开视频](demo/课声功能演示_最终版.mp4)。
 
 ## 三种分析模式
 
@@ -90,7 +143,7 @@ python scripts/compare_modes_agreement.py --a outputs/gpu_holdout_fast --b outpu
 
 前端开发：在 `frontend` 执行 `npm ci`、`npm run dev`；生产构建为 `npm run build`。后端开发入口为 `uvicorn src.app.api:app --host 127.0.0.1 --port 8000`。
 
-主要目录：`src/` 为流水线及服务，`frontend/` 为工作台，`configs/` 为实验与默认配置，`annot/` 为参考标注，`outputs/` 为运行结果，`reports/` 为可追溯评分与验证记录，`docs/` 为报告和交付说明。
+主要目录：`src/` 为流水线及服务，`frontend/` 为工作台，`configs/` 为实验与默认配置，`annot/` 为参考标注，`outputs/` 为运行结果，`reports/` 为可追溯评分与验证记录，`docs/` 为报告和交付说明。逐个目录的用途见 [项目文件导航](项目文件导航.md)。
 
 人工结果命名为 `transcript_manual.*`、`metrics_manual.json`、`diarization_manual.rttm`，修改日志为 `manual_review_log.json`。改字或改时间后不保留失效的字级时间戳。原始和语义产物保留。
 
@@ -101,10 +154,11 @@ python scripts/compare_modes_agreement.py --a outputs/gpu_holdout_fast --b outpu
 - [报告 PDF](docs/课程报告_最终版.pdf) · [可编辑 Word](docs/课程报告_最终版.docx)：44 页，成员信息、分工、个人体会和 AI 声明待小组填写。
 - [功能演示视频](demo/课声功能演示_最终版.mp4)：4 分 08 秒，中文字幕，使用保存结果进行页面实录。
 - [环境与启动说明](docs/环境与启动说明.pdf) · [模型权重说明](docs/模型权重说明.txt)。
+- [交付与打包说明](docs/交付打包说明.md)：模型与环境清单、两档交付包与压缩格式选择、容器本地构建清单。
 - [工程与迁移验证摘要](reports/final_delivery_summary.json) · [三模式 GPU 实测](reports/gpu_retest/summary.json) · [真实语义开关对照](reports/semantic_ab/semantic_ab_real.json)。
 - [本次交付整理记录](docs/本次交付整理记录.md)。旧报告保留作历史记录。
 
-GitHub 仓库同步源码、报告、视频与轻量验证记录。约 371 MiB 的完整代码与演示数据 ZIP，以及模型、原始录音和保存输出在本地硬盘独立保留；它们不随 Git 克隆下载。克隆后先在 `frontend` 执行 `npm ci` 和 `npm run build`。仅安装网页依赖不会生成历史录音与结果。
+GitHub 仓库同步源码、报告、视频与轻量验证记录，不含模型、录音和历史输出。需要离线包时执行 `python scripts/package_submission.py --profile code`（约 36 MiB，可公开）或 `--profile full`（约 482 MiB，含原录音与运行结果，仅私下交付），细节见 [交付与打包说明](docs/交付打包说明.md)。克隆后先在 `frontend` 执行 `npm ci` 和 `npm run build`。仅安装网页依赖不会生成历史录音与结果。
 
 本地完整代码提交包已含生产前端、原录音、GPU固定WAV输入、保存结果和评价依据；不含原机环境、node_modules和约8.1GiB模型权重。普通网页验收无需权重，新录音推理按模型说明复制或下载。首次安装依赖需要联网，配置完成后查看保存结果无需外部模型接口。
 

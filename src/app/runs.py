@@ -111,6 +111,16 @@ class RunView:
     optimized_metrics: dict[str, Any] = field(default_factory=dict)
 
 
+def _basename(value: str) -> str:
+    """取文件名，同时认 ``/`` 和 ``\\``。
+
+    Windows 下生成的 ``outputs/*/meta.json`` 里 ``audio`` 可能是
+    ``C:\\...\\L6.mp3``；同一份目录被 Linux 容器挂载后，``pathlib`` 只认
+    ``/``，会把整串当成一个文件名，课程号因此变成 ``C:\\Users``。
+    """
+    return re.split(r"[\\/]", str(value))[-1]
+
+
 def _lesson_of(audio: str | None) -> str:
     """从音频路径取出课程编号（L1…L6）。
 
@@ -119,7 +129,7 @@ def _lesson_of(audio: str | None) -> str:
     """
     if not audio:
         return "未知"
-    stem = Path(str(audio)).stem
+    stem = Path(_basename(audio)).stem
     match = re.search(r"L(\d)", stem, flags=re.IGNORECASE)
     if match:
         return f"L{match.group(1)}"

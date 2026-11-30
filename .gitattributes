@@ -1,0 +1,26 @@
+# 统一换行：只约束脚本类文件，避免对全仓库做一次性重规范化
+# （不加 `* text=auto`，否则已有文件会集体产生无意义的换行 diff）
+*.sh   text eol=lf
+*.py   text eol=lf
+*.md   text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
+Dockerfile text eol=lf
+# 忽略规则必须保持 LF：Docker 逐行匹配 .dockerignore，行尾带 \r 会让
+# models/、data/ 之类的排除项静默失效，构建上下文会吞进整个模型目录
+.dockerignore text eol=lf
+.gitignore    text eol=lf
+.gitattributes text eol=lf
+*.bat  text eol=crlf
+
+*.zip  binary
+*.wav  binary
+*.mp3  binary
+*.mp4  binary
+*.pdf  binary
+*.docx binary
+*.xlsx binary
+*.png  binary
+*.jpg  binary
+*.safetensors binary
+*.pt   binary

@@ -1,0 +1,69 @@
+# 课声工作台容器编排
+#
+# 只看历史结果 / 人工复核（无需 GPU）：
+#   docker compose up -d web          浏览器打开 http://127.0.0.1:8000
+#
+# 真实推理（需 NVIDIA 驱动 + nvidia-container-toolkit）：
+#   docker compose --profile gpu up -d gpu
+#
+# 首次使用前把模型放到 ./models（见 docs/交付打包说明.md“模型清单”），
+# 容器只挂载、不改写权重。
+
+name: classvoice
+
+services:
+  web:
+    build:
+      context: .
+      target: web
+    image: classvoice:web
+    container_name: classvoice-web
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      # 历史转写结果：工作台读取 runs，也把新分析写回这里
+      - ./outputs:/app/outputs
+      # 原始录音与固定 WAV 输入，只读挂载避免误删
+      - ./data:/app/data:ro
+      - ./work:/app/work:ro
+      # 模型权重约 8.1 GiB；不挂载也能启动，只是无法新建真实分析
+      - ./models:/app/models
+      - ./reports:/app/reports
+    environment:
+      - TZ=Asia/Shanghai
+    restart: unless-stopped
+
+  gpu:
+    profiles: ["gpu"]
+    build:
+      context: .
+      target: gpu
+    image: classvoice:gpu
+    container_name: classvoice-gpu
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./outputs:/app/outputs
+      - ./data:/app/data:ro
+      - ./work:/app/work:ro
+      - ./models:/app/models
+      - ./reports:/app/reports
+    environment:
+      - TZ=Asia/Shanghai
+      - NVIDIA_VISIBLE_DEVICES=all
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+
+# 宿主机走 TUN/代理时 eth0 常见 1400，bridge 默认 1500 会让容器内下载在 TLS
+# 阶段断流（"record layer failure"）。固定 1400 两种环境都能用。
+networks:
+  default:
+    driver: bridge
+    driver_opts:
+      com.docker.network.driver.mtu: 1400
