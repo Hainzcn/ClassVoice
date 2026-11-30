@@ -163,7 +163,7 @@ def main() -> int:
     label = "代码与报告" if args.profile == "code" else "完整交付"
 
     files = list(iter_files(args.profile))
-    print(f"打包 profile={args.profile}，共 {len(files)} 个文件，格式 {args.fmt}")
+    print(f"打包 profile={args.profile}（{label}），共 {len(files)} 个文件，格式 {args.fmt}")
     if not files:
         print("没有匹配到任何文件，检查 --profile 与工作目录。")
         return 1
@@ -171,7 +171,9 @@ def main() -> int:
     targets = ["zip", "targz"] if args.fmt == "both" else [args.fmt]
     results = []
     for fmt in targets:
-        stem = f"ClassVoice_{stamp}_{args.profile}_{label}"
+        # 文件名只用 ASCII：GitHub Release 会丢弃附件名里的非 ASCII 字符，
+        # 中文名上传后会变成 "ClassVoice_20261201_code_.zip"
+        stem = f"ClassVoice_{stamp}_{args.profile}"
         if fmt == "zip":
             archive = args.out_dir / f"{stem}.zip"
             raw = build_zip(archive, files, verbose=True)
