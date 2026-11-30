@@ -151,7 +151,6 @@ python scripts/compare_modes_agreement.py --a outputs/gpu_holdout_fast --b outpu
 
 ## 当前交付版本
 
-- [报告 PDF](docs/课程报告_最终版.pdf) · [可编辑 Word](docs/课程报告_最终版.docx)：44 页，成员信息、分工、个人体会和 AI 声明待小组填写。
 - [功能演示视频](demo/课声功能演示_最终版.mp4)：4 分 08 秒，中文字幕，使用保存结果进行页面实录。
 - [环境与启动说明](docs/环境与启动说明.pdf) · [模型权重说明](docs/模型权重说明.txt)。
 - [交付与打包说明](docs/交付打包说明.md)：模型与环境清单、两档交付包与压缩格式选择、容器本地构建清单。
